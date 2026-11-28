@@ -635,8 +635,8 @@ try {
   assert.equal(await page.locator('canvas').getAttribute('data-disc-golf-holes'),'9');
   const discHud=page.getByRole('complementary',{name:'Disc golf controls'});
   assert.equal(await discHud.isVisible(),true);
-  assert.equal(await page.getByRole('slider',{name:/Throw power/}).isVisible(),true);
-  await screenshot(page,'disc-golf-nine-hole-throw-rail');
+  assert.equal(await page.getByRole('slider',{name:/Slingshot throw/}).isVisible(),true);
+  await screenshot(page,'disc-golf-nine-hole-slingshot');
   await discHud.getByRole('button',{name:'Course',exact:true}).click();
   const scorecard=page.getByRole('region',{name:'Nine-hole course and scorecard'});
   assert.equal(await scorecard.isVisible(),true);
@@ -651,7 +651,7 @@ try {
   await screenshot(page,'disc-golf-modern-flight');
   await discHud.getByRole('button',{name:'Leave disc golf'}).click();
   await page.waitForFunction(()=>document.querySelector('canvas')?.dataset.discGolfPhase==='off');
-  results.push('Nine-hole disc golf rail, course selection, throw and exit remain integrated with World');
+  results.push('Nine-hole disc golf slingshot, course selection, throw and exit remain integrated with World');
 
 
   diagnostics = await page.locator('canvas').evaluate(c => ({ ...c.dataset }));

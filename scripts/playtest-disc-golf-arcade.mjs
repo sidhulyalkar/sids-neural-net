@@ -24,8 +24,8 @@ try {
  await page.getByRole("button",{name:"Disc golf",exact:true}).click();
  await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.discGolfPhase==="ready",
    null,{timeout:15000});
- const rail=page.getByRole("slider",{name:/Throw power/});
- assert.ok(await rail.isVisible(),"Throw slider must be accessible");
+ const rail=page.getByRole("slider",{name:/Slingshot throw/});
+ assert.ok(await rail.isVisible(),"Slingshot power control must be accessible");
  await rail.focus();
  await page.keyboard.press("Home");
  await page.keyboard.press("End");
