@@ -1,0 +1,54 @@
+'use client';
+import dynamic from 'next/dynamic';
+import {Component,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {jointNames,segments} from '@/lib/twin/body';
+import {PoseSequenceSchema,displayBounds,displayPose,frameAt,kneeAngle,referenceSequence,videoSeekSeconds} from '@/lib/twin/poseReplay';
+import {downloadLocalJson} from '@/lib/twin/localExport';
+const BodyScene=dynamic(()=>import('./BodyScene'),{ssr:false,loading:()=> <p>Loading 3D viewer...</p>});
+class Boundary extends Component<{children:ReactNode},{failed:boolean}>{
+ state={failed:false};
+ static getDerivedStateFromError(){return {failed:true};}
+ render(){return this.state.failed?<p>3D unavailable. Select schematic.</p>:this.props.children;}
+}
+export default function PoseReplayLab(){
+ const [sequence,setSequence]=useState(referenceSequence),[cursor,setCursor]=useState(0),[view,setView]=useState<'2d'|'3d'>('2d');
+ const [error,setError]=useState(''),[busy,setBusy]=useState(false),[videoUrl,setVideoUrl]=useState<string|null>(null),[offset,setOffset]=useState(''),[videoMessage,setVideoMessage]=useState('');
+ const videoRef=useRef<HTMLVideoElement>(null);
+ useEffect(()=>()=>{if(videoUrl)URL.revokeObjectURL(videoUrl);},[videoUrl]);
+ const bounds=useMemo(()=>displayBounds(sequence),[sequence]);
+ const frame=frameAt(sequence,cursor),raw=frame?.joints??{},pose=displayPose(raw,bounds),end=sequence.frames.at(-1)!.offsetMs;
+ const left=kneeAngle(raw,'left'),right=kneeAngle(raw,'right');
+ const format=(v:number|null)=>v===null?'Unavailable':v.toFixed(1)+'°';
+ async function load(file:File){
+  setBusy(true);setError('');
+  try{
+   if(file.size>8000000)throw new Error('Maximum pose file size is 8 MB');
+   const next=PoseSequenceSchema.parse(JSON.parse(await file.text()));
+   setSequence(next);setCursor(0);setVideoUrl(null);setOffset('');setVideoMessage('');
+  }catch(e){setError(e instanceof Error?e.message:'Invalid sequence');}
+  finally{setBusy(false);}
+ }
+ function seek(){
+  const v=videoRef.current;
+  const target=v&&offset.trim()!==''?videoSeekSeconds(cursor,Number(offset),v.duration):null;
+  if(!v||target===null){setVideoMessage('Enter an explicit alignment offset and load a video containing the target time.');return;}
+  v.pause();v.currentTime=target;setVideoMessage('Requested seek to '+target.toFixed(3)+' s; alignment is user supplied, not verified.');
+ }
+ return <div className="mt-8 space-y-5">
+ <section className="rounded-xl border border-white/15 p-5"><h2 className="text-xl">Local evidence</h2>
+ <label className="mt-4 block text-sm">Import pose sequence JSON<input type="file" accept=".json,application/json" disabled={busy} className="mt-2 block max-w-full" onChange={e=>{const f=e.target.files?.[0];if(f)void load(f);e.target.value='';}}/></label>
+ <div className="mt-4 flex flex-wrap gap-3"><button type="button" disabled={busy} className="rounded border border-white/20 px-3 py-2 text-sm" onClick={()=>{setSequence(referenceSequence());setCursor(0);setVideoUrl(null);setOffset('');setError('');setVideoMessage('');}}>Reset reference</button><button type="button" className="rounded border border-cyan/50 px-3 py-2 text-sm" onClick={()=>downloadLocalJson('reference-pose-sequence.json',referenceSequence())}>Export example format</button></div>
+ {error&&<p role="alert" className="mt-3 max-h-32 overflow-auto break-words text-xs text-amber-300">{error}</p>}
+ <p className="mt-4 text-sm text-text-secondary">Evidence: {sequence.evidence} (unverified import label) · {sequence.coordinateFrame} · {sequence.modelVersion} · {sequence.frames.length} frames. No upload or persistence.</p></section>
+ <div className="grid gap-5 lg:grid-cols-2">
+ <section className="rounded-xl border border-white/15 bg-[#0b111a] p-4"><div className="flex gap-2">{(['2d','3d'] as const).map(v=><button key={v} type="button" aria-pressed={v===view} className="rounded border border-white/20 px-3 py-2 text-sm" onClick={()=>setView(v)}>{v==='2d'?'Schematic':'3D orbit'}</button>)}</div>
+ <div className="mt-3 h-72">{view==='3d'?<Boundary><BodyScene pose={pose} showSegments/></Boundary>:<svg viewBox="0 0 360 280" className="h-full w-full" role="img" aria-label="Available joints at selected pose frame"><path d="M20 260 H340" stroke="#506678"/>{segments.map(([a,b])=>{const p=pose[a],q=pose[b];return p&&q?<line key={a+b} x1={180+p[0]*120} y1={260-p[1]*120} x2={180+q[0]*120} y2={260-q[1]*120} stroke="#b9d6df" strokeWidth="3"/>:null;})}{jointNames.map(j=>{const p=pose[j];return p?<circle key={j} cx={180+p[0]*120} cy={260-p[1]*120} r={4} fill="#75b4ad"/>:null;})}</svg>}</div>
+ <label className="block text-sm">Pose time: {cursor} ms<input type="range" className="block w-full accent-teal-300" min={0} max={Math.max(1,end)} step={1} disabled={end===0} value={cursor} onChange={e=>setCursor(Number(e.target.value))}/></label>
+ <p className="mt-3 text-sm" aria-live="polite">{frame?'Source frame: '+frame.offsetMs+' ms · '+Object.keys(pose).length+'/15 joints':'No frame within 250 ms; missing data is not interpolated.'}</p><p className="mt-2 text-sm">Left knee: {format(left)} · Right knee: {format(right)}</p><p className="mt-2 text-xs text-text-secondary">Display rescaled once for the sequence; angles computed from original coordinates. Not force or muscle activation.</p></section>
+ <section className="rounded-xl border border-white/15 p-4"><h2 className="text-xl">Optional source video</h2><label className="mt-3 block text-sm">Choose local video<input type="file" accept="video/*" className="mt-2 block max-w-full" onChange={e=>{const f=e.target.files?.[0];if(f){setVideoUrl(URL.createObjectURL(f));setOffset('');setVideoMessage('');}e.target.value='';}}/></label>
+ {videoUrl&&<video key={videoUrl} ref={videoRef} src={videoUrl} controls preload="metadata" className="mt-4 max-h-72 w-full" />}
+ <label className="mt-4 block text-sm">Video time at pose zero (ms)<input type="number" step="1" value={offset} onChange={e=>setOffset(e.target.value)} className="mt-2 block w-full rounded border border-white/20 bg-[#101820] p-2" placeholder="Explicit offset required"/></label>
+ <button type="button" className="mt-3 rounded border border-cyan/50 px-4 py-2 text-sm" disabled={!videoUrl} onClick={seek}>Seek video to pose time</button><button type="button" className="ml-2 mt-3 rounded border border-white/20 px-4 py-2 text-sm" onClick={()=>{setVideoUrl(null);setOffset('');setVideoMessage('');}}>Detach video</button>
+ <p role="status" className="mt-3 text-xs text-text-secondary">{videoMessage||'No automatic synchronization or source identity verification. Files stay on this device.'}</p></section>
+ </div></div>;
+}
