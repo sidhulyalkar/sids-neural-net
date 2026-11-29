@@ -1,0 +1,206 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
+import { MarineClip } from '@/components/marine/MarineClip';
+import { encountered, type MarineMedia, type MarineSpecies } from '@/src/data/marineEncounters';
+
+export const metadata: Metadata = {
+  title: 'Marine Encounters',
+  description:
+    'Field notes on the marine animals I have met first-hand, from a blue whale off Los Cabos to rays, sharks and turtles on the reef.',
+  alternates: { canonical: '/photography/marine' },
+  openGraph: {
+    title: 'Marine Encounters | Sids Neural Net',
+    description: 'First-hand footage and field notes on the animals I have met in the ocean.',
+    url: '/photography/marine',
+    images: ['/marine/blue-whale.jpg'],
+  },
+};
+
+type Species = MarineSpecies & { media: MarineMedia[] };
+
+const pad = (n: number) => String(n).padStart(2, '0');
+// Genus and species names are italic; family and class names are not.
+const isTaxonItalic = (name: string) => /^[A-Z][a-z]+( [a-z]+)?$/.test(name) && !/(idae|ii)$/.test(name);
+
+function Plate({ species, index }: { species: Species; index: number }) {
+  const [lead, ...more] = species.media;
+  const tall = lead.aspectRatio.split('/').map(Number).reduce((w, h) => w / h) < 1;
+  const flip = index % 2 === 1;
+  const where = [species.encounter.place, species.encounter.when].filter(Boolean).join(' · ');
+
+  return (
+    <article
+      id={species.id}
+      aria-labelledby={`${species.id}-name`}
+      className="scroll-mt-24 border-t border-white/8 py-14 sm:py-20"
+    >
+      <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className={`${tall ? 'lg:col-span-4' : 'lg:col-span-7'} ${flip ? 'lg:order-2' : ''}`}>
+          <MarineClip
+            media={lead}
+            label={`${species.commonName}, ${lead.caption ?? 'footage'}`}
+            className={tall ? 'mx-auto max-w-[360px]' : ''}
+          />
+          {more.length > 0 && (
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {more.map((m) => (
+                <MarineClip key={m.video} media={m} label={`${species.commonName}, ${m.caption ?? 'more footage'}`} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className={`${tall ? 'lg:col-span-8' : 'lg:col-span-5'} ${flip ? 'lg:order-1' : ''}`}>
+          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">
+            {pad(index + 1)} · {species.family}
+          </p>
+          <h2 id={`${species.id}-name`} className="mt-3 text-3xl font-light tracking-tight text-white sm:text-4xl">
+            {species.commonName}
+          </h2>
+          <p className={`mt-1 text-sm text-white/40 ${isTaxonItalic(species.scientificName) ? 'italic' : ''}`}>
+            {species.scientificName}
+          </p>
+          <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.16em] text-white/35">
+            {species.encounter.how}
+            {where ? ` · ${where}` : ''}
+          </p>
+
+          {species.seen && (
+            <p className="mt-6 border-l border-cyan/30 pl-4 text-[15px] leading-7 text-text-secondary">{species.seen}</p>
+          )}
+
+          <dl className="mt-8 space-y-5">
+            {(
+              [
+                ['how to recognise it', species.recognize],
+                ['life stage', species.lifeStage],
+                ['reading its behaviour', species.behaviour],
+              ] as const
+            ).map(([term, text]) => (
+              <div key={term}>
+                <dt className="font-mono text-[8px] uppercase tracking-[0.18em] text-white/35">{term}</dt>
+                <dd className="mt-1.5 text-sm leading-6 text-white/60">{text}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="mt-8">
+            <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-white/35">what makes it remarkable</p>
+            <ul className="mt-3 space-y-2.5">
+              {species.remarkable.map((fact) => (
+                <li key={fact} className="flex gap-3 text-sm leading-6 text-white/60">
+                  <span aria-hidden="true" className="mt-[11px] h-px w-3 shrink-0 bg-cyan/50" />
+                  <span>{fact}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {species.status && (
+            <p className="mt-7 inline-block border border-white/10 px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.16em] text-white/45">
+              {species.status}
+            </p>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function MarinePage() {
+  const species = encountered();
+  const hero = species.find((s) => s.id === 'blue_whale')?.media[0] ?? species[0]?.media[0];
+
+  return (
+    <ComicSectionLayout eyebrow="visual cortex · ocean" title="marine encounters">
+      {hero && (
+        <section className="relative -mx-4 mt-8 sm:mx-0" aria-label="Blue whale off Los Cabos">
+          <MarineClip media={hero} label="A blue whale surfacing off Los Cabos" priority />
+          <div className="pointer-events-none absolute left-5 top-5 font-mono text-[8px] uppercase tracking-[0.18em] text-white/60 sm:left-7 sm:top-7">
+            blue whale · los cabos · dec 2025
+          </div>
+        </section>
+      )}
+
+      <section className="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">field notes</p>
+          <h2 className="mt-3 text-2xl font-light leading-snug tracking-tight text-white sm:text-3xl">
+            The animals I have been lucky enough to meet in the water, and what I have learned about them.
+          </h2>
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-text-secondary">
+            Every clip here is my own footage, from a boat or with a camera in hand while snorkeling. For each animal I wrote down
+            how to recognise it, what its behaviour in the moment means, what stage of life it might be at, and what makes it
+            remarkable. The clips themselves were found by Klip, a video-understanding pipeline I built to search hours of
+            footage for the moments worth keeping.
+          </p>
+        </div>
+        <dl className="grid grid-cols-2 gap-4 self-end border-l border-white/8 pl-6 lg:col-span-3 lg:col-start-10">
+          {(
+            [
+              [pad(species.length), 'species'],
+              [pad(species.reduce((n, s) => n + s.media.length, 0)), 'clips'],
+            ] as const
+          ).map(([value, label]) => (
+            <div key={label} className="flex flex-col-reverse">
+              <dt className="mt-1 font-mono text-[8px] uppercase tracking-[0.18em] text-white/35">{label}</dt>
+              <dd className="text-3xl font-extralight tracking-tight text-white">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {species.length > 1 && (
+        <nav aria-label="Species" className="mt-12 flex flex-wrap gap-2">
+          {species.map((s, i) => (
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              className="border border-white/10 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-white/50 transition hover:border-cyan/40 hover:text-cyan"
+            >
+              <span className="text-white/25">{pad(i + 1)}</span> {s.commonName}
+            </a>
+          ))}
+        </nav>
+      )}
+
+      <div className="mt-10">
+        {species.map((s, i) => {
+          // The hero already plays this clip; the plate leads with the species' next one.
+          const rest = s.media.filter((m) => m.video !== hero?.video);
+          return <Plate key={s.id} species={{ ...s, media: rest.length ? rest : s.media }} index={i} />;
+        })}
+      </div>
+
+      <section className="mb-10 mt-6 border-t border-white/8 pt-10">
+        <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">how these clips were found</p>
+        <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {(
+            [
+              ['search', 'Every two seconds of footage is scored against each animal with an image–text model, so candidate moments surface without anyone watching hours of video.'],
+              ['verify', 'A local vision-language model checks each candidate frame by frame: which animal, how many, how clearly.'],
+              ['judge', 'I rate the candidates, tick what is really there and mark the exact start and end of the best moment.'],
+              ['cut', 'The kept moments are cut frame-accurately from the originals, with location metadata removed before anything is published.'],
+            ] as const
+          ).map(([step, text], i) => (
+            <li key={step}>
+              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/40">
+                {pad(i + 1)} · {step}
+              </p>
+              <p className="mt-2 text-sm leading-6 text-white/50">{text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-10 flex flex-wrap gap-5 font-mono text-[9px] uppercase tracking-[0.16em]">
+          <Link href="/photography" className="text-white/45 transition hover:text-cyan">
+            ← visual cortex
+          </Link>
+          <a href="https://github.com/sidhulyalkar/adventure-klip" className="text-white/45 transition hover:text-cyan">
+            klip on github ↗
+          </a>
+        </div>
+      </section>
+    </ComicSectionLayout>
+  );
+}
