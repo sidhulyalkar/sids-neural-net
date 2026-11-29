@@ -22,3 +22,5 @@
 @media(max-width:760px){.layout{grid-template-columns:1fr}.stage{height:390px}.inspector{border-left:0;border-top:1px solid #ffffff12}.toolbar{padding:10px 12px}.switcher button{padding:8px 11px}.canvas{inset:32px 6px 36px}.annotation{font-size:9px}.legend{font-size:10px}}
 @media(max-width:360px){.stage{height:340px}.toolbar{gap:6px}.switcher button{font-size:12px;padding:6px 8px}}
 @media(prefers-reduced-motion:reduce){.switcher button,.reset{transition:none}}
+
+@media(prefers-reduced-motion:no-preference){.canvas{animation:twin-enter .2s ease-out}@keyframes twin-enter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}}
