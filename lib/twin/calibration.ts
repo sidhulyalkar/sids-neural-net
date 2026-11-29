@@ -39,9 +39,9 @@ export function fitSessions(input:unknown[]){
  return {policy:best,train:evaluate(train,best),test,chance,fixed,trainSessions:train.length,testSessions:heldout.length,
   beatsBaselines:test.logLoss<Math.min(chance.logLoss,fixed.logLoss),publication:'not-qualified' as const};
 }
-export function syntheticSessions():Session[]{
+export function syntheticSessions(count:4|5=4):Session[]{
  const policy={learningRate:.6,sensitivity:8,perseveration:1};
- return [101,102,103,104].map(seed=>{
+ return [101,102,103,104,105].slice(0,count).map(seed=>{
   const protocol={trials:100,high:.8,reversal:50,seed};
   return {schemaVersion:1,task:'probabilistic-reversal-demo',timing:'synthetic; no measured reaction times',protocol,referencePolicy:policy,completed:true,
    trials:simulate(protocol,policy).map(t=>({index:t.index,choice:t.choice,reward:t.reward,elapsedMs:0}))};
