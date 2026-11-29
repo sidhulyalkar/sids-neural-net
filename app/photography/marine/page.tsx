@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
+import { FieldCard } from '@/components/marine/FieldCard';
 import { MarineClip } from '@/components/marine/MarineClip';
+import { PhotoStrip } from '@/components/marine/PhotoStrip';
 import { ScaleDrawing } from '@/components/marine/ScaleDrawing';
 import { StickyBoard, StickyNote, StickyNotes } from '@/components/marine/StickyNotes';
 import {
@@ -9,6 +11,7 @@ import {
   marineSpecies,
   notYetShown,
   type MarineMedia,
+  type MarinePhoto,
   type MarineSpecies,
 } from '@/src/data/marineEncounters';
 
@@ -25,7 +28,7 @@ export const metadata: Metadata = {
   },
 };
 
-type Species = MarineSpecies & { media: MarineMedia[] };
+type Species = MarineSpecies & { media: MarineMedia[]; photos: MarinePhoto[] };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 // Genus and species names are italic; family and class names are not.
@@ -50,7 +53,8 @@ function FieldNote({ species }: { species: MarineSpecies }) {
           <span className="group-open:hidden">more notes +</span>
           <span className="hidden group-open:inline">fewer notes −</span>
         </summary>
-        <dl className="mt-3 space-y-3">
+        {species.fieldCard && <FieldCard card={species.fieldCard} compact />}
+        <dl className="mt-5 space-y-3">
           {(
             [
               ['life stage', species.lifeStage],
@@ -79,9 +83,27 @@ function FieldNote({ species }: { species: MarineSpecies }) {
   );
 }
 
+function photoStrip(species: Species, narrow: boolean) {
+  if (!species.photos.length) return null;
+  const pinned = species.photos.some((p) => p.pins?.length);
+  return (
+    <div className={narrow ? 'mt-10' : 'mt-12 sm:mt-14'}>
+      <PhotoStrip
+        photos={species.photos}
+        narrow={narrow}
+        title={pinned ? 'What to look for, step by step' : 'Stills from my footage'}
+      />
+    </div>
+  );
+}
+
 function Plate({ species, index }: { species: Species; index: number }) {
   const [lead, ...more] = species.media;
-  const tall = lead.aspectRatio.split('/').map(Number).reduce((w, h) => w / h) < 1;
+  const tall =
+    lead.aspectRatio
+      .split('/')
+      .map(Number)
+      .reduce((w, h) => w / h) < 1;
   const flip = index % 2 === 1;
   const where = [species.encounter.place, species.encounter.when].filter(Boolean).join(' · ');
 
@@ -123,8 +145,11 @@ function Plate({ species, index }: { species: Species; index: number }) {
           </p>
 
           {species.seen && (
-            <p className="mt-6 border-l border-cyan/30 pl-4 text-[15px] leading-7 text-text-secondary">{species.seen}</p>
+            <p className="mt-6 border-l border-cyan/30 pl-4 text-[15px] leading-7 text-text-secondary">
+              {species.seen}
+            </p>
           )}
+          {species.fieldCard && <FieldCard card={species.fieldCard} />}
 
           <dl className="mt-8 space-y-5">
             {(
@@ -160,6 +185,7 @@ function Plate({ species, index }: { species: Species; index: number }) {
           )}
         </div>
       </div>
+      {photoStrip(species, false)}
       {species.stickies && <StickyBoard notes={species.stickies} className="mt-12 sm:mt-14" />}
     </article>
   );
@@ -189,10 +215,10 @@ export default function MarinePage() {
             The animals I have been lucky enough to meet in the water, and what I have learned about them.
           </h2>
           <p className="mt-5 max-w-2xl text-sm leading-7 text-text-secondary">
-            Every clip here is my own footage, from a boat or with a camera in hand while snorkeling. For each animal I wrote down
-            how to recognise it, what its behaviour in the moment means, what stage of life it might be at, and what makes it
-            remarkable. The clips themselves were found by Klip, a video-understanding pipeline I built to search hours of
-            footage for the moments worth keeping.
+            Every clip here is my own footage, from a boat or with a camera in hand while snorkeling. For each animal I
+            wrote down how to recognise it, what its behaviour in the moment means, what stage of life it might be at,
+            and what makes it remarkable. The clips themselves were found by Klip, a video-understanding pipeline I
+            built to search hours of footage for the moments worth keeping.
           </p>
         </div>
         <dl className="grid grid-cols-2 gap-4 self-end border-l border-white/8 pl-6 lg:col-span-3 lg:col-start-10">
@@ -220,7 +246,12 @@ export default function MarinePage() {
             }`}
           >
             <span className="text-white/25">{pad(i + 1)}</span> {s.commonName}
-            {filmed.has(s.id) && <span aria-label="on film" className="ml-2 inline-block h-1 w-1 translate-y-[-2px] rounded-full bg-cyan/70" />}
+            {filmed.has(s.id) && (
+              <span
+                aria-label="on film"
+                className="ml-2 inline-block h-1 w-1 translate-y-[-2px] rounded-full bg-cyan/70"
+              />
+            )}
           </a>
         ))}
       </nav>
@@ -253,8 +284,8 @@ export default function MarinePage() {
           Every animal here, against a snorkeler
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/45">
-          Typical adult sizes, not the individuals in the clips. Underwater, without something of known size nearby, almost
-          everything looks closer and smaller than it is.
+          Typical adult sizes, not the individuals in the clips. Underwater, without something of known size nearby,
+          almost everything looks closer and smaller than it is.
         </p>
         <ScaleDrawing species={marineSpecies} filmed={filmed} />
       </section>
@@ -264,10 +295,22 @@ export default function MarinePage() {
         <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {(
             [
-              ['search', 'Every two seconds of footage is scored against each animal with an image–text model, so candidate moments surface without anyone watching hours of video.'],
-              ['verify', 'A local vision-language model checks each candidate frame by frame: which animal, how many, how clearly.'],
-              ['judge', 'I rate the candidates, tick what is really there and mark the exact start and end of the best moment.'],
-              ['cut', 'The kept moments are cut frame-accurately from the originals, with location metadata removed before anything is published.'],
+              [
+                'search',
+                'Every two seconds of footage is scored against each animal with an image–text model, so candidate moments surface without anyone watching hours of video.',
+              ],
+              [
+                'verify',
+                'A local vision-language model checks each candidate frame by frame: which animal, how many, how clearly.',
+              ],
+              [
+                'judge',
+                'I rate the candidates, tick what is really there and mark the exact start and end of the best moment.',
+              ],
+              [
+                'cut',
+                'The kept moments are cut frame-accurately from the originals, with location metadata removed before anything is published.',
+              ],
             ] as const
           ).map(([step, text], i) => (
             <li key={step}>

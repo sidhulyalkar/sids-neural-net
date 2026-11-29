@@ -22,5 +22,70 @@
         "rank": 2
       }
     ]
+  },
+  "photos": {
+    "blue_whale": [
+      {
+        "src": "/marine/blue-whale-photo-1.jpg",
+        "alt": "A blue whale's blow, a misty column, rising above its back off Los Cabos",
+        "caption": "The blow: a breath out, straight up",
+        "width": 960,
+        "height": 720,
+        "pins": [
+          {
+            "x": 0.44,
+            "y": 0.47,
+            "label": "the blow"
+          },
+          {
+            "x": 0.72,
+            "y": 0.6,
+            "label": "the back"
+          }
+        ]
+      },
+      {
+        "src": "/marine/blue-whale-photo-2.jpg",
+        "alt": "The long, mottled blue-grey back of a blue whale rolling at the surface",
+        "caption": "The roll: metres of back, slowly",
+        "width": 1200,
+        "height": 900,
+        "pins": [
+          {
+            "x": 0.5,
+            "y": 0.37,
+            "label": "mottled skin"
+          }
+        ]
+      },
+      {
+        "src": "/marine/blue-whale-photo-3.jpg",
+        "alt": "A blue whale's back with its small dorsal fin showing",
+        "caption": "The fin: tiny, far back, shown last",
+        "width": 1200,
+        "height": 900,
+        "pins": [
+          {
+            "x": 0.62,
+            "y": 0.44,
+            "label": "dorsal fin"
+          }
+        ]
+      },
+      {
+        "src": "/marine/blue-whale-photo-4.jpg",
+        "alt": "White water as a blue whale dives below the surface",
+        "caption": "The dive: down for minutes",
+        "width": 1200,
+        "height": 900,
+        "pins": [
+          {
+            "x": 0.5,
+            "y": 0.55,
+            "label": "diving"
+          }
+        ]
+      }
+    ]
   }
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { encountered, marineSpecies } from '../src/data/marineEncounters';
+import { encountered, marineSpecies, photosFor } from '../src/data/marineEncounters';
 
 test('every species has a unique id and the notes the page renders', () => {
   const ids = marineSpecies.map((s) => s.id);
@@ -31,5 +31,15 @@ test('only species with footage are shown, and every file they name exists', () 
 test('pinned notes stay short enough to read at a glance', () => {
   for (const s of marineSpecies) {
     for (const note of s.stickies ?? []) assert.ok(note.text.length <= 60, `${s.id}: ${note.text}`);
+  }
+});
+
+test('photos exist and their pins sit inside the picture', () => {
+  for (const s of marineSpecies) {
+    for (const photo of photosFor(s.id)) {
+      assert.ok(existsSync(join(process.cwd(), 'public', photo.src)), photo.src);
+      assert.ok(photo.alt.length > 10 && photo.caption);
+      for (const pin of photo.pins ?? []) assert.ok(pin.x > 0 && pin.x < 1 && pin.y > 0 && pin.y < 1, pin.label);
+    }
   }
 });

@@ -34,11 +34,25 @@ export type MarineSpecies = {
   behaviour: string;
   remarkable: string[];
   status?: string;
+  fieldCard?: FieldCard;
   /** Pinned notes: the details worth remembering, in a few words each. */
   stickies?: Sticky[];
   /** Typical adult size, for the scale drawing. General, not this individual. */
   size?: { metres: number; measure: 'long' | 'across' | 'shell'; label: string };
 };
+
+export type MarinePhoto = {
+  src: string;
+  alt: string;
+  caption: string;
+  width: number;
+  height: number;
+  /** Labels pinned to a point in the photo, as fractions of its width and height. */
+  pins?: { x: number; y: number; label: string }[];
+};
+
+/** Quick reference about the species (not the individual filmed). */
+export type FieldCard = { eats?: string; lives?: string; growsUp?: string; status?: string };
 
 export type StickyTone = 'size' | 'look' | 'diet' | 'fact' | 'status';
 
@@ -78,6 +92,12 @@ export const marineSpecies: MarineSpecies[] = [
       { tone: 'fact', text: 'Its calls carry hundreds of kilometres' },
       { tone: 'status', text: 'Endangered' },
     ],
+    fieldCard: {
+      eats: 'Krill: tiny shrimp-like crustaceans, by the tonne',
+      lives: 'Oceans worldwide, travelling between feeding and breeding waters',
+      growsUp: 'Calves are about 7 m at birth; blue whales are thought to live 80 to 90 years',
+      status: 'Endangered (IUCN)',
+    },
   },
   {
     id: 'manta_ray',
@@ -102,7 +122,14 @@ export const marineSpecies: MarineSpecies[] = [
       { tone: 'look', text: 'Two head fins beside a wide mouth' },
       { tone: 'diet', text: 'Plankton, filtered from the water' },
       { tone: 'fact', text: 'Belly spots work like a fingerprint' },
+      { tone: 'status', text: 'Reef mantas: Vulnerable' },
     ],
+    fieldCard: {
+      eats: 'Zooplankton, filtered from the water',
+      lives: 'Warm seas; reef mantas stay close to reefs and islands, oceanic mantas roam offshore',
+      growsUp: 'Reef mantas mature at 8 to 17 years and may breed only every four years or so',
+      status: 'Reef manta: Vulnerable · oceanic manta: Endangered (IUCN)',
+    },
   },
   {
     id: 'eagle_ray',
@@ -126,7 +153,14 @@ export const marineSpecies: MarineSpecies[] = [
       { tone: 'look', text: 'White spots and a duck-bill snout' },
       { tone: 'diet', text: 'Clams and crabs, crushed with plate teeth' },
       { tone: 'fact', text: 'Sometimes leaps clear of the water' },
+      { tone: 'status', text: 'Ocellated eagle rays: Endangered' },
     ],
+    fieldCard: {
+      eats: 'Clams, snails, crabs and shrimp dug from the sand',
+      lives: 'Warm coastal seas, over reefs, sand and lagoons',
+      growsUp: 'Pregnancy lasts over a year and produces only a few pups',
+      status: 'Ocellated eagle ray: Endangered (IUCN, 2023)',
+    },
   },
   {
     id: 'stingray',
@@ -151,6 +185,11 @@ export const marineSpecies: MarineSpecies[] = [
       { tone: 'diet', text: 'Buried prey, found by its electric sense' },
       { tone: 'fact', text: 'Breathes through spiracles while buried' },
     ],
+    fieldCard: {
+      eats: 'Worms, crabs, clams and small fish hidden under the sand',
+      lives: 'Warm, shallow sandy lagoons and flats',
+      growsUp: 'Pups are born live and fully formed, ready to swim',
+    },
   },
   {
     id: 'shark',
@@ -174,7 +213,14 @@ export const marineSpecies: MarineSpecies[] = [
       { tone: 'look', text: 'Black or white fin tips name the species' },
       { tone: 'diet', text: 'Small reef fish' },
       { tone: 'fact', text: 'Replaces its teeth for life' },
+      { tone: 'status', text: 'Blacktip reef sharks: Vulnerable' },
     ],
+    fieldCard: {
+      eats: 'Reef fish, plus squid, octopus and crabs',
+      lives: 'Shallow coral reefs and lagoons; blacktips across the Indo-Pacific',
+      growsUp: 'Usually two to four pups, born in shallow nursery lagoons',
+      status: 'Blacktip reef shark: Vulnerable (IUCN)',
+    },
   },
   {
     id: 'sea_turtle',
@@ -199,7 +245,14 @@ export const marineSpecies: MarineSpecies[] = [
       { tone: 'look', text: 'Blunt beak: green · pointed: hawksbill' },
       { tone: 'diet', text: 'Green turtles graze algae and seagrass' },
       { tone: 'fact', text: 'Females nest on the beach where they hatched' },
+      { tone: 'status', text: 'Green turtles: off the endangered list in 2025!' },
     ],
+    fieldCard: {
+      eats: 'Adult green turtles graze seagrass and algae',
+      lives: 'Tropical and warm coasts worldwide; females nest on sandy beaches',
+      growsUp: 'Decades to mature; hatchlings spend years drifting at sea first',
+      status: 'Green turtle: Least Concern since 2025, after four decades as Endangered (IUCN)',
+    },
   },
   {
     id: 'fish',
@@ -223,7 +276,11 @@ export const marineSpecies: MarineSpecies[] = [
   },
 ];
 
-type MediaFile = { species: Record<string, MarineMedia[]> };
+type MediaFile = { species: Record<string, MarineMedia[]>; photos?: Record<string, MarinePhoto[]> };
+
+export function photosFor(id: string): MarinePhoto[] {
+  return (marineMedia as MediaFile).photos?.[id] ?? [];
+}
 
 export function mediaFor(id: string): MarineMedia[] {
   const all = (marineMedia as MediaFile).species[id] ?? [];
@@ -236,8 +293,8 @@ export function notYetShown(): MarineSpecies[] {
 }
 
 /** Species with footage, in the order above. */
-export function encountered(): (MarineSpecies & { media: MarineMedia[] })[] {
+export function encountered(): (MarineSpecies & { media: MarineMedia[]; photos: MarinePhoto[] })[] {
   return marineSpecies
-    .map((species) => ({ ...species, media: mediaFor(species.id) }))
+    .map((species) => ({ ...species, media: mediaFor(species.id), photos: photosFor(species.id) }))
     .filter((species) => species.media.length > 0);
 }
