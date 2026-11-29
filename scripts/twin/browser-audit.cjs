@@ -78,6 +78,18 @@ async function main(){
   assert.equal(await page.getByRole('button',{name:'Export exploratory geometry report'}).isDisabled(),true);
   await page.getByRole('button',{name:'Clear cohort'}).click();
   await page.getByText('Local cohort · unverified source metadata · 0 recordings',{exact:true}).waitFor();
+  const joints={leftHip:[-.1,1,0],leftKnee:[-.1,.5,0],leftAnkle:[-.1,0,0],rightHip:[.1,1,0],rightKnee:[.1,.5,0],rightAnkle:[.1,0,0],leftShoulder:[-.2,1.5,0],leftElbow:[-.4,1.3,0],leftWrist:[-.5,1.1,0],rightShoulder:[.2,1.5,0],rightElbow:[.4,1.3,0],rightWrist:[.5,1.1,0]};
+  const cohort=['a','b','c'].map((id,i)=>({name:id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schemaVersion:1,visibility:'private-local',sessionId:'audit-'+id,artifactId:'audit-clip-'+id,evidence:'model-estimate',coordinateFrame:'hip-relative-m',modelVersion:'audit-v1',frames:Array.from({length:6},(_,j)=>({offsetMs:j*50,joints:Object.fromEntries(Object.entries(joints).map(([key,p])=>[key,p.map(n=>n*(1+i*.01))]))}))}))}));
+  await page.getByLabel('Import pose sequences').setInputFiles(cohort);
+  await page.getByText('Local cohort · unverified source metadata · 3 recordings',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('heading',{name:'Session-balanced geometry'}).count(),0);
+  await page.getByRole('checkbox',{name:/I intend these/}).check();
+  await page.getByRole('heading',{name:'Session-balanced geometry'}).waitFor();
+  const geometryDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Export exploratory geometry report'}).click();
+  assert.equal((await geometryDownload).suggestedFilename(),'local-geometry-fit.json');
+  await page.getByRole('button',{name:'Clear cohort'}).click();
+  await page.getByText('Local cohort · unverified source metadata · 0 recordings',{exact:true}).waitFor();
   const api=await page.request.get(base+'/api/twin/simulate?trials=100&high=0.8&reversal=50&seed=42');
   assert.equal(api.status(),200);const result=await api.json();assert.equal(result.personalized,false);assert.equal(result.trials.length,100);
   assert.deepEqual(writes,[],'local replay and calibration must not write to origin');
