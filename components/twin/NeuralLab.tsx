@@ -1,21 +1,15 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { Component, useMemo, useState, type ReactNode } from 'react';
-import { defaultPolicy, defaultProtocol, initialState, networkNodes, illustrativeEdges, simulate, step, score, type Trial } from '@/lib/twin/neural';
+import { defaultPolicy, defaultProtocol, initialState, networkNodes, simulate, step, score, type Trial } from '@/lib/twin/neural';
+
+import {BrainDiagram} from './ReferenceDiagram';
 
 const BrainScene = dynamic(() => import('./BrainScene'), { ssr: false, loading: () => <p className="p-6 text-sm">Loading optional 3D viewer...</p> });
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() { return this.state.failed ? <p className="p-6 text-sm">3D unavailable. Switch to the schematic view.</p> : this.props.children; }
-}
-function Schematic({ selected }: { selected: number }) {
-  const xy = networkNodes.map(n => [180 + n.position[0] * 83, 118 - n.position[1] * 63]);
-  return <svg viewBox="0 0 360 230" className="h-full w-full" role="img" aria-label="Illustrative network diagram, not anatomical connectivity">
-    <ellipse cx="180" cy="110" rx="150" ry="91" fill="#749bb5" fillOpacity=".04" stroke="#749bb5" strokeOpacity=".25"/>
-    {illustrativeEdges.map(([a,b]) => <line key={a+'-'+b} x1={xy[a][0]} y1={xy[a][1]} x2={xy[b][0]} y2={xy[b][1]} stroke="#7299a2" opacity=".6"/>)}
-    {networkNodes.map((n,i) => <g key={n.id}><circle cx={xy[i][0]} cy={xy[i][1]} r={i===selected?8:5} fill={i===selected?'#f0c88f':'#82cbb8'} /><text x={xy[i][0]} y={xy[i][1]+18} textAnchor="middle" fontSize="9" fill="#c0d2dc">{n.name}</text></g>)}
-  </svg>;
 }
 function TrialChart({ trials }: { trials: Trial[] }) {
   const path = (key: 'probabilityA' | 'rewardA') => trials.map((t,i) => (30+i*320/Math.max(1,trials.length-1))+','+(150-t[key]*125)).join(' ');
@@ -61,7 +55,7 @@ export default function NeuralLab() {
         <p className="font-mono text-xs uppercase tracking-wider text-cyan">01 / Reference network</p>
         <h2 className="mt-2 text-xl">Spatial explorer</h2>
         <div className="mt-4 flex gap-2">{(['schematic','3d'] as const).map(v=><button key={v} type="button" aria-pressed={view===v} onClick={()=>setView(v)} className={'rounded-lg border px-3 py-2 text-sm '+(view===v?'border-cyan text-cyan':'border-white/20')}>{v==='3d'?'3D orbit':'Schematic'}</button>)}</div>
-        <div className="mt-3 h-64 overflow-hidden rounded-xl bg-[#0b111a]">{view==='3d'?<SceneBoundary><BrainScene selected={selected}/></SceneBoundary>:<Schematic selected={selected}/>}</div>
+        <div className="mt-3 h-80 overflow-hidden rounded-xl bg-[radial-gradient(ellipse_at_center,#233b43,#090f17_75%)]">{view==='3d'?<SceneBoundary><BrainScene selected={selected}/></SceneBoundary>:<BrainDiagram selected={selected} links/>}</div>
         <label className="mt-4 block text-sm">Region <select value={selected} onChange={e=>setSelected(Number(e.target.value))} className="ml-2 rounded border border-white/20 bg-[#101820] p-2">{networkNodes.map((n,i)=><option key={n.id} value={i}>{n.name}</option>)}</select></label>
         <p className="mt-3 text-xs leading-5 text-text-secondary">Illustrative node positions and edges only. No source localization, anatomical mesh or measured connectivity.</p>
       </section>
