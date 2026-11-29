@@ -1,5 +1,5 @@
 'use client';
-import {Canvas} from '@react-three/fiber';
+import {Canvas,type ThreeEvent} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import {Box3,Group,LoadingManager,Material,Mesh,Vector3,type BufferGeometry} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -23,11 +23,12 @@ function fit(scene:Group,stats:Model['stats']):Model{
   if(index)for(let i=0;i<index.count;i++){const v=index.getX(i);if(!Number.isInteger(v)||v<0||v>=pos.count)throw Error('Invalid mesh index');}
   o.geometry.computeBoundingBox();
   const bounds=new Box3().setFromObject(o,true);
-  const center=bounds.getCenter(new Vector3()).toArray(),size=bounds.getSize(new Vector3()).toArray();
+  const c=bounds.getCenter(new Vector3()),s=bounds.getSize(new Vector3());
+  const center:[number,number,number]=[c.x,c.y,c.z],size:[number,number,number]=[s.x,s.y,s.z];
   if(bounds.isEmpty()||![...center,...size].every(Number.isFinite))throw Error('Invalid mesh bounds');
   parts.push({id:o.uuid,label:(o.name||'Unnamed mesh').slice(0,100),center,size});
  });
- const bounds=new Box3().setFromObject(scene,true),size=bounds.getSize(new Vector3()),center=bounds.getCenter(new Vector3()).toArray(),extent=Math.max(size.x,size.y,size.z);
+ const bounds=new Box3().setFromObject(scene,true),size=bounds.getSize(new Vector3()),c=bounds.getCenter(new Vector3()),center:[number,number,number]=[c.x,c.y,c.z],extent=Math.max(size.x,size.y,size.z);
  if(!parts.length||parts.length>2000||!Number.isFinite(extent)||extent<1e-8||extent>1e8||!center.every(Number.isFinite))throw Error('Invalid anatomy display bounds');
  return {scene,parts,center,scale:2.4/extent,stats};
 }
@@ -61,7 +62,7 @@ export default function LocalAnatomyLab(){
  <div className="h-[340px] sm:h-[470px]">{model?<Canvas key={model.scene.uuid} camera={{position:[3,1.8,3.5],fov:42}} frameloop="demand" dpr={[1,1.5]} fallback={<p className="p-4">WebGL unavailable. Mesh metadata remains available.</p>}>
  <ambientLight intensity={1.1}/><directionalLight position={[3,4,5]} intensity={2.5} color="#e7eee4"/><directionalLight position={[-4,2,-3]} intensity={1.2} color="#8ba9ca"/>
  <group scale={model.scale}><group position={model.center.map(v=>-v) as [number,number,number]}>
- <primitive object={model.scene} onClick={(e:{object:{uuid:string};stopPropagation:()=>void})=>{e.stopPropagation();setSelected(e.object.uuid);}}/>
+ <primitive object={model.scene} onClick={(e:ThreeEvent<MouseEvent>)=>{e.stopPropagation();setSelected(e.object.uuid);}}/>
  {part&&<mesh position={part.center} raycast={()=>{}}><boxGeometry args={part.size.map(v=>Math.max(v,.002/model.scale)) as [number,number,number]}/><meshBasicMaterial color="#e7bc86" wireframe transparent opacity={.65}/></mesh>}
  </group></group><OrbitControls enablePan={false} minDistance={1.5} maxDistance={10}/>
  </Canvas>:<div className="flex h-full flex-col items-center justify-center px-6 text-center"><svg viewBox="0 0 100 100" className="mb-5 h-24 w-24" aria-hidden="true"><path d="M50 8 88 29 88 72 50 93 12 72 12 29Z M12 29 50 51 88 29 M50 51 V93" fill="#91c4b2" fillOpacity=".05" stroke="#91c4b2" strokeOpacity=".65"/><circle cx="50" cy="51" r="4" fill="#e7bc86"/></svg><p className="text-xl font-light">Inspect a reference mesh</p><p className="mt-2 max-w-xs text-sm text-slate-400">Load a reviewed, geometry-only GLB from your device. No anatomy is bundled in this edition.</p></div>}</div>
