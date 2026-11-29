@@ -11,6 +11,16 @@ async function main(){
    const res=await page.goto(base+route);assert.equal(res.status(),200,route);
    await page.locator('h1').first().waitFor();
   }
+  await page.goto(base+'/twin');
+  await page.getByRole('region',{name:'Unified reference explorer'}).waitFor();
+  await page.getByRole('img',{name:'Procedural body envelope and joint rig'}).waitFor();
+  await page.getByLabel('Representation',{exact:true}).selectOption('rig');
+  await page.getByRole('button',{name:'Brain',exact:true}).click();
+  await page.getByRole('img',{name:'Illustrative neural network, not anatomical connectivity'}).waitFor();
+  await page.getByLabel('Network region').selectOption('2');
+  await page.getByRole('link',{name:'Open neural observatory'}).waitFor();
+  await page.getByRole('button',{name:'Body',exact:true}).click();
+  await page.getByRole('link',{name:'Explore body dynamics',exact:true}).first().waitFor();
   await page.goto(base+'/twin/replay');
   await page.getByText('Source frame: 0 ms',{exact:false}).waitFor();
   await page.getByRole('heading',{name:'Movement windows'}).waitFor();
