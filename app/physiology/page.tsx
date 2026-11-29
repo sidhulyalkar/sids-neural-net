@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { PhysiologyPersonaLab } from '@/components/physiology/PhysiologyPersonaLab';
 import {
   ExternalLinkChip,
