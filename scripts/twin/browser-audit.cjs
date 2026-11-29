@@ -22,6 +22,10 @@ async function main(){
   assert.equal(await page.getByLabel('Focus region').inputValue(),'all');
   assert.equal(await page.getByRole('slider',{name:/Crouch/}).inputValue(),'0');
   await page.screenshot({path:'artifacts/twin-explorer-mobile.png',fullPage:true});
+  await page.setViewportSize({width:320,height:780});
+  const explorer=page.getByRole('region',{name:'Unified reference explorer'});
+  assert.ok(await explorer.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'explorer must not overflow at 320 px');
+  await page.setViewportSize({width:390,height:844});
   await page.getByRole('button',{name:'Brain',exact:true}).click();
   await page.getByRole('img',{name:'Illustrative neural network, not anatomical connectivity'}).waitFor();
   await page.getByLabel('Network region').selectOption('2');
@@ -111,6 +115,8 @@ async function main(){
   await page.getByRole('button',{name:'Brain',exact:true}).click();
   await page.screenshot({path:'artifacts/twin-brain-desktop.png',fullPage:true});
   await page.goto(base+'/twin/replay');await page.screenshot({path:'artifacts/twin-desktop.png',fullPage:true});
+  assert.deepEqual(errors,[],'uncaught page errors including desktop explorer');
+  assert.deepEqual(writes,[],'local research interactions must not write to origin');
   console.log('Twin browser audit passed');
  }finally{await browser.close();}
 }
