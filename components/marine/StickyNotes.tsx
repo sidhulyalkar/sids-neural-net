@@ -9,7 +9,14 @@ const TONES: Record<StickyTone, { label: string; icon: string; paper: string; fo
   fact: { label: 'Whoa, did you know?', icon: '✨', paper: 'bg-[#bfe2ff]', fold: 'from-[#93c8f2]' },
   status: { label: 'How’s it doing?', icon: '💙', paper: 'bg-[#ddd0ff]', fold: 'from-[#bcaaf0]' },
 };
-const TILT = ['-rotate-[3deg]', 'rotate-[2deg]', '-rotate-[1.2deg]', 'rotate-[3deg]', '-rotate-[2deg]', 'rotate-[1deg]'];
+const TILT = [
+  '-rotate-[3deg]',
+  'rotate-[2deg]',
+  '-rotate-[1.2deg]',
+  'rotate-[3deg]',
+  '-rotate-[2deg]',
+  'rotate-[1deg]',
+];
 const HAND = "font-['Patrick_Hand',_'Comic_Sans_MS',_cursive]";
 
 function Pin({ index }: { index: number }) {
@@ -24,7 +31,10 @@ function Pin({ index }: { index: number }) {
   }
   // a push pin
   return (
-    <span aria-hidden="true" className="absolute -top-2 left-1/2 h-5 w-5 -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_35%_35%,#ff9b8a,#e0453a_60%,#9c241c)] shadow-[0_3px_4px_rgba(0,0,0,0.45)]" />
+    <span
+      aria-hidden="true"
+      className="absolute -top-2 left-1/2 h-5 w-5 -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_35%_35%,#ff9b8a,#e0453a_60%,#9c241c)] shadow-[0_3px_4px_rgba(0,0,0,0.45)]"
+    />
   );
 }
 
@@ -51,7 +61,9 @@ export function StickyNote({
         aria-hidden="true"
         className={`absolute bottom-0 right-0 h-6 w-6 bg-gradient-to-tl ${tone.fold} to-transparent [clip-path:polygon(100%_0,0_100%,100%_100%)]`}
       />
-      <span className={`flex items-center gap-1.5 ${HAND} ${large ? 'text-[17px]' : 'text-[15px]'} leading-none opacity-70`}>
+      <span
+        className={`flex items-center gap-1.5 ${HAND} ${large ? 'text-[17px]' : 'text-[15px]'} leading-none opacity-70`}
+      >
         <span aria-hidden="true" className={large ? 'text-lg' : 'text-base'}>
           {tone.icon}
         </span>
@@ -65,7 +77,15 @@ export function StickyNote({
 }
 
 /** A board of big notes under a clip: the details worth remembering, at a glance. */
-export function StickyBoard({ notes, title = 'Quick facts!', className = '' }: { notes: Sticky[]; title?: string; className?: string }) {
+export function StickyBoard({
+  notes,
+  title = 'Quick facts!',
+  className = '',
+}: {
+  notes: Sticky[];
+  title?: string;
+  className?: string;
+}) {
   if (!notes.length) return null;
   return (
     <div className={className}>
@@ -73,10 +93,20 @@ export function StickyBoard({ notes, title = 'Quick facts!', className = '' }: {
         {title}
         <svg aria-hidden="true" viewBox="0 0 60 24" className="h-6 w-14 text-[#ffe98a]/70">
           <path d="M2 6 C 18 2, 34 22, 54 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          <path d="M47 8 L 55 14 L 46 19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M47 8 L 55 14 L 46 19"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       </p>
-      <ul aria-label={title} className="m-0 mt-5 grid grid-cols-1 gap-x-6 gap-y-8 p-0 min-[460px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+      <ul
+        aria-label={title}
+        className="m-0 mt-5 grid grid-cols-1 gap-x-6 gap-y-8 p-0 min-[460px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
+      >
         {notes.map((note, i) => (
           <StickyNote key={note.text} note={note} index={i} />
         ))}

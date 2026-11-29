@@ -17,8 +17,17 @@ export type MarineMedia = {
   aspectRatio: `${number} / ${number}`;
   date?: string;
   caption?: string;
+  /** Order within the species: 1 is the owner's best. */
   rank?: number;
+  /** The owner's rating, 1-5, and whether he starred it as the best. */
+  stars?: number | null;
+  best?: boolean;
+  /** Linked moments (a run-up, what came after) joined into one file. */
+  sequence?: { video: string; durationSeconds: number; parts: number };
 };
+
+/** One clip on the page, with the species it belongs to: the unit the reel and theatre play. */
+export type MarineReelItem = MarineMedia & { speciesId: string; speciesName: string; family: string };
 
 export type MarineSpecies = {
   id: string;
@@ -284,12 +293,31 @@ export function photosFor(id: string): MarinePhoto[] {
 
 export function mediaFor(id: string): MarineMedia[] {
   const all = (marineMedia as MediaFile).species[id] ?? [];
-  return [...all].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+  // The owner's starred best first, then his rating, then Klip's order.
+  const score = (m: MarineMedia) => (m.best ? 100 : 0) + (m.stars ?? 0) * 10 - (m.rank ?? 9);
+  return [...all].sort((a, b) => score(b) - score(a));
 }
 
 /** Species met but not yet filmed well enough to show: field notes only. */
 export function notYetShown(): MarineSpecies[] {
   return marineSpecies.filter((species) => mediaFor(species.id).length === 0);
+}
+
+/** Every clip, species by species, best first: what the theatre steps through. */
+export function playlist(): MarineReelItem[] {
+  return encountered().flatMap((species) =>
+    species.media.map((m) => ({ ...m, speciesId: species.id, speciesName: species.commonName, family: species.family })),
+  );
+}
+
+/** The owner's best clip of each animal (his rating picks it), in the page's species order. */
+export function bestOfEach(): MarineReelItem[] {
+  return encountered().map((species) => ({
+    ...species.media[0],
+    speciesId: species.id,
+    speciesName: species.commonName,
+    family: species.family,
+  }));
 }
 
 /** Species with footage, in the order above. */

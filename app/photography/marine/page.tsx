@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
+import { ClipThumbs } from '@/components/marine/ClipThumbs';
 import { FieldCard } from '@/components/marine/FieldCard';
+import { HighlightReel } from '@/components/marine/HighlightReel';
+import { MarineTheatre, Stars, type TheatreNotes } from '@/components/marine/MarineTheatre';
 import { MarineClip } from '@/components/marine/MarineClip';
 import { PhotoStrip } from '@/components/marine/PhotoStrip';
 import { ScaleDrawing } from '@/components/marine/ScaleDrawing';
 import { StickyBoard, StickyNote, StickyNotes } from '@/components/marine/StickyNotes';
 import {
+  bestOfEach,
   encountered,
+  playlist,
   marineSpecies,
   notYetShown,
   type MarineMedia,
@@ -120,13 +125,15 @@ function Plate({ species, index }: { species: Species; index: number }) {
             label={`${species.commonName}, ${lead.caption ?? 'footage'}`}
             className={tall ? 'mx-auto max-w-[360px]' : ''}
           />
-          {more.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {more.map((m) => (
-                <MarineClip key={m.video} media={m} label={`${species.commonName}, ${m.caption ?? 'more footage'}`} />
-              ))}
-            </div>
-          )}
+          <div className={`mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 ${tall ? 'justify-center' : ''}`}>
+            <Stars stars={lead.stars} best={lead.best} className="text-xs" />
+            {lead.sequence && (
+              <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/40">
+                + full sequence in the viewer
+              </span>
+            )}
+          </div>
+          <ClipThumbs media={more} name={species.commonName} />
         </div>
 
         <div className={`${tall ? 'lg:col-span-8' : 'lg:col-span-5'} ${flip ? 'lg:order-1' : ''}`}>
@@ -195,141 +202,142 @@ export default function MarinePage() {
   const species = encountered();
   const notesOnly = notYetShown();
   const filmed = new Set(species.map((s) => s.id));
-  const hero = species.find((s) => s.id === 'blue_whale')?.media[0] ?? species[0]?.media[0];
+  const reel = bestOfEach();
+  const notes: TheatreNotes = Object.fromEntries(
+    species.map((s) => [s.id, { fieldCard: s.fieldCard, sticky: s.stickies?.find((n) => n.tone === 'look') }]),
+  );
 
   return (
     <ComicSectionLayout eyebrow="visual cortex · ocean" title="marine encounters">
-      {hero && (
-        <section className="relative -mx-4 mt-8 sm:mx-0" aria-label="Blue whale off Los Cabos">
-          <MarineClip media={hero} label="A blue whale surfacing off Los Cabos" priority />
-          <div className="pointer-events-none absolute left-5 top-5 font-mono text-[8px] uppercase tracking-[0.18em] text-white/60 sm:left-7 sm:top-7">
-            blue whale · los cabos · dec 2025
-          </div>
+      <MarineTheatre items={playlist()} notes={notes}>
+        <section className="relative -mx-4 mt-8 sm:mx-0" aria-label="The best clip of each animal">
+          <HighlightReel items={reel} />
         </section>
-      )}
 
-      <section className="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">field notes</p>
-          <h2 className="mt-3 text-2xl font-light leading-snug tracking-tight text-white sm:text-3xl">
-            The animals I have been lucky enough to meet in the water, and what I have learned about them.
-          </h2>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-text-secondary">
-            Every clip here is my own footage, from a boat or with a camera in hand while snorkeling. For each animal I
-            wrote down how to recognise it, what its behaviour in the moment means, what stage of life it might be at,
-            and what makes it remarkable. The clips themselves were found by Klip, a video-understanding pipeline I
-            built to search hours of footage for the moments worth keeping.
-          </p>
-        </div>
-        <dl className="grid grid-cols-2 gap-4 self-end border-l border-white/8 pl-6 lg:col-span-3 lg:col-start-10">
-          {(
-            [
-              [pad(marineSpecies.length), 'animals met'],
-              [pad(species.reduce((n, s) => n + s.media.length, 0)), 'clips'],
-            ] as const
-          ).map(([value, label]) => (
-            <div key={label} className="flex flex-col-reverse">
-              <dt className="mt-1 font-mono text-[8px] uppercase tracking-[0.18em] text-white/35">{label}</dt>
-              <dd className="text-3xl font-extralight tracking-tight text-white">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <nav aria-label="Animals on this page" className="mt-12 flex flex-wrap gap-2">
-        {[...species, ...notesOnly].map((s, i) => (
-          <a
-            key={s.id}
-            href={`#${s.id}`}
-            className={`border px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] transition hover:border-cyan/40 hover:text-cyan ${
-              filmed.has(s.id) ? 'border-white/15 text-white/65' : 'border-white/8 text-white/35'
-            }`}
-          >
-            <span className="text-white/25">{pad(i + 1)}</span> {s.commonName}
-            {filmed.has(s.id) && (
-              <span
-                aria-label="on film"
-                className="ml-2 inline-block h-1 w-1 translate-y-[-2px] rounded-full bg-cyan/70"
-              />
-            )}
-          </a>
-        ))}
-      </nav>
-
-      <div className="mt-10">
-        {species.map((s, i) => {
-          // The hero already plays this clip; the plate leads with the species' next one.
-          const rest = s.media.filter((m) => m.video !== hero?.video);
-          return <Plate key={s.id} species={{ ...s, media: rest.length ? rest : s.media }} index={i} />;
-        })}
-      </div>
-
-      {notesOnly.length > 0 && (
-        <section className="border-t border-white/8 py-14" aria-labelledby="also-met">
-          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">also met on the reef</p>
-          <h2 id="also-met" className="mt-3 text-2xl font-light tracking-tight text-white">
-            Field notes, footage still in review
-          </h2>
-          <div className="mt-12 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
-            {notesOnly.map((s) => (
-              <FieldNote key={s.id} species={s} />
+        <section className="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">field notes</p>
+            <h2 className="mt-3 text-2xl font-light leading-snug tracking-tight text-white sm:text-3xl">
+              The animals I have been lucky enough to meet in the water, and what I have learned about them.
+            </h2>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-text-secondary">
+              Every clip here is my own footage, from a boat or with a camera in hand while snorkeling. For each animal
+              I wrote down how to recognise it, what its behaviour in the moment means, what stage of life it might be
+              at, and what makes it remarkable. The clips themselves were found by Klip, a video-understanding pipeline
+              I built to search hours of footage for the moments worth keeping.
+            </p>
+          </div>
+          <dl className="grid grid-cols-2 gap-4 self-end border-l border-white/8 pl-6 lg:col-span-3 lg:col-start-10">
+            {(
+              [
+                [pad(marineSpecies.length), 'animals met'],
+                [pad(species.reduce((n, s) => n + s.media.length, 0)), 'clips'],
+              ] as const
+            ).map(([value, label]) => (
+              <div key={label} className="flex flex-col-reverse">
+                <dt className="mt-1 font-mono text-[8px] uppercase tracking-[0.18em] text-white/35">{label}</dt>
+                <dd className="text-3xl font-extralight tracking-tight text-white">{value}</dd>
+              </div>
             ))}
+          </dl>
+        </section>
+
+        <nav aria-label="Animals on this page" className="mt-12 flex flex-wrap gap-2">
+          {[...species, ...notesOnly].map((s, i) => (
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              className={`border px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] transition hover:border-cyan/40 hover:text-cyan ${
+                filmed.has(s.id) ? 'border-white/15 text-white/65' : 'border-white/8 text-white/35'
+              }`}
+            >
+              <span className="text-white/25">{pad(i + 1)}</span> {s.commonName}
+              {filmed.has(s.id) && (
+                <span
+                  aria-label="on film"
+                  className="ml-2 inline-block h-1 w-1 translate-y-[-2px] rounded-full bg-cyan/70"
+                />
+              )}
+            </a>
+          ))}
+        </nav>
+
+        <div className="mt-10">
+          {species.map((s, i) => (
+            <Plate key={s.id} species={s} index={i} />
+          ))}
+        </div>
+
+        {notesOnly.length > 0 && (
+          <section className="border-t border-white/8 py-14" aria-labelledby="also-met">
+            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">also met on the reef</p>
+            <h2 id="also-met" className="mt-3 text-2xl font-light tracking-tight text-white">
+              Field notes, footage still in review
+            </h2>
+            <div className="mt-12 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+              {notesOnly.map((s) => (
+                <FieldNote key={s.id} species={s} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="border-t border-white/8 py-14" aria-labelledby="scale">
+          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">scale</p>
+          <h2 id="scale" className="mt-3 text-2xl font-light tracking-tight text-white">
+            Every animal here, against a snorkeler
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-white/45">
+            Typical adult sizes, not the individuals in the clips. Underwater, without something of known size nearby,
+            almost everything looks closer and smaller than it is.
+          </p>
+          <ScaleDrawing species={marineSpecies} filmed={filmed} />
+        </section>
+
+        <section className="mb-10 border-t border-white/8 pt-10">
+          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">how these clips were found</p>
+          <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {(
+              [
+                [
+                  'search',
+                  'Every two seconds of footage is scored against each animal with an image–text model, so candidate moments surface without anyone watching hours of video.',
+                ],
+                [
+                  'verify',
+                  'A local vision-language model checks each candidate frame by frame: which animal, how many, how clearly.',
+                ],
+                [
+                  'judge',
+                  'I rate the candidates, tick what is really there and mark the exact start and end of the best moment.',
+                ],
+                [
+                  'cut',
+                  'The kept moments are cut frame-accurately from the originals, with location metadata removed before anything is published.',
+                ],
+              ] as const
+            ).map(([step, text], i) => (
+              <li key={step}>
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/40">
+                  {pad(i + 1)} · {step}
+                </p>
+                <p className="mt-2 text-sm leading-6 text-white/50">{text}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-10 flex flex-wrap gap-5 font-mono text-[9px] uppercase tracking-[0.16em]">
+            <Link href="/photography" className="text-white/45 transition hover:text-cyan">
+              ← visual cortex
+            </Link>
+            <a
+              href="https://github.com/sidhulyalkar/adventure-klip"
+              className="text-white/45 transition hover:text-cyan"
+            >
+              klip on github ↗
+            </a>
           </div>
         </section>
-      )}
-
-      <section className="border-t border-white/8 py-14" aria-labelledby="scale">
-        <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">scale</p>
-        <h2 id="scale" className="mt-3 text-2xl font-light tracking-tight text-white">
-          Every animal here, against a snorkeler
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/45">
-          Typical adult sizes, not the individuals in the clips. Underwater, without something of known size nearby,
-          almost everything looks closer and smaller than it is.
-        </p>
-        <ScaleDrawing species={marineSpecies} filmed={filmed} />
-      </section>
-
-      <section className="mb-10 border-t border-white/8 pt-10">
-        <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">how these clips were found</p>
-        <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {(
-            [
-              [
-                'search',
-                'Every two seconds of footage is scored against each animal with an image–text model, so candidate moments surface without anyone watching hours of video.',
-              ],
-              [
-                'verify',
-                'A local vision-language model checks each candidate frame by frame: which animal, how many, how clearly.',
-              ],
-              [
-                'judge',
-                'I rate the candidates, tick what is really there and mark the exact start and end of the best moment.',
-              ],
-              [
-                'cut',
-                'The kept moments are cut frame-accurately from the originals, with location metadata removed before anything is published.',
-              ],
-            ] as const
-          ).map(([step, text], i) => (
-            <li key={step}>
-              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/40">
-                {pad(i + 1)} · {step}
-              </p>
-              <p className="mt-2 text-sm leading-6 text-white/50">{text}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-10 flex flex-wrap gap-5 font-mono text-[9px] uppercase tracking-[0.16em]">
-          <Link href="/photography" className="text-white/45 transition hover:text-cyan">
-            ← visual cortex
-          </Link>
-          <a href="https://github.com/sidhulyalkar/adventure-klip" className="text-white/45 transition hover:text-cyan">
-            klip on github ↗
-          </a>
-        </div>
-      </section>
+      </MarineTheatre>
     </ComicSectionLayout>
   );
 }

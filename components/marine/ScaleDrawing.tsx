@@ -6,13 +6,15 @@ import { SNORKELER_METRES, type MarineSpecies } from '@/src/data/marineEncounter
  */
 export function ScaleDrawing({ species, filmed }: { species: MarineSpecies[]; filmed: Set<string> }) {
   const rows = [
-    ...species.filter((s) => s.size).map((s) => ({
-      id: s.id,
-      name: s.commonName,
-      metres: s.size!.metres,
-      label: s.size!.label,
-      reference: false,
-    })),
+    ...species
+      .filter((s) => s.size)
+      .map((s) => ({
+        id: s.id,
+        name: s.commonName,
+        metres: s.size!.metres,
+        label: s.size!.label,
+        reference: false,
+      })),
     { id: 'snorkeler', name: 'A snorkeler', metres: SNORKELER_METRES, label: 'about 1.8 m', reference: true },
   ].sort((a, b) => b.metres - a.metres);
   const largest = rows[0]?.metres ?? 1;
@@ -30,7 +32,9 @@ export function ScaleDrawing({ species, filmed }: { species: MarineSpecies[]; fi
         );
         return (
           <li key={row.id} className="grid grid-cols-[7.5rem_1fr] items-center gap-4 sm:grid-cols-[10rem_1fr_15rem]">
-            <span className={`font-mono text-[9px] uppercase tracking-[0.14em] ${row.reference ? 'text-white/70' : 'text-white/45'}`}>
+            <span
+              className={`font-mono text-[9px] uppercase tracking-[0.14em] ${row.reference ? 'text-white/70' : 'text-white/45'}`}
+            >
               {name}
             </span>
             <span className="relative block h-3" aria-hidden="true">

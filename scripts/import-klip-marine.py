@@ -106,9 +106,18 @@ def main(argv=None) -> int:
     for species, rows in picked.items():
         for rank, h in enumerate(rows, 1):
             name = f"{species.replace('_', '-')}-{rank}"
+            seq = None
+            if h.get("sequence"):
+                seq_src = folder / "media" / Path(h["sequence"]["video"]).name
+                if seq_src.is_file():
+                    seq = {"video": f"/marine/{name}-sequence.mp4",
+                           "durationSeconds": h["sequence"].get("durationS") or 0,
+                           "parts": h["sequence"].get("parts") or 2}
             if not args.dry_run:
                 copy(h["_video"], PUBLIC / f"{name}.mp4")
                 copy(h["_poster"], PUBLIC / f"{name}.jpg")
+                if seq:
+                    copy(seq_src, PUBLIC / f"{name}-sequence.mp4")
             w, ht = h.get("width") or 16, h.get("height") or 9
             caption = " · ".join(t for t in (h.get("tags") or [])[:3]) or None
             out.setdefault(species, []).append({
@@ -116,7 +125,10 @@ def main(argv=None) -> int:
                 "durationSeconds": h.get("durationS") or 0, "aspectRatio": f"{w} / {ht}",
                 **({"date": h["date"]} if h.get("date") else {}),
                 **({"caption": caption} if caption else {}),
-                "rank": rank, "source": "klip", "klipId": h["id"], "stars": h.get("stars")})
+                **({"sequence": seq} if seq else {}),
+                "rank": rank, "source": "klip", "klipId": h["id"],
+                # the owner's rating: starred best, or 1-5 stars
+                "stars": h.get("stars"), "best": h.get("tier") == "best"})
     media["species"] = out
     photos = {k: [p for p in v if p.get("source") != "klip"] for k, v in (media.get("photos") or {}).items()}
     for species, rows in picked.items():
