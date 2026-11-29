@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
 import { MarineClip } from '@/components/marine/MarineClip';
 import { ScaleDrawing } from '@/components/marine/ScaleDrawing';
-import { StickyNote, StickyNotes } from '@/components/marine/StickyNotes';
+import { StickyBoard, StickyNote, StickyNotes } from '@/components/marine/StickyNotes';
 import {
   encountered,
   marineSpecies,
@@ -33,14 +33,14 @@ const isTaxonItalic = (name: string) => /^[A-Z][a-z]+( [a-z]+)?$/.test(name) && 
 
 function FieldNote({ species }: { species: MarineSpecies }) {
   return (
-    <article id={species.id} className="relative scroll-mt-24 border border-white/8 bg-black/25 p-5 pt-6">
+    <article id={species.id} className="relative scroll-mt-24 border border-white/8 bg-black/25 p-5 pt-7">
       {species.stickies?.[0] && (
-        <ul aria-label="Note at a glance" className="absolute -right-2 -top-5 m-0 p-0">
-          <StickyNote note={species.stickies[0]} index={1} className="w-[8.5rem]" />
+        <ul aria-label="Note at a glance" className="absolute -right-3 -top-6 z-10 m-0 p-0">
+          <StickyNote note={species.stickies[0]} index={1} size="small" />
         </ul>
       )}
-      <p className="pr-28 font-mono text-[8px] uppercase tracking-[0.18em] text-cyan/50">{species.family}</p>
-      <h3 className="mt-2 pr-28 text-xl font-light tracking-tight text-white">{species.commonName}</h3>
+      <p className="pr-40 font-mono text-[8px] uppercase tracking-[0.18em] text-cyan/50">{species.family}</p>
+      <h3 className="mt-2 pr-40 text-xl font-light tracking-tight text-white">{species.commonName}</h3>
       <p className={`text-xs text-white/35 ${isTaxonItalic(species.scientificName) ? 'italic' : ''}`}>
         {species.scientificName}
       </p>
@@ -64,7 +64,7 @@ function FieldNote({ species }: { species: MarineSpecies }) {
           ))}
         </dl>
         {species.stickies && species.stickies.length > 1 && (
-          <StickyNotes notes={species.stickies.slice(1)} className="mt-5 mb-2 pl-1" />
+          <StickyNotes notes={species.stickies.slice(1)} className="mb-3 mt-6 pl-1" />
         )}
         <ul className="mt-3 space-y-2">
           {species.remarkable.map((fact) => (
@@ -97,21 +97,7 @@ function Plate({ species, index }: { species: Species; index: number }) {
             media={lead}
             label={`${species.commonName}, ${lead.caption ?? 'footage'}`}
             className={tall ? 'mx-auto max-w-[360px]' : ''}
-            showCaption={!species.stickies}
           />
-          {species.stickies && (
-            <>
-              <StickyNotes
-                notes={species.stickies}
-                className={`-mt-6 px-3 sm:-mt-8 ${tall ? 'mx-auto max-w-[400px] justify-center' : 'justify-start sm:px-5'}`}
-              />
-              {lead.caption && (
-                <p className={`mt-4 font-mono text-[8px] uppercase tracking-[0.16em] text-white/30 ${tall ? 'text-center' : ''}`}>
-                  {lead.caption}
-                </p>
-              )}
-            </>
-          )}
           {more.length > 0 && (
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {more.map((m) => (
@@ -174,6 +160,7 @@ function Plate({ species, index }: { species: Species; index: number }) {
           )}
         </div>
       </div>
+      {species.stickies && <StickyBoard notes={species.stickies} className="mt-12 sm:mt-14" />}
     </article>
   );
 }
@@ -252,7 +239,7 @@ export default function MarinePage() {
           <h2 id="also-met" className="mt-3 text-2xl font-light tracking-tight text-white">
             Field notes, footage still in review
           </h2>
-          <div className="mt-10 grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {notesOnly.map((s) => (
               <FieldNote key={s.id} species={s} />
             ))}
