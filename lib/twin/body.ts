@@ -6,7 +6,7 @@ export const segments:readonly [Joint,Joint][]=[['pelvis','chest'],['chest','hea
 export function referencePose(crouch:number,lean:number):Pose{
  if(!Number.isFinite(crouch)||crouch<0||crouch>1||!Number.isFinite(lean)||Math.abs(lean)>1)throw new RangeError('Invalid pose controls');
  // Analytic rigid-segment demonstration in arbitrary normalized units.
- const hipY=1.1-.55*(1-Math.cos(crouch*.95))-.55*(1-Math.cos(crouch*.6));
+ const hipY=.05+.55*Math.cos(crouch*.95)+.55*Math.cos(crouch*.6);
  const kneeY=.05+.55*Math.cos(crouch*.6);
  const kneeZ=.55*Math.sin(crouch*.6),hipZ=kneeZ-.55*Math.sin(crouch*.95);
  const angle=lean*.32, chestX=.52*Math.sin(angle),chestY=hipY+.52*Math.cos(angle);
