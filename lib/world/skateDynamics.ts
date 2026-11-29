@@ -31,3 +31,12 @@ export function skateLean(speed:number,turnAngle:number):number{
  if(!Number.isFinite(speed)||!Number.isFinite(turnAngle))return 0;
  return clamp(turnAngle,-1,1)*clamp(speed/11,0,1)*.19;
 }
+
+/** Filter visual bank from angular velocity, not the angle of one render frame. */
+export function advanceSkateLean(current:number,speed:number,turnRadians:number,dt:number):number{
+ if(!Number.isFinite(dt)||dt<=0)return current;
+ const h=Math.min(.05,dt);
+ // Match the former 60 Hz response while retaining the same lean at 30/120 Hz.
+ const target=skateLean(speed,turnRadians/h*(5.5/60));
+ return current+(target-current)*(1-Math.exp(-9*h));
+}

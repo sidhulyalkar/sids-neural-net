@@ -194,7 +194,7 @@ function canyonPadRise(p:Point){
 export function redwoodBowlBankRise(p:Point):number{
  const r=Math.hypot(p.x-REDWOOD_BOWL.center.x,p.z-REDWOOD_BOWL.center.z);
  const az=Math.atan2(p.z-REDWOOD_BOWL.center.z,p.x-REDWOOD_BOWL.center.x);
- const organic=1+.035*Math.sin(az*7+.5)+.018*Math.sin(az*11-1.1);
+ const organic=1+.015*Math.sin(az*3+.5)+.008*Math.sin(az*5-1.1);
  // Deeper and wider than v1: polished stump floor, tall carved banking and
  // soft external roots. The actual wheel support stays a single C1 profile.
  const bank=REDWOOD_BOWL.bankHeight*organic*

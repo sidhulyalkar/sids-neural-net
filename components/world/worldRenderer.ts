@@ -28,7 +28,7 @@ import {createWorldMysticGroveGeometry} from "./worldMysticGroveGeometry";
 import {detailCavernStone} from "./worldCavernStoneMaterial";
 import {createWorldArcadeGraffiti} from "./worldArcadeGraffitiGeometry";
 import {ARCADE_REAR_CAP_Z,sampleCavernArt} from "@/lib/world/arcadeCavernSurface";
-import {skateLean} from "@/lib/world/skateDynamics";
+import {advanceSkateLean} from "@/lib/world/skateDynamics";
 import {advanceRideRecovery,findRideRecoveryPoint,
  initialRideRecovery,isRideMode,isSafeRideContact,
  airborneSupportHeight} from "@/lib/world/rideRecovery";
@@ -4919,10 +4919,11 @@ export function createWorld(
           playerY,
         );
         if(state.activity==="skate"){
-          const turn=previousHeading.x*travel.heading.z-previousHeading.z*travel.heading.x;
-          const desiredLean=skateLean(travel.speed,turn*5.5);
-          skateCarveLean+= (desiredLean-skateCarveLean)*Math.min(1,dt*9);
-        }else skateCarveLean+= (0-skateCarveLean)*Math.min(1,dt*10);
+          const turn=Math.atan2(
+            previousHeading.x*travel.heading.z-previousHeading.z*travel.heading.x,
+            previousHeading.x*travel.heading.x+previousHeading.z*travel.heading.z);
+          skateCarveLean=advanceSkateLean(skateCarveLean,travel.speed,turn,dt);
+        }else skateCarveLean*=Math.exp(-dt*10);
         if (
           destination &&
           (distance(travel.point, destination) < 0.3 ||
