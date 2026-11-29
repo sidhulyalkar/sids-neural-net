@@ -2,7 +2,7 @@
 import dynamic from 'next/dynamic';
 import {Component,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {jointNames,segments} from '@/lib/twin/body';
-import {PoseSequenceSchema,displayBounds,displayPose,frameAt,kneeAngle,referenceSequence,videoSeekSeconds} from '@/lib/twin/poseReplay';
+import {PoseSequenceSchema,displayBounds,displayPose,frameAt,kneeAngle,referenceSequence,videoSeekSeconds,poseCoverage} from '@/lib/twin/poseReplay';
 import {downloadLocalJson} from '@/lib/twin/localExport';
 const BodyScene=dynamic(()=>import('./BodyScene'),{ssr:false,loading:()=> <p>Loading 3D viewer...</p>});
 class Boundary extends Component<{children:ReactNode},{failed:boolean}>{
@@ -16,6 +16,7 @@ export default function PoseReplayLab(){
  const videoRef=useRef<HTMLVideoElement>(null);
  useEffect(()=>()=>{if(videoUrl)URL.revokeObjectURL(videoUrl);},[videoUrl]);
  const bounds=useMemo(()=>displayBounds(sequence),[sequence]);
+ const coverage=useMemo(()=>poseCoverage(sequence),[sequence]);
  const frame=frameAt(sequence,cursor),raw=frame?.joints??{},pose=displayPose(raw,bounds),end=sequence.frames.at(-1)!.offsetMs;
  const left=kneeAngle(raw,'left'),right=kneeAngle(raw,'right');
  const format=(v:number|null)=>v===null?'Unavailable':v.toFixed(1)+'°';
@@ -40,6 +41,7 @@ export default function PoseReplayLab(){
  <div className="mt-4 flex flex-wrap gap-3"><button type="button" disabled={busy} className="rounded border border-white/20 px-3 py-2 text-sm" onClick={()=>{setSequence(referenceSequence());setCursor(0);setVideoUrl(null);setOffset('');setError('');setVideoMessage('');}}>Reset reference</button><button type="button" className="rounded border border-cyan/50 px-3 py-2 text-sm" onClick={()=>downloadLocalJson('reference-pose-sequence.json',referenceSequence())}>Export example format</button></div>
  {error&&<p role="alert" className="mt-3 max-h-32 overflow-auto break-words text-xs text-amber-300">{error}</p>}
  <p className="mt-4 text-sm text-text-secondary">Evidence: {sequence.evidence} (unverified import label) · {sequence.coordinateFrame} · {sequence.modelVersion} · {sequence.frames.length} frames. No upload or persistence.</p></section>
+ <section className="rounded-xl border border-white/15 p-5"><h2 className="text-xl">Observation coverage</h2><p className="mt-3 text-sm">Usable frames {coverage.usable}/{coverage.count} · Left knee {coverage.left}/{coverage.count} · Right knee {coverage.right}/{coverage.count} · Largest adjacent sample gap {coverage.largestGapMs} ms</p><details className="mt-3 text-sm"><summary>Joint availability</summary><div className="mt-3 grid gap-2 sm:grid-cols-2">{coverage.joints.map(j=><div key={j.joint} className="flex justify-between gap-3"><span>{j.joint}</span><span>{j.available}/{j.total}</span></div>)}</div></details><p className="mt-3 text-xs text-text-secondary">Counts are sample-level coverage, not accuracy, time-weighted visibility or calibrated confidence.</p></section>
  <div className="grid gap-5 lg:grid-cols-2">
  <section className="rounded-xl border border-white/15 bg-[#0b111a] p-4"><div className="flex gap-2">{(['2d','3d'] as const).map(v=><button key={v} type="button" aria-pressed={v===view} className="rounded border border-white/20 px-3 py-2 text-sm" onClick={()=>setView(v)}>{v==='2d'?'Schematic':'3D orbit'}</button>)}</div>
  <div className="mt-3 h-72">{view==='3d'?<Boundary><BodyScene pose={pose} showSegments/></Boundary>:<svg viewBox="0 0 360 280" className="h-full w-full" role="img" aria-label="Available joints at selected pose frame"><path d="M20 260 H340" stroke="#506678"/>{segments.map(([a,b])=>{const p=pose[a],q=pose[b];return p&&q?<line key={a+b} x1={180+p[0]*120} y1={260-p[1]*120} x2={180+q[0]*120} y2={260-q[1]*120} stroke="#b9d6df" strokeWidth="3"/>:null;})}{jointNames.map(j=>{const p=pose[j];return p?<circle key={j} cx={180+p[0]*120} cy={260-p[1]*120} r={4} fill="#75b4ad"/>:null;})}</svg>}</div>
