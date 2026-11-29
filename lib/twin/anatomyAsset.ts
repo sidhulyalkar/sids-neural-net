@@ -46,9 +46,16 @@ export function inspectGlb(bytes:ArrayBuffer){
   if(offset+len>binLength)throw Error('Buffer view outside BIN chunk');
  }
  const accessors=list(root.accessors,4000).map(object);
+ let accessorBytes=0;
  for(const a of accessors){
   if(a.sparse!==undefined)throw Error('Sparse accessors not supported');
-  integer(a.bufferView,0,views.length-1);integer(a.count,1,1500000);
+  const v=views[integer(a.bufferView,0,views.length-1)],count=integer(a.count,1,1500000);
+  const components=a.type==='SCALAR'?1:a.type==='VEC2'?2:a.type==='VEC3'?3:a.type==='VEC4'?4:0;
+  const width=a.componentType===5120||a.componentType===5121?1:a.componentType===5122||a.componentType===5123?2:a.componentType===5125||a.componentType===5126?4:0;
+  if(!components||!width)throw Error('Unsupported accessor format');
+  const size=components*width,stride=integer(v.byteStride??size,size,252),offset=integer(a.byteOffset??0,0,binLength);
+  if(stride%width||offset%width||(Number(v.byteOffset??0)+offset)%width||offset+(count-1)*stride+size>Number(v.byteLength))throw Error('Accessor outside buffer view');
+  accessorBytes+=count*size;if(accessorBytes>64*1024*1024)throw Error('Accessor memory budget exceeded');
  }
  const meshes=list(root.meshes,1500).map(object);
  if(!meshes.length)throw Error('No mesh geometry');
@@ -58,7 +65,12 @@ export function inspectGlb(bytes:ArrayBuffer){
   if((p.mode??4)!==4||p.targets!==undefined)throw Error('Only static triangles supported');
   const pos=accessors[integer(attrs.POSITION,0,accessors.length-1)];
   if(pos.type!=='VEC3'||pos.componentType!==5126)throw Error('Expected float32 vertex positions');
-  for(const key of Object.keys(attrs))if(!['POSITION','NORMAL','COLOR_0','TEXCOORD_0'].includes(key))throw Error('Unsupported vertex attribute');
+  for(const key of Object.keys(attrs)){
+   if(!['POSITION','NORMAL','COLOR_0','TEXCOORD_0'].includes(key))throw Error('Unsupported vertex attribute');
+   const a=accessors[integer(attrs[key],0,accessors.length-1)];
+   if(a.count!==pos.count)throw Error('Mismatched vertex attribute count');
+  }
+  if(p.material!==undefined)integer(p.material,0,list(root.materials??[],1500).length-1);
   const index=p.indices===undefined?null:accessors[integer(p.indices,0,accessors.length-1)];
   if(index&&(index.type!=='SCALAR'||![5121,5123,5125].includes(Number(index.componentType))))throw Error('Invalid triangle indices');
   const count=integer(index?.count??pos.count,3,1500000);
@@ -80,6 +92,6 @@ export function inspectGlb(bytes:ArrayBuffer){
   seen.add(i);for(const child of list(nodes[i].children??[],2000))walk(child,depth+1);
  };
  for(const i of roots){if(parents.has(integer(i,0,nodes.length-1)))throw Error('Scene root has parent');walk(i,0);}
- if(seen.size!==nodes.length||!usedMeshes.size)throw Error('Unreachable nodes or empty scene');
+ if(seen.size!==nodes.length||!usedMeshes.size||!primitives)throw Error('Unreachable nodes or empty scene');
  return {bytes:bytes.byteLength,meshes:meshes.length,primitives,triangles};
 }
