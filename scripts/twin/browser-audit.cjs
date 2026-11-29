@@ -25,6 +25,14 @@ async function main(){
   await page.getByRole('button',{name:'Reset reference'}).click();
   await page.getByText('Source frame: 0 ms',{exact:false}).waitFor();
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'Export example format'}).click();assert.equal((await download).suggestedFilename(),'reference-pose-sequence.json');
+  await page.goto(base+'/twin/gym');
+  await page.getByRole('heading',{name:'Spatial pattern memory'}).waitFor();
+  const highlighted=await page.getByRole('button',{name:/Cell .* highlighted/}).count();assert.equal(highlighted,2);
+  await page.getByRole('button',{name:'Hide pattern'}).click();
+  await page.getByRole('button',{name:'Cell 1, 1',exact:true}).click();
+  await page.getByRole('button',{name:'Cell 1, 2',exact:true}).click();
+  await page.getByRole('button',{name:'Submit recall'}).click();
+  await page.getByText('Trial 2/12',{exact:false}).waitFor();
   await page.goto(base+'/twin/simulator');
   await page.getByRole('button',{name:'Run synthetic recovery'}).click();
   await page.getByRole('heading',{name:'Rolling evaluation'}).waitFor();
