@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
-import { ClipThumbs } from '@/components/marine/ClipThumbs';
+import { Encounters } from '@/components/marine/Encounters';
 import { FieldCard } from '@/components/marine/FieldCard';
 import { HighlightReel } from '@/components/marine/HighlightReel';
 import { Logbook } from '@/components/marine/Logbook';
@@ -9,17 +9,21 @@ import { NameThatAnimal, type QuizCard } from '@/components/marine/NameThatAnima
 import { RayGuide } from '@/components/marine/RayGuide';
 import { MarineTheatre, Stars, type TheatreNotes } from '@/components/marine/MarineTheatre';
 import { MarineClip } from '@/components/marine/MarineClip';
+import { MomentNotes } from '@/components/marine/MomentNotes';
 import { PhotoStrip } from '@/components/marine/PhotoStrip';
 import { ScaleDrawing } from '@/components/marine/ScaleDrawing';
 import { StickyBoard, StickyNote, StickyNotes } from '@/components/marine/StickyNotes';
 import {
   bestOfEach,
   encountered,
+  localFacts,
+  placesOf,
   playlist,
   marineSpecies,
   notYetShown,
   type MarineMedia,
   type MarinePhoto,
+  type MarineReelItem,
   type MarineSpecies,
 } from '@/src/data/marineEncounters';
 
@@ -105,15 +109,16 @@ function photoStrip(species: Species, narrow: boolean) {
   );
 }
 
-function Plate({ species, index }: { species: Species; index: number }) {
-  const [lead, ...more] = species.media;
+function Plate({ species, index, clips }: { species: Species; index: number; clips: MarineReelItem[] }) {
+  const [lead, ...more] = clips;
   const tall =
     lead.aspectRatio
       .split('/')
       .map(Number)
       .reduce((w, h) => w / h) < 1;
   const flip = index % 2 === 1;
-  const where = [species.encounter.place, species.encounter.when].filter(Boolean).join(' · ');
+  const where = [placesOf(species, species.media).join(' · '), species.encounter.when].filter(Boolean).join(' · ');
+  const local = localFacts(species, species.media);
 
   return (
     <article
@@ -128,15 +133,17 @@ function Plate({ species, index }: { species: Species; index: number }) {
             label={`${species.commonName}, ${lead.caption ?? 'footage'}`}
             className={tall ? 'mx-auto max-w-[360px]' : ''}
           />
-          <div className={`mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 ${tall ? 'justify-center' : ''}`}>
-            <Stars stars={lead.stars} best={lead.best} className="text-xs" />
-            {lead.sequence && (
-              <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/40">
-                + full sequence in the viewer
-              </span>
-            )}
+          <div className={tall ? 'mx-auto max-w-[360px]' : ''}>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Stars stars={lead.stars} best={lead.best} className="text-xs" />
+              {lead.sequence && (
+                <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/40">
+                  + full sequence in the viewer
+                </span>
+              )}
+            </div>
+            <MomentNotes media={lead} moment={lead.moment} className="mt-3" />
           </div>
-          <ClipThumbs media={more} name={species.commonName} />
         </div>
 
         <div className={`${tall ? 'lg:col-span-8' : 'lg:col-span-5'} ${flip ? 'lg:order-1' : ''}`}>
@@ -196,6 +203,22 @@ function Plate({ species, index }: { species: Species; index: number }) {
         </div>
       </div>
       {photoStrip(species, false)}
+      {local.map(({ trip, facts }) => (
+        <aside key={trip.id} className="mt-12 grid gap-4 border-y border-white/8 py-6 sm:grid-cols-12 sm:gap-8">
+          <p className="font-mono text-[8px] uppercase leading-5 tracking-[0.18em] text-cyan/55 sm:col-span-3">
+            where I met it
+            <span className="block text-white/45">{trip.place}</span>
+          </p>
+          <ul className="m-0 list-none space-y-3 p-0 sm:col-span-9">
+            {facts.map((fact) => (
+              <li key={fact} className="text-sm leading-6 text-white/60">
+                {fact}
+              </li>
+            ))}
+          </ul>
+        </aside>
+      ))}
+      <Encounters items={more} name={species.commonName} />
       {species.stickies && <StickyBoard notes={species.stickies} className="mt-12 sm:mt-14" />}
     </article>
   );
@@ -222,9 +245,6 @@ export default function MarinePage() {
     .map((card, i) => ({ card, key: quiz.slice(0, i).filter((c) => c.speciesId === card.speciesId).length }))
     .sort((a, b) => a.key - b.key)
     .map(({ card }) => card);
-  const places = Object.fromEntries(
-    species.filter((s) => s.encounter.place).map((s) => [s.id, s.encounter.place as string]),
-  );
   const notes: TheatreNotes = Object.fromEntries(
     species.map((s) => [s.id, { fieldCard: s.fieldCard, sticky: s.stickies?.find((n) => n.tone === 'look') }]),
   );
@@ -286,15 +306,15 @@ export default function MarinePage() {
 
         <div className="mt-10">
           {species.map((s, i) => (
-            <Plate key={s.id} species={s} index={i} />
+            <Plate key={s.id} species={s} index={i} clips={everyClip.filter((c) => c.speciesId === s.id)} />
           ))}
         </div>
 
         {Object.keys(quizNames).length >= 3 && <NameThatAnimal cards={quizCards} names={quizNames} />}
 
-        <RayGuide filmed={filmed} />
+        <RayGuide best={reel} />
 
-        <Logbook items={everyClip} places={places} />
+        <Logbook items={everyClip} />
 
         {notesOnly.length > 0 && (
           <section className="border-t border-white/8 py-14" aria-labelledby="also-met">

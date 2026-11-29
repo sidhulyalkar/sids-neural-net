@@ -14,7 +14,7 @@ const STAMP = [
 ];
 
 /** Every dated clip, day by day, like stamps in a dive log. */
-export function Logbook({ items, places }: { items: MarineReelItem[]; places: Record<string, string> }) {
+export function Logbook({ items }: { items: MarineReelItem[] }) {
   const theatre = useTheatre();
   const days = new Map<string, MarineReelItem[]>();
   for (const item of items) {
@@ -34,7 +34,7 @@ export function Logbook({ items, places }: { items: MarineReelItem[]; places: Re
         {ordered.map(([date, clips], i) => {
           const [y, m, d] = date.split('-');
           const species = [...new Map(clips.map((c) => [c.speciesId, c])).values()];
-          const place = clips.map((c) => places[c.speciesId]).find(Boolean);
+          const place = clips.map((c) => c.moment.trip?.place).find(Boolean);
           return (
             <li key={date} className="relative">
               <span

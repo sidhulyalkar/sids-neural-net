@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Layers, X } from 'lucide-react';
 import type { FieldCard, MarineReelItem, Sticky } from '@/src/data/marineEncounters';
+import { MomentNotes } from './MomentNotes';
 
 export type TheatreNotes = Record<string, { fieldCard?: FieldCard; sticky?: Sticky }>;
 
@@ -174,10 +175,10 @@ export function MarineTheatre({
                 <h2 className="mt-2 text-3xl font-light tracking-tight text-white">{item.speciesName}</h2>
                 <Stars stars={item.stars} best={item.best} className="mt-3 text-sm" />
                 {item.caption && <p className="mt-3 text-sm leading-6 text-white/60">{item.caption}</p>}
-                <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.16em] text-white/35">
-                  {[item.date, fmt(sequence && item.sequence ? item.sequence.durationSeconds : item.durationSeconds)]
-                    .filter(Boolean)
-                    .join(' · ')}
+                <MomentNotes media={item} moment={item.moment} className="mt-4" />
+                <p className="mt-3 font-mono text-[8px] uppercase tracking-[0.16em] text-white/35">
+                  {fmt(sequence && item.sequence ? item.sequence.durationSeconds : item.durationSeconds)}
+                  {sequence ? ' · full sequence' : ''}
                 </p>
                 {item.sequence && (
                   <button

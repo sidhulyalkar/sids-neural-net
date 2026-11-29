@@ -26,10 +26,33 @@ ROOT = Path(__file__).resolve().parent.parent
 MEDIA_JSON = ROOT / "src" / "data" / "marineMedia.json"
 PUBLIC = ROOT / "public" / "marine"
 SPECIES_NAMES = {"manta_ray": "manta ray", "eagle_ray": "eagle ray", "stingray": "stingray",
-                 "shark": "reef shark", "sea_turtle": "sea turtle", "fish": "reef fish"}
+                 "shark": "blacktip reef shark", "hawksbill_turtle": "hawksbill turtle",
+                 "sea_turtle": "sea turtle", "fish": "reef fish"}
+TRIPS_JSON = ROOT / "src" / "data" / "marineTrips.json"
+# Only a model description the owner marked right, and only these fields of it, go public.
+SEEN_FIELDS = ("behaviour", "behaviourNote", "count", "lifeStage", "description", "model", "checkedBy")
 # Klip animal id -> species id on the page (the page has text for these).
 SPECIES = {"manta_ray": "manta_ray", "eagle_ray": "eagle_ray", "stingray": "stingray",
            "shark": "shark", "sea_turtle": "sea_turtle", "fish": "fish"}
+
+
+def species_for(animal: str | None, date: str | None, trips: list[dict]) -> str | None:
+    """The page's species id for a Klip animal, re-filed by trip where the owner knows the
+    exact species (the French Polynesia turtles were hawksbills; the Cabo one is unknown)."""
+    species = SPECIES.get(animal or "")
+    if not species or not date:
+        return species
+    for t in trips:
+        if t["from"] <= date <= t["to"]:
+            return (t.get("species") or {}).get(species, species)
+    return species
+
+
+def public_seen(h: dict) -> dict | None:
+    seen = h.get("seen") or {}
+    if seen.get("checkedBy") != "owner":
+        return None
+    return {k: seen[k] for k in SEEN_FIELDS if k in seen} or None
 
 
 def sha(path: Path) -> str:
@@ -82,10 +105,11 @@ def main(argv=None) -> int:
 
     folder = args.showcase.expanduser()
     doc = json.loads((folder / "highlights.json").read_text(encoding="utf-8"))
+    trips = json.loads(TRIPS_JSON.read_text(encoding="utf-8"))["trips"]
     picked: dict[str, list[dict]] = {}
     skipped = {}
     for h in doc.get("highlights", []):
-        species = SPECIES.get(h.get("animal") or "")
+        species = species_for(h.get("animal"), h.get("date"), trips)
         if not species:
             skipped[h.get("animal") or "no animal"] = skipped.get(h.get("animal") or "no animal", 0) + 1
             continue
@@ -119,12 +143,16 @@ def main(argv=None) -> int:
                 if seq:
                     copy(seq_src, PUBLIC / f"{name}-sequence.mp4")
             w, ht = h.get("width") or 16, h.get("height") or 9
-            caption = " · ".join(t for t in (h.get("tags") or [])[:3]) or None
+            seen = public_seen(h)
             out.setdefault(species, []).append({
                 "video": f"/marine/{name}.mp4", "poster": f"/marine/{name}.jpg",
                 "durationSeconds": h.get("durationS") or 0, "aspectRatio": f"{w} / {ht}",
                 **({"date": h["date"]} if h.get("date") else {}),
-                **({"caption": caption} if caption else {}),
+                # Klip's showcase spells the owner's ticks with spaces ("fish school")
+                **({"ticks": [t.replace(" ", "_") for t in h["tags"]]} if h.get("tags") else {}),
+                **({"seen": seen} if seen else {}),
+                # present only if the owner ran Klip showcase with --include-notes
+                **({"note": h["note"]} if h.get("note") else {}),
                 **({"sequence": seq} if seq else {}),
                 "rank": rank, "source": "klip", "klipId": h["id"],
                 # the owner's rating: starred best, or 1-5 stars
