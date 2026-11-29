@@ -2,7 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
 import { MarineClip } from '@/components/marine/MarineClip';
-import { encountered, type MarineMedia, type MarineSpecies } from '@/src/data/marineEncounters';
+import { ScaleDrawing } from '@/components/marine/ScaleDrawing';
+import { StickyNote, StickyNotes } from '@/components/marine/StickyNotes';
+import {
+  encountered,
+  marineSpecies,
+  notYetShown,
+  type MarineMedia,
+  type MarineSpecies,
+} from '@/src/data/marineEncounters';
 
 export const metadata: Metadata = {
   title: 'Marine Encounters',
@@ -23,6 +31,54 @@ const pad = (n: number) => String(n).padStart(2, '0');
 // Genus and species names are italic; family and class names are not.
 const isTaxonItalic = (name: string) => /^[A-Z][a-z]+( [a-z]+)?$/.test(name) && !/(idae|ii)$/.test(name);
 
+function FieldNote({ species }: { species: MarineSpecies }) {
+  return (
+    <article id={species.id} className="relative scroll-mt-24 border border-white/8 bg-black/25 p-5 pt-6">
+      {species.stickies?.[0] && (
+        <ul aria-label="Note at a glance" className="absolute -right-2 -top-5 m-0 p-0">
+          <StickyNote note={species.stickies[0]} index={1} className="w-[8.5rem]" />
+        </ul>
+      )}
+      <p className="pr-28 font-mono text-[8px] uppercase tracking-[0.18em] text-cyan/50">{species.family}</p>
+      <h3 className="mt-2 pr-28 text-xl font-light tracking-tight text-white">{species.commonName}</h3>
+      <p className={`text-xs text-white/35 ${isTaxonItalic(species.scientificName) ? 'italic' : ''}`}>
+        {species.scientificName}
+      </p>
+      <p className="mt-4 text-sm leading-6 text-white/55">{species.recognize}</p>
+      <details className="group mt-4">
+        <summary className="cursor-pointer list-none font-mono text-[8px] uppercase tracking-[0.16em] text-white/40 transition hover:text-cyan">
+          <span className="group-open:hidden">more notes +</span>
+          <span className="hidden group-open:inline">fewer notes −</span>
+        </summary>
+        <dl className="mt-3 space-y-3">
+          {(
+            [
+              ['life stage', species.lifeStage],
+              ['reading its behaviour', species.behaviour],
+            ] as const
+          ).map(([term, text]) => (
+            <div key={term}>
+              <dt className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/30">{term}</dt>
+              <dd className="mt-1 text-sm leading-6 text-white/50">{text}</dd>
+            </div>
+          ))}
+        </dl>
+        {species.stickies && species.stickies.length > 1 && (
+          <StickyNotes notes={species.stickies.slice(1)} className="mt-5 mb-2 pl-1" />
+        )}
+        <ul className="mt-3 space-y-2">
+          {species.remarkable.map((fact) => (
+            <li key={fact} className="flex gap-3 text-sm leading-6 text-white/50">
+              <span aria-hidden="true" className="mt-[11px] h-px w-3 shrink-0 bg-cyan/40" />
+              <span>{fact}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </article>
+  );
+}
+
 function Plate({ species, index }: { species: Species; index: number }) {
   const [lead, ...more] = species.media;
   const tall = lead.aspectRatio.split('/').map(Number).reduce((w, h) => w / h) < 1;
@@ -41,7 +97,21 @@ function Plate({ species, index }: { species: Species; index: number }) {
             media={lead}
             label={`${species.commonName}, ${lead.caption ?? 'footage'}`}
             className={tall ? 'mx-auto max-w-[360px]' : ''}
+            showCaption={!species.stickies}
           />
+          {species.stickies && (
+            <>
+              <StickyNotes
+                notes={species.stickies}
+                className={`-mt-6 px-3 sm:-mt-8 ${tall ? 'mx-auto max-w-[400px] justify-center' : 'justify-start sm:px-5'}`}
+              />
+              {lead.caption && (
+                <p className={`mt-4 font-mono text-[8px] uppercase tracking-[0.16em] text-white/30 ${tall ? 'text-center' : ''}`}>
+                  {lead.caption}
+                </p>
+              )}
+            </>
+          )}
           {more.length > 0 && (
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {more.map((m) => (
@@ -110,6 +180,8 @@ function Plate({ species, index }: { species: Species; index: number }) {
 
 export default function MarinePage() {
   const species = encountered();
+  const notesOnly = notYetShown();
+  const filmed = new Set(species.map((s) => s.id));
   const hero = species.find((s) => s.id === 'blue_whale')?.media[0] ?? species[0]?.media[0];
 
   return (
@@ -139,7 +211,7 @@ export default function MarinePage() {
         <dl className="grid grid-cols-2 gap-4 self-end border-l border-white/8 pl-6 lg:col-span-3 lg:col-start-10">
           {(
             [
-              [pad(species.length), 'species'],
+              [pad(marineSpecies.length), 'animals met'],
               [pad(species.reduce((n, s) => n + s.media.length, 0)), 'clips'],
             ] as const
           ).map(([value, label]) => (
@@ -151,19 +223,20 @@ export default function MarinePage() {
         </dl>
       </section>
 
-      {species.length > 1 && (
-        <nav aria-label="Species" className="mt-12 flex flex-wrap gap-2">
-          {species.map((s, i) => (
-            <a
-              key={s.id}
-              href={`#${s.id}`}
-              className="border border-white/10 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-white/50 transition hover:border-cyan/40 hover:text-cyan"
-            >
-              <span className="text-white/25">{pad(i + 1)}</span> {s.commonName}
-            </a>
-          ))}
-        </nav>
-      )}
+      <nav aria-label="Animals on this page" className="mt-12 flex flex-wrap gap-2">
+        {[...species, ...notesOnly].map((s, i) => (
+          <a
+            key={s.id}
+            href={`#${s.id}`}
+            className={`border px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] transition hover:border-cyan/40 hover:text-cyan ${
+              filmed.has(s.id) ? 'border-white/15 text-white/65' : 'border-white/8 text-white/35'
+            }`}
+          >
+            <span className="text-white/25">{pad(i + 1)}</span> {s.commonName}
+            {filmed.has(s.id) && <span aria-label="on film" className="ml-2 inline-block h-1 w-1 translate-y-[-2px] rounded-full bg-cyan/70" />}
+          </a>
+        ))}
+      </nav>
 
       <div className="mt-10">
         {species.map((s, i) => {
@@ -173,7 +246,33 @@ export default function MarinePage() {
         })}
       </div>
 
-      <section className="mb-10 mt-6 border-t border-white/8 pt-10">
+      {notesOnly.length > 0 && (
+        <section className="border-t border-white/8 py-14" aria-labelledby="also-met">
+          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">also met on the reef</p>
+          <h2 id="also-met" className="mt-3 text-2xl font-light tracking-tight text-white">
+            Field notes, footage still in review
+          </h2>
+          <div className="mt-10 grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {notesOnly.map((s) => (
+              <FieldNote key={s.id} species={s} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="border-t border-white/8 py-14" aria-labelledby="scale">
+        <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">scale</p>
+        <h2 id="scale" className="mt-3 text-2xl font-light tracking-tight text-white">
+          Every animal here, against a snorkeler
+        </h2>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/45">
+          Typical adult sizes, not the individuals in the clips. Underwater, without something of known size nearby, almost
+          everything looks closer and smaller than it is.
+        </p>
+        <ScaleDrawing species={marineSpecies} filmed={filmed} />
+      </section>
+
+      <section className="mb-10 border-t border-white/8 pt-10">
         <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">how these clips were found</p>
         <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {(

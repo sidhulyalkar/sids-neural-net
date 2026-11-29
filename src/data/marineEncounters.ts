@@ -34,7 +34,19 @@ export type MarineSpecies = {
   behaviour: string;
   remarkable: string[];
   status?: string;
+  /** Pinned notes: the details worth remembering, in a few words each. */
+  stickies?: Sticky[];
+  /** Typical adult size, for the scale drawing. General, not this individual. */
+  size?: { metres: number; measure: 'long' | 'across' | 'shell'; label: string };
 };
+
+export type StickyTone = 'size' | 'look' | 'diet' | 'fact' | 'status';
+
+/** A short note pinned to a species: one detail at a glance. Keep it under ~50 characters. */
+export type Sticky = { tone: StickyTone; text: string };
+
+/** The reference on the scale drawing. */
+export const SNORKELER_METRES = 1.8;
 
 export const marineSpecies: MarineSpecies[] = [
   {
@@ -58,6 +70,14 @@ export const marineSpecies: MarineSpecies[] = [
       'The mottling on each whale’s back is unique, so researchers can recognise individuals from photographs.',
     ],
     status: 'Endangered (IUCN)',
+    size: { metres: 25, measure: 'long', label: 'about 25 m long; the largest reach 30 m' },
+    stickies: [
+      { tone: 'size', text: 'About 25 m: two city buses, nose to tail' },
+      { tone: 'look', text: 'The tiny dorsal fin shows last, just before the dive' },
+      { tone: 'diet', text: 'Krill, by the tonne' },
+      { tone: 'fact', text: 'Its calls carry hundreds of kilometres' },
+      { tone: 'status', text: 'Endangered' },
+    ],
   },
   {
     id: 'manta_ray',
@@ -76,6 +96,13 @@ export const marineSpecies: MarineSpecies[] = [
       'Mantas have one of the largest brains relative to body size of any fish.',
       'They reproduce slowly, usually one pup every few years.',
     ],
+    size: { metres: 4.5, measure: 'across', label: 'up to about 5 m across' },
+    stickies: [
+      { tone: 'size', text: 'Up to about 5 m across' },
+      { tone: 'look', text: 'Two head fins beside a wide mouth' },
+      { tone: 'diet', text: 'Plankton, filtered from the water' },
+      { tone: 'fact', text: 'Belly spots work like a fingerprint' },
+    ],
   },
   {
     id: 'eagle_ray',
@@ -92,6 +119,13 @@ export const marineSpecies: MarineSpecies[] = [
       'They crush clams, snails and crabs with flat, plate-like teeth.',
       'Eagle rays sometimes leap clear of the water.',
       'Each spotted back is different, so individuals can be told apart.',
+    ],
+    size: { metres: 3, measure: 'across', label: 'up to about 3 m across' },
+    stickies: [
+      { tone: 'size', text: 'Up to about 3 m across' },
+      { tone: 'look', text: 'White spots and a duck-bill snout' },
+      { tone: 'diet', text: 'Clams and crabs, crushed with plate teeth' },
+      { tone: 'fact', text: 'Sometimes leaps clear of the water' },
     ],
   },
   {
@@ -110,6 +144,13 @@ export const marineSpecies: MarineSpecies[] = [
       'Openings behind the eyes (spiracles) let them breathe while lying on or under the sand.',
       'The barb is for defence, not attack: rays strike only when stepped on or pinned.',
     ],
+    size: { metres: 1.5, measure: 'across', label: 'whiprays up to about 1.5–2 m across' },
+    stickies: [
+      { tone: 'size', text: 'Whiprays: about 1.5–2 m across' },
+      { tone: 'look', text: 'Eyes on top, barb on the tail' },
+      { tone: 'diet', text: 'Buried prey, found by its electric sense' },
+      { tone: 'fact', text: 'Breathes through spiracles while buried' },
+    ],
   },
   {
     id: 'shark',
@@ -126,6 +167,13 @@ export const marineSpecies: MarineSpecies[] = [
     remarkable: [
       'Sharks sense vibrations with their lateral line and electric fields with pores on the snout.',
       'They replace their teeth continuously, row after row, throughout their lives.',
+    ],
+    size: { metres: 1.6, measure: 'long', label: 'blacktip reef sharks up to about 1.6 m' },
+    stickies: [
+      { tone: 'size', text: 'Blacktip reef sharks: up to about 1.6 m' },
+      { tone: 'look', text: 'Black or white fin tips name the species' },
+      { tone: 'diet', text: 'Small reef fish' },
+      { tone: 'fact', text: 'Replaces its teeth for life' },
     ],
   },
   {
@@ -145,6 +193,13 @@ export const marineSpecies: MarineSpecies[] = [
       'Females return to nest on the beaches where they hatched.',
       'International trade in every sea turtle species is banned.',
     ],
+    size: { metres: 1, measure: 'shell', label: 'adult shell about 1 m long' },
+    stickies: [
+      { tone: 'size', text: 'Adult shell about 1 m' },
+      { tone: 'look', text: 'Blunt beak: green · pointed: hawksbill' },
+      { tone: 'diet', text: 'Green turtles graze algae and seagrass' },
+      { tone: 'fact', text: 'Females nest on the beach where they hatched' },
+    ],
   },
   {
     id: 'fish',
@@ -161,6 +216,10 @@ export const marineSpecies: MarineSpecies[] = [
     remarkable: [
       'Schooling fish keep their spacing with the lateral line, a row of pressure-sensing organs along each side.',
     ],
+    stickies: [
+      { tone: 'look', text: 'Needle-thin jaws at the surface: needlefish' },
+      { tone: 'fact', text: 'Young angelfish wear different colours' },
+    ],
   },
 ];
 
@@ -169,6 +228,11 @@ type MediaFile = { species: Record<string, MarineMedia[]> };
 export function mediaFor(id: string): MarineMedia[] {
   const all = (marineMedia as MediaFile).species[id] ?? [];
   return [...all].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+}
+
+/** Species met but not yet filmed well enough to show: field notes only. */
+export function notYetShown(): MarineSpecies[] {
+  return marineSpecies.filter((species) => mediaFor(species.id).length === 0);
 }
 
 /** Species with footage, in the order above. */

@@ -13,11 +13,13 @@ export function MarineClip({
   media,
   label,
   priority = false,
+  showCaption = true,
   className = '',
 }: {
   media: MarineMedia;
   label: string;
   priority?: boolean;
+  showCaption?: boolean;
   className?: string;
 }) {
   const frame = useRef<HTMLDivElement | null>(null);
@@ -124,7 +126,7 @@ export function MarineClip({
           )}
         </div>
       </div>
-      {media.caption && (
+      {showCaption && media.caption && (
         <figcaption className="mt-2 font-mono text-[8px] uppercase tracking-[0.16em] text-white/30">
           {media.caption}
         </figcaption>

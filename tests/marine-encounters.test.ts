@@ -27,3 +27,9 @@ test('only species with footage are shown, and every file they name exists', () 
     }
   }
 });
+
+test('pinned notes stay short enough to read at a glance', () => {
+  for (const s of marineSpecies) {
+    for (const note of s.stickies ?? []) assert.ok(note.text.length <= 60, `${s.id}: ${note.text}`);
+  }
+});
