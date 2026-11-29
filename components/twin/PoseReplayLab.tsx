@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import {Component,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {jointNames,segments} from '@/lib/twin/body';
 import {PoseSequenceSchema,displayBounds,displayPose,frameAt,kneeAngle,referenceSequence,videoSeekSeconds,poseCoverage} from '@/lib/twin/poseReplay';
+import MovementWindows from './MovementWindows';
 import {downloadLocalJson} from '@/lib/twin/localExport';
 const BodyScene=dynamic(()=>import('./BodyScene'),{ssr:false,loading:()=> <p>Loading 3D viewer...</p>});
 class Boundary extends Component<{children:ReactNode},{failed:boolean}>{
@@ -52,5 +53,5 @@ export default function PoseReplayLab(){
  <label className="mt-4 block text-sm">Video time at pose zero (ms)<input type="number" step="1" value={offset} onChange={e=>setOffset(e.target.value)} className="mt-2 block w-full rounded border border-white/20 bg-[#101820] p-2" placeholder="Explicit offset required"/></label>
  <button type="button" className="mt-3 rounded border border-cyan/50 px-4 py-2 text-sm" disabled={!videoUrl} onClick={seek}>Seek video to pose time</button><button type="button" className="ml-2 mt-3 rounded border border-white/20 px-4 py-2 text-sm" onClick={()=>{setVideoUrl(null);setOffset('');setVideoMessage('');}}>Detach video</button>
  <p role="status" className="mt-3 text-xs text-text-secondary">{videoMessage||'No automatic synchronization or source identity verification. Files stay on this device.'}</p></section>
- </div></div>;
+ </div><MovementWindows sequence={sequence} cursor={cursor} onSeek={setCursor}/></div>;
 }
