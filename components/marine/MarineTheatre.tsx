@@ -214,24 +214,24 @@ export function MarineTheatre({
                   </p>
                 )}
                 {items.length > 1 && (
-                <div className="mt-6 flex gap-2 sm:hidden">
-                  <button
-                    type="button"
-                    onClick={() => step(-1)}
-                    className="flex flex-1 items-center justify-center gap-1 border border-white/15 py-2 font-mono text-[9px] uppercase tracking-[0.14em] text-white/65"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" /> previous
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => step(1)}
-                    className="flex flex-1 items-center justify-center gap-1 border border-white/15 py-2 font-mono text-[9px] uppercase tracking-[0.14em] text-white/65"
-                  >
-                    next <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-              <p className="mt-6 hidden font-mono text-[8px] uppercase tracking-[0.16em] text-white/25 lg:block">
+                  <div className="mt-6 flex gap-2 sm:hidden">
+                    <button
+                      type="button"
+                      onClick={() => step(-1)}
+                      className="flex flex-1 items-center justify-center gap-1 border border-white/15 py-2 font-mono text-[9px] uppercase tracking-[0.14em] text-white/65"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" /> previous
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => step(1)}
+                      className="flex flex-1 items-center justify-center gap-1 border border-white/15 py-2 font-mono text-[9px] uppercase tracking-[0.14em] text-white/65"
+                    >
+                      next <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+                <p className="mt-6 hidden font-mono text-[8px] uppercase tracking-[0.16em] text-white/25 lg:block">
                   ← → to step through · esc to close
                 </p>
               </aside>

@@ -4,6 +4,9 @@ import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout
 import { ClipThumbs } from '@/components/marine/ClipThumbs';
 import { FieldCard } from '@/components/marine/FieldCard';
 import { HighlightReel } from '@/components/marine/HighlightReel';
+import { Logbook } from '@/components/marine/Logbook';
+import { NameThatAnimal, type QuizCard } from '@/components/marine/NameThatAnimal';
+import { RayGuide } from '@/components/marine/RayGuide';
 import { MarineTheatre, Stars, type TheatreNotes } from '@/components/marine/MarineTheatre';
 import { MarineClip } from '@/components/marine/MarineClip';
 import { PhotoStrip } from '@/components/marine/PhotoStrip';
@@ -203,13 +206,32 @@ export default function MarinePage() {
   const notesOnly = notYetShown();
   const filmed = new Set(species.map((s) => s.id));
   const reel = bestOfEach();
+  const everyClip = playlist();
+  // The game needs at least three animals with pictures to choose between.
+  const quiz: QuizCard[] = species.flatMap((s) =>
+    [...s.photos.map((p) => p.src), ...s.media.map((m) => m.poster)].slice(0, 3).map((image) => ({
+      image,
+      speciesId: s.id,
+      name: s.commonName,
+      tip: s.stickies?.find((n) => n.tone === 'look')?.text,
+    })),
+  );
+  const quizNames = Object.fromEntries(species.map((s) => [s.id, s.commonName]));
+  // interleave animals so the same one never comes twice in a row
+  const quizCards = quiz
+    .map((card, i) => ({ card, key: quiz.slice(0, i).filter((c) => c.speciesId === card.speciesId).length }))
+    .sort((a, b) => a.key - b.key)
+    .map(({ card }) => card);
+  const places = Object.fromEntries(
+    species.filter((s) => s.encounter.place).map((s) => [s.id, s.encounter.place as string]),
+  );
   const notes: TheatreNotes = Object.fromEntries(
     species.map((s) => [s.id, { fieldCard: s.fieldCard, sticky: s.stickies?.find((n) => n.tone === 'look') }]),
   );
 
   return (
     <ComicSectionLayout eyebrow="visual cortex · ocean" title="marine encounters">
-      <MarineTheatre items={playlist()} notes={notes}>
+      <MarineTheatre items={everyClip} notes={notes}>
         <section className="relative -mx-4 mt-8 sm:mx-0" aria-label="The best clip of each animal">
           <HighlightReel items={reel} />
         </section>
@@ -267,6 +289,12 @@ export default function MarinePage() {
             <Plate key={s.id} species={s} index={i} />
           ))}
         </div>
+
+        {Object.keys(quizNames).length >= 3 && <NameThatAnimal cards={quizCards} names={quizNames} />}
+
+        <RayGuide filmed={filmed} />
+
+        <Logbook items={everyClip} places={places} />
 
         {notesOnly.length > 0 && (
           <section className="border-t border-white/8 py-14" aria-labelledby="also-met">
