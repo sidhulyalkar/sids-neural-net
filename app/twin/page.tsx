@@ -1,35 +1,38 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ArrowUpRight, Brain, Activity, FlaskConical, Network, Film, Database, CalendarDays, Layers3, PawPrint, Gamepad2 } from 'lucide-react';
 import TwinExplorer from '@/components/twin/TwinExplorer';
-import { publicTwin } from '@/lib/twin/public';
 
 export const metadata: Metadata = {
   title: 'Living Twin',
   description: 'A research platform for personal neural dynamics, movement and shared experiences.',
   alternates: { canonical: '/twin' },
 };
-const domains = [
-  { title: 'Neural observatory', description: 'Explore a schematic neural network and run a reproducible decision-policy experiment.', href: '/twin/brain', status: 'Interactive demonstration' },
-  { title: 'Body dynamics', description: 'MotionOS: explore a reference joint rig and the path toward personalized Indo Board reconstruction.', href: '/twin/body', status: 'Interactive reference' },
-  { title: 'Shared adventures', description: 'Woof: planned human-dog coordination, training observations and shared routines with Shasta.', href: '/life', status: 'Research direction' },
-  { title: 'Experiential memory', description: 'Adventure-Klip: local reviewed clip exports and motion replay from personal videos.', href: '/twin/replay', status: 'Local evidence tools' },
+const research=[
+ {title:'Body dynamics',description:'Articulation, geometry and the mechanics of movement.',href:'/twin/body',icon:Activity,tag:'Reference'},
+ {title:'Neural observatory',description:'Explore neural systems and a decision-making model.',href:'/twin/brain',icon:Brain,tag:'Demonstration'},
+ {title:'Experiment library',description:'Play tasks for learning, temporal choice and spatial recall.',href:'/twin/gym',icon:FlaskConical,tag:'Interactive'},
+ {title:'Behavioral atlas',description:'Navigate event trajectories and compatible feature spaces.',href:'/twin/atlas',icon:Network,tag:'Synthetic evidence'},
+ {title:'Personal calibration',description:'Fit decision policies and compare held-out predictions.',href:'/twin/simulator',icon:Layers3,tag:'Local fitting'},
 ];
+const workspaces=[
+ {title:'Motion evidence replay',description:'Inspect reconstructed joints beside a local source video.',href:'/twin/replay',icon:Film,tag:'Local'},
+ {title:'Cross-session motion cohort',description:'Compare persistent geometry and pose configurations.',href:'/twin/cohort',icon:Layers3,tag:'Local'},
+ {title:'Observation workspace',description:'Import, inspect and exclude versioned project evidence.',href:'/twin/registry',icon:Database,tag:'Local'},
+ {title:'Activity patterns',description:'Learn historical activity priors from labeled observations.',href:'/twin/activity',icon:CalendarDays,tag:'Local'},
+];
+function Directory({items,label}:{items:typeof research;label:string}){
+ return <nav aria-label={label} className="mt-5 grid gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 sm:grid-cols-2">{items.map(({title,description,href,icon:Icon,tag})=><Link key={href} href={href} className="group flex min-w-0 items-start gap-4 bg-[#101923] p-5 transition-colors hover:bg-[#192832] focus-visible:z-10 sm:p-6"><Icon className="mt-1 h-5 w-5 shrink-0 text-[#a6cabc]" aria-hidden="true"/><div className="min-w-0 flex-1"><div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h3 className="text-base font-medium text-[#edf0e8]">{title}</h3><span className="text-[11px] text-[#aabcbf]">{tag}</span></div><p className="mt-2 text-sm leading-5 text-text-secondary">{description}</p></div><ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-[#9ab5b2] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true"/></Link>)}</nav>;
+}
 export default function TwinPage() {
-  return <div className="mx-auto max-w-5xl px-6 pb-20 pt-24 sm:px-10">
-    <p className="font-mono text-xs uppercase tracking-[.24em] text-cyan">Personal systems / research atlas</p>
-    <h1 className="mt-4 text-5xl font-light tracking-tight sm:text-7xl">The Living Twin</h1>
-    <p className="mt-5 max-w-2xl text-lg leading-relaxed text-text-secondary">An evolving model of neural dynamics, embodied movement and shared experience. Built from experiments, not assumptions.</p>
-    <p className="mt-6 border-l-2 border-cyan/40 pl-4 text-sm text-text-secondary">Public evidence: {publicTwin.state}. Personal neural model: {publicTwin.model}. No live activity or EEG is being published.</p>
-    <TwinExplorer/>
-    <h2 className="mt-12 text-2xl font-light">Research workspaces</h2>
-    <nav aria-label="Twin research modules" className="mt-8 flex flex-wrap gap-4 text-sm"><Link href="/twin/atlas" className="rounded-lg border border-cyan/50 px-4 py-3 text-cyan">Behavioral atlas</Link><Link href="/twin/simulator" className="rounded-lg border border-cyan/50 px-4 py-3 text-cyan">Personal calibration lab</Link><Link href="/twin/gym" className="rounded-lg border border-cyan/50 px-4 py-3 text-cyan">Experiment library</Link><Link href="/twin/registry" className="rounded-lg border border-cyan/50 px-4 py-3 text-cyan">Local observation workspace</Link><Link href="/twin/replay" className="rounded-lg border border-cyan/50 px-4 py-3 text-cyan">Motion evidence replay</Link><Link href="/twin/activity" className="rounded-lg border border-cyan/50 px-4 py-3 text-cyan">Activity patterns</Link><Link href="/twin/cohort" className="rounded-lg border border-cyan/50 px-4 py-3 text-cyan">Cross-session motion cohort</Link></nav>
-    <div className="mt-10 grid gap-4 sm:grid-cols-2">
-      {domains.map(d => <article key={d.title} className="rounded-2xl border border-white/15 bg-white/[.025] p-6">
-        <p className="font-mono text-xs text-cyan">{d.status}</p><h2 className="mt-3 text-2xl">{d.title}</h2>
-        <p className="mt-3 text-sm leading-6 text-text-secondary">{d.description}</p>
-        {d.href && <Link className="mt-5 inline-block text-sm text-cyan underline underline-offset-4" href={d.href}>Explore {d.title.toLowerCase()}</Link>}
-      </article>)}
-    </div>
-    <nav aria-label="Related experiences" className="mt-10 flex flex-wrap gap-6 text-sm text-cyan"><Link href="/physiology">Physiology research</Link><Link href="/world">Sid&apos;s iLand</Link><Link href="/">Neural atlas</Link></nav>
-  </div>;
+ return <div className="mx-auto max-w-7xl px-4 pb-20 pt-24 sm:px-8 lg:px-12">
+ <header className="mb-7 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+ <div><p className="font-mono text-[11px] uppercase tracking-[.2em] text-[#a9cbbd]">Personal research atlas / 01</p><h1 className="mt-3 text-4xl font-light tracking-tight text-[#eef0e8] sm:text-5xl">The Living Twin</h1><p className="mt-3 max-w-xl text-base leading-7 text-text-secondary">A model of movement, decisions and experience, built from experiments and progressively refined with personal evidence.</p></div>
+ <div className="max-w-sm border-l border-[#a9cbbd]/40 pl-4 text-xs leading-6 text-text-secondary"><p className="font-medium text-[#d2e2d9]">Reference edition</p><p>Personal model not fitted. No live activity or EEG is published.</p></div>
+ </header>
+ <TwinExplorer/>
+ <section className="mt-12"><p className="font-mono text-[11px] uppercase tracking-widest text-[#a9cbbd]">01 / Explore</p><h2 className="mt-2 text-2xl font-light">Research experiences</h2><p className="mt-2 max-w-2xl text-sm text-text-secondary">Interactive models and experiments, with their evidence status visible at every step.</p><Directory items={research} label="Research experiences"/></section>
+ <section className="mt-12"><p className="font-mono text-[11px] uppercase tracking-widest text-[#a9cbbd]">02 / Investigate</p><h2 className="mt-2 text-2xl font-light">Local research workspaces</h2><p className="mt-2 max-w-2xl text-sm text-text-secondary">Import and analyze files on your own device. These workspaces are not authenticated vaults and do not publish personal data.</p><Directory items={workspaces} label="Local research workspaces"/></section>
+ <section className="mt-12 border-t border-white/10 pt-7"><p className="font-mono text-[11px] uppercase tracking-widest text-[#a9cbbd]">03 / Connected experiences</p><nav aria-label="Related experiences" className="mt-4 flex flex-wrap gap-x-8 gap-y-4 text-sm text-[#c5ded4]"><Link href="/life" className="inline-flex items-center gap-2"><PawPrint className="h-4 w-4" aria-hidden="true"/>Life with Shasta</Link><Link href="/world" className="inline-flex items-center gap-2"><Gamepad2 className="h-4 w-4" aria-hidden="true"/>Sid&apos;s iLand</Link><Link href="/physiology" className="inline-flex items-center gap-2"><Activity className="h-4 w-4" aria-hidden="true"/>Physiology research</Link><Link href="/" className="inline-flex items-center gap-2"><Network className="h-4 w-4" aria-hidden="true"/>Neural atlas</Link></nav></section>
+ </div>;
 }
