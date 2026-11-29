@@ -35,7 +35,7 @@ export default function TwinExplorer(){
  <div className={styles.layout}><div className={styles.stage}>
  <div className={styles.annotation}><span>{system==='body'?'01 / Embodied motion':'02 / Neural systems'}</span><span>Reference model</span></div>
  <div className={styles.canvas}>{mode==='3d'?<Boundary key={system+resetKey}>{system==='body'?<BodyScene pose={pose} showSegments showEnvelope={layer==='envelope'} focus={focus}/>:<BrainScene selected={region} showLinks={links}/>}</Boundary>:system==='body'?<BodyDiagram pose={pose} focus={focus} azimuth={azimuth} envelope={layer==='envelope'}/>:<BrainDiagram selected={region} links={links}/>}</div>
- <div className={styles.legend}><span>{system==='body'?'Joint rig · procedural volumes':'Nodes · illustrative edges'}</span><span>{mode==='3d'?'Drag to orbit · pinch to zoom':'Orthographic schematic'}</span></div></div>
+ <div className={styles.legend}><span>{system==='body'?'Joint rig · procedural volumes':'Nodes · illustrative edges'}</span><span>{mode==='3d'?'Drag to orbit · pinch to zoom':system==='body'?'Orthographic schematic':'Network diagram'}</span></div></div>
  <div className={styles.inspector}>
  <div><p className={styles.eyebrow}>{system==='body'?'Movement and geometry':'Systems and cognition'}</p><h2 className="mt-2 text-3xl font-light tracking-tight">{system==='body'?'The moving body':node.name}</h2><p className="mt-3 text-sm leading-6 text-slate-300">{system==='body'?'Inspect joint articulation and the geometry that supports motion.':regionNotes[node.id]}</p></div>
  {system==='body'?<>
@@ -50,7 +50,7 @@ export default function TwinExplorer(){
  </>:<>
  <label className={styles.control}>Network region<select value={region} onChange={e=>setRegion(Number(e.target.value))}>{networkNodes.map((n,i)=><option key={n.id} value={i}>{n.name}</option>)}</select></label>
  <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5 accent-teal-300" checked={links} onChange={e=>setLinks(e.target.checked)}/> Show schematic links</label>
- <dl className={styles.metric}><div><dt>Reference nodes</dt><dd>{networkNodes.length}</dd></div><div><dt>Illustrative links</dt><dd>{degree}</dd></div></dl>
+ <dl className={styles.metric}><div><dt>Reference nodes</dt><dd>{networkNodes.length}</dd></div><div><dt>Selected node links</dt><dd>{degree}</dd></div></dl>
  <p className="text-xs leading-5 text-slate-400">Educational region labels only. Positions and edges do not represent measured anatomy, functional connectivity or personal neural activity.</p>
  <Link href="/twin/brain" className={styles.action}>Open neural observatory <span aria-hidden="true">↗</span></Link></>}
  </div></div></section>;
