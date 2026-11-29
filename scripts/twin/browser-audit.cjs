@@ -35,6 +35,14 @@ async function main(){
   await page.getByRole('link',{name:'Open neural observatory'}).waitFor();
   await page.getByRole('button',{name:'Body',exact:true}).click();
   await page.getByRole('link',{name:'Explore body dynamics',exact:true}).first().waitFor();
+  await page.getByText('Use local recorded motion',{exact:true}).click();
+  const explorerPose={schemaVersion:1,visibility:'private-local',sessionId:'audit-explorer',artifactId:'audit-explorer-clip',evidence:'model-estimate',coordinateFrame:'hip-relative-m',modelVersion:'audit-v1',frames:[{offsetMs:0,joints:{leftHip:[0,1,0],leftKnee:[0,.5,0],leftAnkle:[0,0,0]}},{offsetMs:1000,joints:{}}]};
+  await page.getByLabel('Import explorer pose JSON').setInputFiles({name:'explorer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(explorerPose))});
+  await page.getByRole('img',{name:'Local reconstructed joint rig'}).waitFor();
+  await page.getByRole('slider',{name:/Recorded pose time/}).fill('500');
+  await page.getByText('No frame within 250 ms',{exact:false}).waitFor();
+  await page.getByRole('button',{name:'Return to reference'}).click();
+  await page.getByRole('img',{name:'Procedural body envelope and joint rig'}).waitFor();
   await page.goto(base+'/twin/replay');
   await page.getByText('Source frame: 0 ms',{exact:false}).waitFor();
   await page.getByRole('heading',{name:'Movement windows'}).waitFor();
@@ -89,6 +97,8 @@ async function main(){
   await page.getByRole('heading',{name:'Session-balanced geometry'}).waitFor();
   await page.getByRole('heading',{name:'Cross-recording pose retrieval'}).waitFor();
   await page.getByLabel('Held-out pose').selectOption('1');
+  await page.getByRole('img',{name:'Sampled joint angle feature space; amber marks held-out query'}).waitFor();
+  await page.getByLabel('Horizontal axis').selectOption('1');
   assert.equal(await page.getByRole('button',{name:'Export exploratory geometry report'}).isDisabled(),true);
   await page.getByRole('button',{name:'Clear cohort'}).click();
   await page.getByText('Local cohort · unverified source metadata · 0 recordings',{exact:true}).waitFor();
