@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowUpRight, Brain, Activity, FlaskConical, Network, Film, Database, CalendarDays, Layers3, PawPrint, Gamepad2 } from 'lucide-react';
+import {publicTwin} from '@/lib/twin/public';
 import TwinExplorer from '@/components/twin/TwinExplorer';
 
 export const metadata: Metadata = {
@@ -28,11 +29,12 @@ export default function TwinPage() {
  return <div className="mx-auto max-w-7xl px-4 pb-20 pt-24 sm:px-8 lg:px-12">
  <header className="mb-7 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
  <div><p className="font-mono text-[11px] uppercase tracking-[.2em] text-[#a9cbbd]">Personal research atlas / 01</p><h1 className="mt-3 text-4xl font-light tracking-tight text-[#eef0e8] sm:text-5xl">The Living Twin</h1><p className="mt-3 max-w-xl text-base leading-7 text-text-secondary">A model of movement, decisions and experience, built from experiments and progressively refined with personal evidence.</p></div>
- <div className="max-w-sm border-l border-[#a9cbbd]/40 pl-4 text-xs leading-6 text-text-secondary"><p className="font-medium text-[#d2e2d9]">Reference edition</p><p>Personal model not fitted. No live activity or EEG is published.</p></div>
+ <div className="max-w-sm border-l border-[#a9cbbd]/40 pl-4 text-xs leading-6 text-text-secondary"><p className="font-medium text-[#d2e2d9]">{publicTwin.state==='reviewed-summary'?'Reviewed evidence edition':'Reference edition'}</p><p>{publicTwin.model==='unfitted'?'Personal model not fitted.':'Model status: '+publicTwin.model+'.'} No live activity or EEG is published.</p></div>
  </header>
  <TwinExplorer/>
  <section className="mt-12"><p className="font-mono text-[11px] uppercase tracking-widest text-[#a9cbbd]">01 / Explore</p><h2 className="mt-2 text-2xl font-light">Research experiences</h2><p className="mt-2 max-w-2xl text-sm text-text-secondary">Interactive models and experiments, with their evidence status visible at every step.</p><Directory items={research} label="Research experiences"/></section>
  <section className="mt-12"><p className="font-mono text-[11px] uppercase tracking-widest text-[#a9cbbd]">02 / Investigate</p><h2 className="mt-2 text-2xl font-light">Local research workspaces</h2><p className="mt-2 max-w-2xl text-sm text-text-secondary">Import and analyze files on your own device. These workspaces are not authenticated vaults and do not publish personal data.</p><Directory items={workspaces} label="Local research workspaces"/></section>
+ <section className="mt-12 rounded-xl border border-white/10 bg-[#101923] p-5 sm:p-6"><p className="font-mono text-[11px] uppercase tracking-widest text-[#a9cbbd]">Evidence boundary</p><h2 className="mt-2 text-xl font-light">Personal observations are not live content</h2><p className="mt-3 text-sm leading-6 text-text-secondary">This public edition contains {publicTwin.evidence.filter(e=>e.kind!=='illustrative').length} non-illustrative evidence entries in its public manifest. The manifest is not a verification or consent system. Local pose, recall and activity imports do not modify it.</p></section>
  <section className="mt-12 border-t border-white/10 pt-7"><p className="font-mono text-[11px] uppercase tracking-widest text-[#a9cbbd]">03 / Connected experiences</p><nav aria-label="Related experiences" className="mt-4 flex flex-wrap gap-x-8 gap-y-4 text-sm text-[#c5ded4]"><Link href="/life" className="inline-flex items-center gap-2"><PawPrint className="h-4 w-4" aria-hidden="true"/>Life with Shasta</Link><Link href="/world" className="inline-flex items-center gap-2"><Gamepad2 className="h-4 w-4" aria-hidden="true"/>Sid&apos;s iLand</Link><Link href="/physiology" className="inline-flex items-center gap-2"><Activity className="h-4 w-4" aria-hidden="true"/>Physiology research</Link><Link href="/" className="inline-flex items-center gap-2"><Network className="h-4 w-4" aria-hidden="true"/>Neural atlas</Link></nav></section>
  </div>;
 }
