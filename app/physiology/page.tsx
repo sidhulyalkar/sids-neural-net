@@ -69,6 +69,7 @@ export default function PhysiologyPage() {
         }
       />
 
+      <Link href="/twin/brain" className="mb-6 block rounded-xl border border-cyan/30 p-4 text-sm text-cyan underline underline-offset-4">Explore the related Neural Observatory and decision experiments</Link>
       <PhysiologyPersonaLab />
 
       <SectionShell eyebrow="rendering architecture" title="illustrate first, enter in 3D later">
