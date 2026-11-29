@@ -8,6 +8,7 @@ import {bodyFocusOptions,type BodyFocus} from '@/lib/twin/visual';
 import {networkNodes,illustrativeEdges} from '@/lib/twin/neural';
 import {BodyDiagram,BrainDiagram} from './ReferenceDiagram';
 import styles from './explorer.module.css';
+const LocalAnatomyLab=dynamic(()=>import('./LocalAnatomyLab'),{ssr:false,loading:()=> <p className="p-6 text-sm">Loading anatomy inspector...</p>});
 const BodyScene=dynamic(()=>import('./BodyScene'),{ssr:false,loading:()=> <p className="p-5 text-sm">Loading reference body...</p>});
 const BrainScene=dynamic(()=>import('./BrainScene'),{ssr:false,loading:()=> <p className="p-5 text-sm">Loading reference network...</p>});
 class Boundary extends Component<{children:ReactNode},{failed:boolean}>{
@@ -25,7 +26,7 @@ const regionNotes:Record<string,string>={
  association:'A broad educational label for integrative processing across distributed systems.',
 };
 export default function TwinExplorer(){
- const [system,setSystem]=useState<'body'|'brain'>('body'),[mode,setMode]=useState<'2d'|'3d'>('2d');
+ const [system,setSystem]=useState<'body'|'brain'|'anatomy'>('body'),[mode,setMode]=useState<'2d'|'3d'>('2d');
  const [layer,setLayer]=useState<'rig'|'envelope'>('envelope'),[focus,setFocus]=useState<BodyFocus>('all'),[crouch,setCrouch]=useState(0),[lean,setLean]=useState(0),[azimuth,setAzimuth]=useState(24),[region,setRegion]=useState(2),[links,setLinks]=useState(true),[resetKey,setResetKey]=useState(0);
  const [recording,setRecording]=useState<PoseSequence|null>(null),[cursor,setCursor]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const bounds=useMemo(()=>recording?displayBounds(recording):null,[recording]);
@@ -35,9 +36,9 @@ export default function TwinExplorer(){
  const node=networkNodes[region],degree=illustrativeEdges.filter(([a,b])=>a===region||b===region).length;
  function reset(){setCursor(0);setLayer('envelope');setFocus('all');setCrouch(0);setLean(0);setAzimuth(24);setRegion(2);setLinks(true);setResetKey(n=>n+1);}
  return <section aria-label="Unified reference explorer" className={styles.shell}>
- <div className={styles.toolbar}><div className={styles.switcher} role="group" aria-label="Biological system">{(['body','brain'] as const).map(v=><button key={v} type="button" aria-pressed={system===v} disabled={busy} onClick={()=>setSystem(v)}>{v==='body'?'Body':'Brain'}</button>)}</div>
- <div className="flex flex-wrap items-center gap-2"><div className={styles.switcher} role="group" aria-label="Display mode">{(['2d','3d'] as const).map(v=><button key={v} type="button" aria-pressed={mode===v} onClick={()=>setMode(v)}>{v==='2d'?'Schematic':'3D orbit'}</button>)}</div><button type="button" className={styles.reset} disabled={busy} onClick={reset}>Reset view</button></div></div>
- <div className={styles.layout}><div className={styles.stage}>
+ <div className={styles.toolbar}><div className={styles.switcher} role="group" aria-label="Biological system">{(['body','brain','anatomy'] as const).map(v=><button key={v} type="button" aria-pressed={system===v} disabled={busy} onClick={()=>setSystem(v)}>{v==='body'?'Body':v==='brain'?'Brain':'Anatomy assets'}</button>)}</div>
+ {system!=='anatomy'&&<div className="flex flex-wrap items-center gap-2"><div className={styles.switcher} role="group" aria-label="Display mode">{(['2d','3d'] as const).map(v=><button key={v} type="button" aria-pressed={mode===v} onClick={()=>setMode(v)}>{v==='2d'?'Schematic':'3D orbit'}</button>)}</div><button type="button" className={styles.reset} disabled={busy} onClick={reset}>Reset view</button></div>}</div>
+ {system==='anatomy'?<Boundary><LocalAnatomyLab/></Boundary>:<div className={styles.layout}><div className={styles.stage}>
  <div className={styles.annotation}><span>{system==='body'?'01 / Embodied motion':'02 / Neural systems'}</span><span>{system==='body'&&recording?'Local pose · unverified':'Reference model'}</span></div>
  <div key={system+mode} className={styles.canvas}>{mode==='3d'?<Boundary key={system+resetKey}>{system==='body'?<BodyScene pose={pose} showSegments showEnvelope={!recording&&layer==='envelope'} focus={focus} onFocus={setFocus}/>:<BrainScene selected={region} showLinks={links} onSelect={setRegion}/>}</Boundary>:system==='body'?<BodyDiagram pose={pose} focus={focus} azimuth={azimuth} envelope={!recording&&layer==='envelope'} local={!!recording} onFocus={setFocus}/>:<BrainDiagram selected={region} links={links} onSelect={setRegion}/>}</div>
  <div className={styles.legend}><span>{system==='body'?'Joint rig · select a region':'Nodes · select a region'}</span><span>{mode==='3d'?'Drag to orbit · pinch to zoom':system==='body'?'Orthographic schematic':'Network diagram'}</span></div></div>
@@ -59,5 +60,5 @@ export default function TwinExplorer(){
  <dl className={styles.metric}><div><dt>Reference nodes</dt><dd>{networkNodes.length}</dd></div><div><dt>Selected node links</dt><dd>{degree}</dd></div></dl>
  <p className="text-xs leading-5 text-slate-400">Educational region labels only. Positions and edges do not represent measured anatomy, functional connectivity or personal neural activity.</p>
  <Link href="/twin/brain" className={styles.action}>Open neural observatory <span aria-hidden="true">↗</span></Link></>}
- </div></div></section>;
+ </div></div>}</section>;
 }
