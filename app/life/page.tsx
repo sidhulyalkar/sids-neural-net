@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
 import { Mountain, Gamepad2, Utensils, Tv, Waves, Dog, Heart, Flame } from 'lucide-react';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
 
