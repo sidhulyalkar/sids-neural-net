@@ -1,3 +1,4 @@
+import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
 import {worldFrameDelta} from "@/lib/world/frameTiming";
 import { SkiSimulation, neutral as neutralSkiInput } from "@/lib/world/ski/simulation";
 import {initialClassicSkiSpin,beginClassicSkiAir,queueClassicSkiSpin,
@@ -1359,6 +1360,23 @@ export function createWorld(
   markerHitMesh.userData.discoveryByInstance = markerIds;
   markerObjects.push(markerHitMesh);
   instances(rockGeo, mat("#8d9185"), cairnPieces, false);
+  // Low, coral-encrusted underwater cairns: three pooled static draws, no colliders.
+  const coralStone:Instance[]=[],coralPlates:Instance[]=[],coralTips:Instance[]=[];
+  for(const c of CORAL_CAIRNS){
+    const {x,z}=c.point,y=coralCairnY(c.point);
+    for(let i=0;i<3;i++)coralStone.push({x:x+i*.04,y:y+.22+i*.32,z,
+      sx:.75-i*.17,sy:.25,sz:.58-i*.12,ry:i*.8});
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*2/5;
+      coralPlates.push({x:x+Math.cos(a)*.42,y:y+.35+i*.09,z:z+Math.sin(a)*.42,
+        sx:.28,sy:.055,sz:.23,ry:a});
+      coralTips.push({x:x+Math.cos(a)*.3,y:y+.91+i*.035,z:z+Math.sin(a)*.3,
+        sx:.07,sy:.20,sz:.07});
+    }
+  }
+  instances(rockGeo,mat("#718780"),coralStone,false);
+  instances(rockGeo,mat("#b99782"),coralPlates,false);
+  instances(rockGeo,mat("#c8b998"),coralTips,false);
   const habitats = createHabitats(scene, obstacles);
   canvas.dataset.joshuaTrees=String(habitats.joshuaTreeCount);
   // Low rock clusters and climb ledges can obstruct a low camera even
@@ -5969,7 +5987,7 @@ export function createWorld(
         aquatic === "land" ? (paperArtwork ?? gazeGame ?? layeredNearby) :
         // Preserve dive-gated tridents first, but expose the canyon discovery
         // throughout its authored swim corridor instead of suppressing it underwater.
-        (trident?.id ?? (nearby === "canyon" && r === "canyon" ? "canyon" : null));
+        (trident?.id ?? nearbyCoralCairn(player,playerY,aquatic)?.id ?? (nearby === "canyon" && r === "canyon" ? "canyon" : null));
       const nextKey = `${r}:${discovery}`;
       if (nextKey !== locationKey) {
         locationKey = nextKey;
