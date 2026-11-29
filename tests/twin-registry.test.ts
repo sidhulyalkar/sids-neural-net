@@ -17,7 +17,7 @@ test('local withdrawal removes payload and prevents reimport across revisions',(
 test('conflicting revisions remain atomic and withdrawals scoped to source',()=>{
  const old=mergeRegistry(emptyRegistry,bundle([shot]));
  assert.throws(()=>mergeRegistry(old,bundle([{...shot,loft:30}])));
- assert.equal(old.observations[0],old.observations[0]);
+ assert.deepEqual(old.observations,[shot]);
  const next=mergeRegistry(old,{schemaVersion:2,visibility:'private-local',observations:[],withdrawn:[{source:'woof',id:shot.id}]});
  assert.equal(next.observations.length,1);
  assert.throws(()=>mergeRegistry(old,{...next,withdrawn:[{source:'iland',id:shot.id,location:'private'}]}));
