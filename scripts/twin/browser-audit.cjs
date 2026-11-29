@@ -15,9 +15,19 @@ async function main(){
   await page.getByRole('region',{name:'Unified reference explorer'}).waitFor();
   await page.getByRole('img',{name:'Procedural body envelope and joint rig'}).waitFor();
   await page.getByLabel('Representation',{exact:true}).selectOption('rig');
+  await page.getByLabel('Focus region').selectOption('legs');
+  await page.getByRole('slider',{name:/Crouch/}).fill('1');
+  await page.getByRole('slider',{name:/View angle/}).fill('90');
+  await page.getByRole('button',{name:'Reset view'}).click();
+  assert.equal(await page.getByLabel('Focus region').inputValue(),'all');
+  assert.equal(await page.getByRole('slider',{name:/Crouch/}).inputValue(),'0');
+  await page.screenshot({path:'artifacts/twin-explorer-mobile.png',fullPage:true});
   await page.getByRole('button',{name:'Brain',exact:true}).click();
   await page.getByRole('img',{name:'Illustrative neural network, not anatomical connectivity'}).waitFor();
   await page.getByLabel('Network region').selectOption('2');
+  await page.getByRole('checkbox',{name:'Show schematic links'}).uncheck();
+  assert.equal(await page.getByRole('checkbox',{name:'Show schematic links'}).isChecked(),false);
+  await page.getByRole('checkbox',{name:'Show schematic links'}).check();
   await page.getByRole('link',{name:'Open neural observatory'}).waitFor();
   await page.getByRole('button',{name:'Body',exact:true}).click();
   await page.getByRole('link',{name:'Explore body dynamics',exact:true}).first().waitFor();
@@ -95,7 +105,12 @@ async function main(){
   assert.deepEqual(writes,[],'local replay and calibration must not write to origin');
   assert.deepEqual(errors,[],'uncaught page errors');
   await page.screenshot({path:'artifacts/twin-mobile.png',fullPage:true});
-  await page.setViewportSize({width:1440,height:1000});await page.goto(base+'/twin/replay');await page.screenshot({path:'artifacts/twin-desktop.png',fullPage:true});
+  await page.setViewportSize({width:1440,height:1000});await page.goto(base+'/twin');
+  await page.getByRole('region',{name:'Unified reference explorer'}).waitFor();
+  await page.screenshot({path:'artifacts/twin-explorer-desktop.png',fullPage:true});
+  await page.getByRole('button',{name:'Brain',exact:true}).click();
+  await page.screenshot({path:'artifacts/twin-brain-desktop.png',fullPage:true});
+  await page.goto(base+'/twin/replay');await page.screenshot({path:'artifacts/twin-desktop.png',fullPage:true});
   console.log('Twin browser audit passed');
  }finally{await browser.close();}
 }
