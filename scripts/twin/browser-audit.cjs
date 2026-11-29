@@ -7,7 +7,7 @@ async function main(){
   const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const writes=[];page.on('request',r=>{if(['POST','PUT','PATCH','DELETE'].includes(r.method())&&r.url().startsWith(base))writes.push(r.url());});
-  for(const route of ['/twin','/twin/brain','/twin/body','/twin/atlas','/twin/gym','/twin/registry','/twin/simulator','/twin/replay','/twin/activity']){
+  for(const route of ['/twin','/twin/brain','/twin/body','/twin/atlas','/twin/gym','/twin/registry','/twin/simulator','/twin/replay','/twin/activity','/twin/cohort']){
    const res=await page.goto(base+route);assert.equal(res.status(),200,route);
    await page.locator('h1').first().waitFor();
   }
@@ -70,6 +70,14 @@ async function main(){
   assert.equal(await page.getByRole('button',{name:'Export local history'}).isDisabled(),true);
   await page.getByRole('button',{name:'Clear history'}).click();
   await page.getByText('Insufficient history: no estimate.',{exact:true}).waitFor();
+  await page.goto(base+'/twin/cohort');
+  await page.getByRole('button',{name:'Load synthetic cohort'}).click();
+  await page.getByRole('heading',{name:'Session-balanced geometry'}).waitFor();
+  await page.getByRole('heading',{name:'Cross-recording pose retrieval'}).waitFor();
+  await page.getByLabel('Held-out pose').selectOption('1');
+  assert.equal(await page.getByRole('button',{name:'Export exploratory geometry report'}).isDisabled(),true);
+  await page.getByRole('button',{name:'Clear cohort'}).click();
+  await page.getByText('Local cohort · unverified source metadata · 0 recordings',{exact:true}).waitFor();
   const api=await page.request.get(base+'/api/twin/simulate?trials=100&high=0.8&reversal=50&seed=42');
   assert.equal(api.status(),200);const result=await api.json();assert.equal(result.personalized,false);assert.equal(result.trials.length,100);
   assert.deepEqual(writes,[],'local replay and calibration must not write to origin');
