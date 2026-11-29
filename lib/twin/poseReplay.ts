@@ -48,3 +48,14 @@ export function videoSeekSeconds(poseMs:number,offsetMs:number,duration:number):
  const target=(poseMs+offsetMs)/1000;
  return target>=0&&target<=duration?target:null;
 }
+
+export function poseCoverage(sequence:PoseSequence){
+ const count=sequence.frames.length;
+ const joints=jointNames.map(j=>({joint:j,available:sequence.frames.filter(f=>f.joints[j]!=null).length,total:count}));
+ const usable=sequence.frames.filter(f=>jointNames.some(j=>f.joints[j]!=null)).length;
+ const left=sequence.frames.filter(f=>kneeAngle(f.joints,'left')!==null).length;
+ const right=sequence.frames.filter(f=>kneeAngle(f.joints,'right')!==null).length;
+ let largestGapMs=0;
+ for(let i=1;i<count;i++)largestGapMs=Math.max(largestGapMs,sequence.frames[i].offsetMs-sequence.frames[i-1].offsetMs);
+ return {count,usable,left,right,joints,largestGapMs};
+}
