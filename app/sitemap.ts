@@ -24,6 +24,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/twin/brain',
     '/twin/atlas',
     '/twin/simulator',
+    '/twin/gym',
+    '/twin/body',
     '/timeline',
     '/case-studies',
     '/about',
