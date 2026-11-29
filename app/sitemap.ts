@@ -22,6 +22,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/physiology',
     '/twin',
     '/twin/brain',
+    '/twin/atlas',
+    '/twin/simulator',
     '/timeline',
     '/case-studies',
     '/about',
