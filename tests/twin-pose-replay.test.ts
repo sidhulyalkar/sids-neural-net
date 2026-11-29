@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PoseSequenceSchema,referenceSequence,frameAt,displayBounds,displayPose,kneeAngle,videoSeekSeconds} from '../lib/twin/poseReplay';
+import {PoseSequenceSchema,referenceSequence,frameAt,displayBounds,displayPose,kneeAngle,videoSeekSeconds,poseCoverage} from '../lib/twin/poseReplay';
 test('reference frames and fixed bounds',()=>{
  const s=referenceSequence(),b=displayBounds(s);assert.equal(s.frames.length,81);
  assert.equal(frameAt(s,75)?.offsetMs,50);
@@ -23,4 +23,9 @@ test('manual video mapping bounds',()=>{
  assert.equal(videoSeekSeconds(500,-600,10),null);
  assert.equal(videoSeekSeconds(500,200,.1),null);
  assert.equal(videoSeekSeconds(500,0,NaN),null);
+});
+
+test('coverage does not fabricate missing observations',()=>{
+ const ref=referenceSequence(),sequence=PoseSequenceSchema.parse({...ref,frames:[ref.frames[0],{offsetMs:1000,joints:{}}]});
+ const qc=poseCoverage(sequence);assert.equal(qc.usable,1);assert.equal(qc.count,2);assert.equal(qc.left,1);assert.equal(qc.right,1);assert.equal(qc.largestGapMs,1000);assert.ok(qc.joints.every(j=>j.available===1));
 });
