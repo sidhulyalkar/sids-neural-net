@@ -41,12 +41,11 @@ export default function NeuralLab() {
   const protocol = useMemo(() => ({ ...defaultProtocol, reversal, seed }), [reversal,seed]);
   const simulated = useMemo(() => simulate(protocol,policy), [protocol,policy]);
   const locked = start !== null;
-  function choose(choice: 0|1) {
+  function choose(choice: 0|1, now: number) {
     if (start === null || played.length >= protocol.trials) return;
     const last = played.at(-1);
     const state = last ? {qa:last.qa,qb:last.qb,previous:last.choice} : initialState;
     const next = step(state,played.length,protocol,policy,choice).trial;
-    const now = performance.now();
     setPlayed([...played,next]); setTimes([...times,now-start]); setStart(now);
   }
   function reset() { setPlayed([]); setTimes([]); setStart(null); }
@@ -85,7 +84,7 @@ export default function NeuralLab() {
       <h2 className="mt-2 text-2xl">Play the reversal experiment</h2>
       <p className="mt-3 max-w-2xl text-sm text-text-secondary">Choose A or B to earn rewards. The environment changes once. This is an open demonstration, not a blinded research protocol. Your choices remain in this browser tab unless you export them.</p>
       <div className="mt-5 flex flex-wrap gap-3">
-        {start===null?<button type="button" className="rounded-lg bg-teal-300 px-5 py-3 font-semibold text-slate-950" onClick={()=>setStart(performance.now())}>Start session</button>:([0,1] as const).map(c=><button type="button" key={c} disabled={played.length>=protocol.trials} onClick={()=>choose(c)} className="rounded-lg border border-cyan/60 px-8 py-3 font-semibold text-cyan disabled:opacity-40">Choose {c===0?'A':'B'}</button>)}
+        {start===null?<button type="button" className="rounded-lg bg-teal-300 px-5 py-3 font-semibold text-slate-950" onClick={event=>setStart(event.timeStamp)}>Start session</button>:([0,1] as const).map(c=><button type="button" key={c} disabled={played.length>=protocol.trials} onClick={event=>choose(c,event.timeStamp)} className="rounded-lg border border-cyan/60 px-8 py-3 font-semibold text-cyan disabled:opacity-40">Choose {c===0?'A':'B'}</button>)}
         <button type="button" onClick={reset} className="rounded-lg border border-white/20 px-4 py-3 text-sm">Reset</button>
         <button type="button" disabled={!played.length} onClick={download} className="rounded-lg border border-white/20 px-4 py-3 text-sm disabled:opacity-40">Export local trials</button>
       </div>
