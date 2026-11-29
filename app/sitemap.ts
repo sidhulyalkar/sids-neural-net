@@ -20,6 +20,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/photography',
     '/ideas',
     '/physiology',
+    '/twin',
+    '/twin/brain',
     '/timeline',
     '/case-studies',
     '/about',
