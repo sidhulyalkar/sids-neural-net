@@ -42,6 +42,8 @@ import {
   BIG_AIR,bigAirBirdCallout,mountainJumpOutwardGain,idleBigAir,type BigAirState,
 } from "@/lib/world/bigAir";
 import styles from "./world.module.css";
+import {discCommand,type Observation} from "@/lib/twin/observations";
+import {downloadLocalJson} from "@/lib/twin/localExport";
 
 const WorldScene = dynamic(() => import("./WorldScene"), { ssr: false });
 // Publicly available crop of the Erik Jepsen lightning photograph.
@@ -67,6 +69,7 @@ const LINKS = [
   ["About", "/about"],
   ["Projects", "/projects"],
   ["Research", "/ideas"],
+  ["Living Twin", "/twin"],
   ["Photography", "/photography"],
   ["Games", "/arcade"],
   ["Frontier", "/frontier"],
@@ -164,6 +167,10 @@ export function WorldHome({ content }: { content: WorldContent }) {
   const [discGolfHoleIndex,setDiscGolfHoleIndex]=useState(0);
   const [discGolfShotSerial,setDiscGolfShotSerial]=useState(0);
   const [discGolfShot,setDiscGolfShot]=useState<DiscShot|null>(null);
+  const [twinCapture,setTwinCapture]=useState(false);
+  const [twinCommands,setTwinCommands]=useState<Observation[]>([]);
+  const [twinCaptureError,setTwinCaptureError]=useState(false);
+  const twinSession=useRef<string|null>(null);
   const [discGolfExitSerial,setDiscGolfExitSerial]=useState(0);
   const lastDiscGolfPhase=useRef<DiscGolfState["phase"]>("off");
   const previousFetchPending=useRef(false);
@@ -214,6 +221,11 @@ export function WorldHome({ content }: { content: WorldContent }) {
     setDiscGolfScorecardOpen(false);
     setDiscGolfShot(shot);
     setDiscGolfShotSerial(n=>n+1);
+    // Capture only requested inputs, not simulated flight outcomes; opt-in and tab-local.
+    if(twinCapture&&twinSession.current&&twinCommands.length<1000){
+      try{const command=discCommand(shot,discGolf.holeIndex,crypto.randomUUID(),twinSession.current);setTwinCommands(old=>old.length<1000?[...old,command]:old);}
+      catch{setTwinCaptureError(true);}
+    }
   };
   const exitDiscGolf=()=>{
     setDiscGolfStage("idle");setDiscGolfSwingAmount(0);setDiscGolf(idleDiscGolf());
@@ -961,6 +973,13 @@ export function WorldHome({ content }: { content: WorldContent }) {
                 </section>
                 <nav aria-label="Portfolio">
                   <h3>Browse the site</h3>
+                  <div className={styles.siteLinks}>
+                    <button type="button" aria-pressed={twinCapture} onClick={()=>{if(!twinCapture){try{twinSession.current=crypto.randomUUID();setTwinCaptureError(false);setTwinCapture(true);}catch{setTwinCaptureError(true);}}else setTwinCapture(false);}}>{twinCapture?"Stop local disc capture":"Record disc inputs locally"}</button>
+                    <button type="button" disabled={!twinCommands.length} onClick={()=>downloadLocalJson("iland-disc-commands.json",{schemaVersion:1,observations:twinCommands})}>Export {twinCommands.length} inputs</button>
+                    <button type="button" onClick={()=>{setTwinCommands([]);setTwinCapture(false);setTwinCaptureError(false);}}>Clear capture</button>
+                    {twinCaptureError&&<p role="status">Some inputs could not be recorded.</p>}
+                    {twinCommands.length>=1000&&<p role="status">Capture limit reached. Export and clear to continue.</p>}
+                  </div>
                   <div className={styles.siteLinks}>
                     {LINKS.map(([label, href]) => (
                       <Link prefetch={false} key={href} href={href}>
