@@ -1,4 +1,6 @@
 "use client";
+import { CORAL_CAIRNS, REGION_HIGHLIGHT_SPORT } from "@/lib/world/highlightCairns";
+import { HighlightShelf } from "./HighlightShelf";
 import {worldGameSession} from "@/lib/world/gameMode";
 import {Bike, ChevronDown, Disc3, MountainSnow, Waves, Trees} from "lucide-react";
 
@@ -546,6 +548,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
         MEMORY_POINTS.find((m) => m.id === nearby)?.title ??
         REGIONS.find((r) => r.id === nearby)?.name ??
         UNDERWATER_TRIDENTS.find((a) => a.id === nearby)?.title ??
+        CORAL_CAIRNS.find(c=>c.id===nearby)?.title ??
         WILDLIFE_DISCOVERIES.find((a)=>a.id===nearby)?.title);
   const current = REGIONS.find((r) => r.id === region)!;
   const selected = REGIONS.find((r) => r.id === panel);
@@ -561,6 +564,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
     (panel === "sloth-portrait" && p.id === "photo-050"));
   const museumPhoto=panel?.startsWith("museum-photo:")
     ?visualArchive.find(p=>p.id===panel.slice("museum-photo:".length)):undefined;
+  const coralCairn = CORAL_CAIRNS.find(c=>c.id===panel);
   const video = content.videos.find((item) => item.id === panel);
   const caption = MEMORY_POINTS.find((m) => m.id === panel);
   const trident = UNDERWATER_TRIDENTS.find((a) => a.id === panel);
@@ -1129,11 +1133,17 @@ export function WorldHome({ content }: { content: WorldContent }) {
                   </Link>
                 )}
               </div>
+              {REGION_HIGHLIGHT_SPORT[selected.id] && <HighlightShelf key={selected.id} sport={REGION_HIGHLIGHT_SPORT[selected.id]}/>}
               <button type="button" className={styles.cairnReturn} onClick={close}>
                 Return to the island
               </button>
             </>
           )}
+          {coralCairn && <>
+            <h2 id="world-panel-title">{coralCairn.title}</h2>
+            <HighlightShelf key={coralCairn.id} sport="snorkel"/>
+            <button type="button" onClick={close}>Back to the reef</button>
+          </>}
           {video && (
             <>
               <h2 id="world-panel-title">{video.title}</h2>

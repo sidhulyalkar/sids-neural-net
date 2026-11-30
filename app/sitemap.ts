@@ -18,6 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/publications',
     '/archive',
     '/photography',
+    '/photography/marine',
     '/ideas',
     '/physiology',
     '/twin',

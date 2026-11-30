@@ -16,7 +16,7 @@ const ease=(v:number)=>{const t=clamp(v,0,1);return t*t*(3-2*t);};
 export type FishPose={x:number;y:number;z:number;yaw:number;size:number};
 
 /** Shape continuity and real-water boundaries are enforced per fish per step. */
-export function sampleFish(spec:SchoolSpec,index:number,time:number):FishPose {
+function samplePosition(spec:SchoolSpec,index:number,time:number) {
   const n=spec.count,ratio=index/n;
   const turn=ratio*Math.PI*2;
   const phase=time*0.42+spec.seed;
@@ -35,7 +35,7 @@ export function sampleFish(spec:SchoolSpec,index:number,time:number):FishPose {
   const fan={x:curve*3.0,z:Math.sin(ratio*7+phase)*0.7+
     (index%2===0?1:-1)*split*(0.65+0.5*h1),y:Math.sin(ratio*7+phase)*0.50};
   // All schools slowly morph through formations rather than snapping at a phase boundary.
-  const cycle=(time*0.13+spec.seed/5)%3;
+  const cycle=((time*0.13+spec.seed/5)%3+3)%3;
   const c=cycle<1?cycle:cycle<2?cycle-1:cycle-2;
   const alpha=ease(c);
   const pose=cycle<1?
@@ -50,10 +50,14 @@ export function sampleFish(spec:SchoolSpec,index:number,time:number):FishPose {
   if(waterZone({x,z})!==spec.zone){x=spec.center.x;z=spec.center.z;}
   const floor=seaFloorHeight(x,z);
   const y=clamp(SEA_SURFACE-2.45+pose.y*.42,floor+0.75,SEA_SURFACE-0.65);
-  // Finite difference approximates local tangent with a stable fallback.
-  const vx=-Math.sin(turn+phase)*0.6+0.75;
-  const vz=Math.cos(turn+phase)*0.32+0.42;
-  return {x,z,y,yaw:Math.atan2(vx,vz),size:0.17+0.075*h1};
+  return {x,z,y,size:0.17+0.075*h1};
+}
+/** Face the actual morphing trajectory, including movement of the school center. */
+export function sampleFish(spec:SchoolSpec,index:number,time:number):FishPose {
+  const pose=samplePosition(spec,index,time);
+  const before=samplePosition(spec,index,time-.02),after=samplePosition(spec,index,time+.02);
+  const dx=after.x-before.x,dz=after.z-before.z;
+  return {...pose,yaw:Math.hypot(dx,dz)>1e-8?Math.atan2(dx,dz):0};
 }
 export function validateMarineSchools():string[] {
  const errors:string[]=[];

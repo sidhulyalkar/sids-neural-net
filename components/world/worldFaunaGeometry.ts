@@ -53,14 +53,14 @@ export function createPectoralFinGeometry() {
 }
 
 /** One draw per fish, with true swept fins, forked tail, and paired eyes. */
-export function createFishGeometry(kind: "anchovy" | "rockfish", color: string) {
+export function createFishGeometry(kind: "anchovy" | "rockfish", color: string, includeTail = true) {
   const batch = new GeometryBatch(), body = createFishBodyGeometry();
   const slender = kind === "anchovy", width = slender ? .19 : .42, height = slender ? .12 : .3;
   const add = (g: THREE.BufferGeometry, c: string, p: number[], s: number[], r = new THREE.Euler()) => {
     batch.add(g, c, new THREE.Vector3(...p), new THREE.Vector3(...s), r); g.dispose();
   };
   add(body, color, [0, 0, 0], [width, height, slender ? 1.22 : .9]);
-  add(createCaudalFinGeometry(), color, [0, 0, slender ? -1.12 : -.86], [1, slender ? .28 : .38, .45]);
+  if (includeTail) add(createCaudalFinGeometry(), color, [0, 0, slender ? -1.12 : -.86], [1, slender ? .28 : .38, .45]);
   add(createDorsalFinGeometry(), color, [0, height * .7, -.08], [1, slender ? .16 : .28, .42]);
   for (const side of [-1, 1]) {
     add(createPectoralFinGeometry(), color, [side * width * .75, 0, .15], [1, .3, .25], new THREE.Euler(0, 0, -side * 1.1));

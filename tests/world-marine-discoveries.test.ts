@@ -113,3 +113,23 @@ test("larger navy-and-gold trident sculptures remain fully submerged and dive-ga
  tridents.dispose();
  for(const root of roots)assert.equal(root.children.length,0);
 });
+
+test("school fish face their measured trajectory across formation changes",()=>{
+ for(const school of MARINE_SCHOOLS)for(const t of [0,7,15,23,46,90])for(let i=0;i<school.count;i++){
+  const a=sampleFish(school,i,t-.02),b=sampleFish(school,i,t+.02),p=sampleFish(school,i,t);
+  const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+  if(length>1e-8)assert.ok((Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/length>.9999);
+ }
+});
+test("reduced motion freezes bodies and tails after animated playback",()=>{
+ const cold=new THREE.Group(),warm=new THREE.Group(),schools=createMarineSchools(cold,warm);
+ schools.update(3);
+ schools.update(4,true);
+ const meshes=[...cold.children,...warm.children] as THREE.InstancedMesh[];
+ const frozen=meshes.map(m=>Array.from(m.instanceMatrix.array));
+ schools.update(40,true);
+ meshes.forEach((m,i)=>assert.deepEqual(Array.from(m.instanceMatrix.array),frozen[i]));
+ schools.update(41,false);
+ assert.ok(meshes.some((m,i)=>Array.from(m.instanceMatrix.array).some((v,j)=>v!==frozen[i][j])));
+ schools.dispose();
+});
