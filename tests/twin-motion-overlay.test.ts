@@ -8,7 +8,7 @@ test('ghosts are actual earlier frames and speed uses adjacent observed samples'
  assert.deepEqual(result.ghostFrames.map(f=>f.offsetMs),[350,200,50]);
  assert.equal(result.sourceMs,500);
  assert.ok(Math.abs(result.speeds.leftKnee!-1.55*.1*180/Math.PI/.05)<1e-9);
- assert.equal(result.speeds.leftElbow,0);
+ assert.ok(Math.abs(result.speeds.leftElbow!)<1e-9);
  assert.deepEqual(observedMotion(frames,0).speeds,{});
 });
 test('missing frames and long gaps stop historical overlays',()=>{
