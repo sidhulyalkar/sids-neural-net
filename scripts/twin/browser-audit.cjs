@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const fs = require('node:fs/promises');
 const assert = require('node:assert/strict');
 const base = process.env.TWIN_AUDIT_URL || 'http://127.0.0.1:3000';
 async function main(){
@@ -6,6 +7,7 @@ async function main(){
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const leaks=[];page.on('request',r=>{if((r.url()+' '+(r.postData()??'')).includes('audit-explorer-clip'))leaks.push(r.url());});
   const writes=[];page.on('request',r=>{if(['POST','PUT','PATCH','DELETE'].includes(r.method())&&r.url().startsWith(base))writes.push(r.url());});
   for(const route of ['/twin','/twin/brain','/twin/body','/twin/atlas','/twin/gym','/twin/registry','/twin/simulator','/twin/replay','/twin/activity','/twin/cohort','/twin/collect']){
    const res=await page.goto(base+route);assert.equal(res.status(),200,route);
@@ -69,6 +71,18 @@ async function main(){
   await page.getByText('Inspect a reference mesh',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Body',exact:true}).click();
   await page.getByRole('img',{name:'Procedural body envelope and joint rig'}).waitFor();
+  await page.goto(base+'/twin/brain');
+  assert.equal(await page.getByRole('button',{name:'Collection mode',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.equal(await page.getByRole('heading',{name:'Decision dynamics'}).count(),0);
+  await page.getByRole('button',{name:'Start session'}).click();
+  assert.ok(await page.getByRole('button',{name:'Open demonstration'}).isDisabled());
+  assert.ok(await page.getByRole('button',{name:'Export local trials'}).isDisabled());
+  for(let i=0;i<60;i++)await page.getByRole('button',{name:i%2?'Choose B':'Choose A',exact:true}).click();
+  await page.getByText('Session complete.',{exact:false}).waitFor();
+  const sessionDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Export local trials'}).click();
+  const session=JSON.parse(await fs.readFile(await (await sessionDownload).path(),'utf8'));
+  assert.equal(session.condition,'concealed-v1');assert.equal(session.trials.length,60);assert.equal(session.completed,true);
+  assert.ok(session.protocol.reversal>=20&&session.protocol.reversal<=40);
   await page.goto(base+'/twin/replay');
   await page.getByText('Source frame: 0 ms',{exact:false}).waitFor();
   await page.getByRole('heading',{name:'Movement windows'}).waitFor();
@@ -143,9 +157,10 @@ async function main(){
   await page.getByRole('button',{name:'Clear cohort'}).click();
   await page.getByText('Local cohort · unverified source metadata · 0 recordings',{exact:true}).waitFor();
   const joints={leftHip:[-.1,1,0],leftKnee:[-.1,.5,0],leftAnkle:[-.1,0,0],rightHip:[.1,1,0],rightKnee:[.1,.5,0],rightAnkle:[.1,0,0],leftShoulder:[-.2,1.5,0],leftElbow:[-.4,1.3,0],leftWrist:[-.5,1.1,0],rightShoulder:[.2,1.5,0],rightElbow:[.4,1.3,0],rightWrist:[.5,1.1,0]};
-  const cohort=['a','b','c'].map((id,i)=>({name:id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schemaVersion:1,visibility:'private-local',sessionId:'audit-'+id,artifactId:'audit-clip-'+id,evidence:'model-estimate',coordinateFrame:'hip-relative-m',modelVersion:'audit-v1',frames:Array.from({length:6},(_,j)=>({offsetMs:j*50,joints:Object.fromEntries(Object.entries(joints).map(([key,p])=>[key,p.map(n=>n*(1+i*.01))]))}))}))}));
+  const cohort=['a','b','c'].map((id,i)=>({name:id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schemaVersion:1,visibility:'private-local',sessionId:'audit-'+id,artifactId:'audit-clip-'+id,sourceSha256:id.repeat(64),evidence:'model-estimate',coordinateFrame:'hip-relative-m',modelVersion:'audit-v1',frames:Array.from({length:6},(_,j)=>({offsetMs:j*50,joints:Object.fromEntries(Object.entries(joints).map(([key,p])=>[key,p.map(n=>n*(1+i*.01))]))}))}))}));
   await page.getByLabel('Import pose sequences').setInputFiles(cohort);
   await page.getByText('Local cohort · unverified source metadata · 3 recordings',{exact:true}).waitFor();
+  await page.getByText('Source hashes present;', {exact:false}).waitFor();
   assert.equal(await page.getByRole('heading',{name:'Session-balanced geometry'}).count(),0);
   await page.getByRole('checkbox',{name:/I intend these/}).check();
   await page.getByRole('heading',{name:'Session-balanced geometry'}).waitFor();
@@ -154,6 +169,19 @@ async function main(){
   assert.equal((await geometryDownload).suggestedFilename(),'local-geometry-fit.json');
   await page.getByRole('button',{name:'Clear cohort'}).click();
   await page.getByText('Local cohort · unverified source metadata · 0 recordings',{exact:true}).waitFor();
+  const duplicate=JSON.parse(cohort[2].buffer.toString('utf8'));duplicate.sourceSha256='a'.repeat(64);
+  await page.getByLabel('Import pose sequences').setInputFiles([cohort[0],cohort[1],{...cohort[2],buffer:Buffer.from(JSON.stringify(duplicate))}]);
+  await page.getByText('The same original video cannot appear twice',{exact:false}).waitFor();
+  await page.getByText('Local cohort · unverified source metadata · 0 recordings',{exact:true}).waitFor();
+  await page.goto(base+'/twin/collect');
+  await page.getByRole('checkbox',{name:'Record session-01.mp4 or .mov'}).check();
+  await page.getByText('1/13 tasks checked',{exact:true}).waitFor();
+  const checklistDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Save checklist JSON'}).click();
+  const checklist=await fs.readFile(await (await checklistDownload).path());
+  await page.getByRole('button',{name:'Reset checklist'}).click();
+  await page.getByText('0/13 tasks checked',{exact:true}).waitFor();
+  await page.getByLabel('Resume from checklist JSON').setInputFiles({name:'checklist.json',mimeType:'application/json',buffer:checklist});
+  await page.getByText('1/13 tasks checked',{exact:true}).waitFor();
   const api=await page.request.get(base+'/api/twin/simulate?trials=100&high=0.8&reversal=50&seed=42');
   assert.equal(api.status(),200);const result=await api.json();assert.equal(result.personalized,false);assert.equal(result.trials.length,100);
   assert.deepEqual(writes,[],'local replay and calibration must not write to origin');
@@ -167,6 +195,7 @@ async function main(){
   await page.goto(base+'/twin/replay');await page.screenshot({path:'artifacts/twin-desktop.png',fullPage:true});
   assert.deepEqual(errors,[],'uncaught page errors including desktop explorer');
   assert.deepEqual(writes,[],'local research interactions must not write to origin');
+  assert.deepEqual(leaks,[],'local pose fixture identity must not appear in requests');
   console.log('Twin browser audit passed');
  }finally{await browser.close();}
 }

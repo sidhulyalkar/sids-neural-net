@@ -5,6 +5,7 @@ export function collectionProtocol(seed:number):Protocol{
  return {...defaultProtocol,seed,reversal:20+Math.floor(uniform(seed,0,17)*21)};
 }
 export function matchesCollectionProtocol(protocol:Protocol){
+ if(!Number.isInteger(protocol.seed)||protocol.seed<0||protocol.seed>4294967295)return false;
  const expected=collectionProtocol(protocol.seed);
  return protocol.trials===expected.trials&&protocol.high===expected.high&&protocol.reversal===expected.reversal;
 }
