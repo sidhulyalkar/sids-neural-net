@@ -3,7 +3,7 @@ import {Canvas,type ThreeEvent} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
 import {Box3,Group,LoadingManager,Material,Mesh,Vector3,type BufferGeometry} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {inspectGlb,MAX_GLB_BYTES} from '@/lib/twin/anatomyAsset';
 type Part={id:string;label:string;center:[number,number,number];size:[number,number,number]};
 type Model={scene:Group;parts:Part[];center:[number,number,number];scale:number;stats:ReturnType<typeof inspectGlb>};
@@ -33,10 +33,11 @@ function fit(scene:Group,stats:Model['stats']):Model{
  return {scene,parts,center,scale:2.4/extent,stats};
 }
 export default function LocalAnatomyLab(){
- const [model,setModel]=useState<Model|null>(null),[selected,setSelected]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[kind,setKind]=useState<'body'|'brain'>('body');
+ const [model,setModel]=useState<Model|null>(null),[selected,setSelected]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[kind,setKind]=useState<'body'|'brain'>('body'),[search,setSearch]=useState('');
+ const filtered=useMemo(()=>model?.parts.filter(p=>p.label.toLowerCase().includes(search.trim().toLowerCase()))??[],[model,search]);
  const current=useRef<Model|null>(null),generation=useRef(0);
  useEffect(()=>()=>{generation.current++;if(current.current)dispose(current.current.scene);current.current=null;},[]);
- function clear(){generation.current++;if(current.current)dispose(current.current.scene);current.current=null;setModel(null);setSelected('');setError('');setBusy(false);}
+ function clear(){generation.current++;if(current.current)dispose(current.current.scene);current.current=null;setModel(null);setSelected('');setSearch('');setError('');setBusy(false);}
  async function load(file:File){
   const token=++generation.current;setBusy(true);setError('');
   let scene:Group|null=null;
@@ -51,7 +52,7 @@ export default function LocalAnatomyLab(){
    if(token!==generation.current){dispose(scene);return;}
    const next=fit(scene,stats);
    if(current.current)dispose(current.current.scene);
-   current.current=next;setModel(next);setSelected('');scene=null;
+   current.current=next;setModel(next);setSelected('');setSearch('');scene=null;
   }catch(e){if(scene)dispose(scene);if(token===generation.current)setError(e instanceof Error?e.message:'Asset rejected');}
   finally{if(token===generation.current)setBusy(false);}
  }
@@ -72,7 +73,7 @@ export default function LocalAnatomyLab(){
  <label className="block text-sm">Import local anatomy GLB<input type="file" accept=".glb,model/gltf-binary" disabled={busy} className="mt-2 block max-w-full text-xs" onChange={e=>{const f=e.target.files?.[0];if(f)void load(f);e.target.value='';}}/></label>
  <p className="text-xs text-slate-400">24 MiB, 500,000 triangles, static untextured geometry only. Unsupported files must be converted offline. No external resources, upload or persistence.</p>
  {busy&&<p role="status" className="text-sm">Inspecting local geometry…</p>}{error&&<p role="alert" className="break-words text-sm text-amber-300">{error}</p>}
- {model&&<><dl className="grid grid-cols-2 gap-3 border-y border-white/10 py-3 text-xs"><div><dt>Mesh parts</dt><dd className="mt-1 text-xl">{model.parts.length}</dd></div><div><dt>Declared triangles</dt><dd className="mt-1 text-xl">{model.stats.triangles.toLocaleString()}</dd></div></dl><label className="block text-sm">Mesh selection<select className="mt-2 block w-full rounded bg-[#101820] p-3" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">All parts</option>{model.parts.map((p,i)=><option key={p.id} value={p.id}>{i+1}. {p.label}</option>)}</select></label><p className="break-words text-xs text-slate-400">{part?'Selected source mesh: '+part.label:'No part selected.'} Names are source labels, not verified anatomical terms.</p></>}
+ {model&&<><dl className="grid grid-cols-2 gap-3 border-y border-white/10 py-3 text-xs"><div><dt>Mesh parts</dt><dd className="mt-1 text-xl">{model.parts.length}</dd></div><div><dt>Declared triangles</dt><dd className="mt-1 text-xl">{model.stats.triangles.toLocaleString()}</dd></div></dl><label className="block text-sm">Search mesh names<input value={search} onChange={e=>setSearch(e.target.value)} className="mt-2 block w-full rounded bg-[#101820] p-3" placeholder="Filter source labels"/></label><p className="text-xs text-slate-400">{filtered.length}/{model.parts.length} source parts match. Selection is preserved while filtering.</p><label className="block text-sm">Mesh selection<select className="mt-2 block w-full rounded bg-[#101820] p-3" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">All parts</option>{part&&!filtered.some(p=>p.id===part.id)&&<option value={part.id}>{part.label} (selected, outside filter)</option>}{filtered.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label><p className="break-words text-xs text-slate-400">{part?'Selected source mesh: '+part.label:'No part selected.'} Names are source labels, not verified anatomical terms.</p>{part&&<dl className="grid grid-cols-3 gap-2 text-xs">{part.size.map((v,i)=><div key={i} className="rounded bg-[#0b141d] p-2"><dt>{['X','Y','Z'][i]} extent</dt><dd className="mt-1 tabular-nums">{v.toPrecision(3)}</dd></div>)}</dl>}<p className="text-xs text-slate-400">Bounding-box extents in imported model units, not anatomical lengths.</p></>}
  <button type="button" onClick={clear} disabled={!model&&!busy&&!error} className="rounded-lg border border-white/20 px-4 py-3 text-sm disabled:opacity-40">Clear local asset</button>
  <p className="text-xs leading-5 text-slate-400">Candidate sources: <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" className="underline" target="_blank" rel="noreferrer">Z-Anatomy</a> and <a href="https://brainder.org/research/brain-for-blender/" className="underline" target="_blank" rel="noreferrer">Brain for Blender</a>. Verify the specific asset license and attribution before redistribution. Selecting a system does not classify or validate the mesh.</p></div>
  </div>;
