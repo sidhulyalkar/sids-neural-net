@@ -7,7 +7,7 @@ async function main(){
   const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const writes=[];page.on('request',r=>{if(['POST','PUT','PATCH','DELETE'].includes(r.method())&&r.url().startsWith(base))writes.push(r.url());});
-  for(const route of ['/twin','/twin/brain','/twin/body','/twin/atlas','/twin/gym','/twin/registry','/twin/simulator','/twin/replay','/twin/activity','/twin/cohort']){
+  for(const route of ['/twin','/twin/brain','/twin/body','/twin/atlas','/twin/gym','/twin/registry','/twin/simulator','/twin/replay','/twin/activity','/twin/cohort','/twin/collect']){
    const res=await page.goto(base+route);assert.equal(res.status(),200,route);
    await page.locator('h1').first().waitFor();
   }
@@ -16,6 +16,8 @@ async function main(){
   await page.getByRole('img',{name:'Procedural body envelope and joint rig'}).waitFor();
   await page.getByLabel('Representation',{exact:true}).selectOption('rig');
   await page.getByLabel('Focus region').selectOption('legs');
+  await page.getByText('Detailed joint measurements',{exact:true}).click();
+  await page.getByText('Left hip (trunk proxy)',{exact:true}).waitFor();
   await page.getByRole('slider',{name:/Crouch/}).fill('1');
   await page.getByRole('slider',{name:/View angle/}).fill('90');
   await page.getByRole('button',{name:'Reset view'}).click();
@@ -29,6 +31,9 @@ async function main(){
   await page.getByRole('button',{name:'Brain',exact:true}).click();
   await page.getByRole('img',{name:'Illustrative neural network, not anatomical connectivity'}).waitFor();
   await page.getByLabel('Network region').selectOption('2');
+  await page.getByRole('heading',{name:'Research question'}).waitFor();
+  await page.getByRole('button',{name:'Premotor',exact:true}).click();
+  assert.equal(await page.getByLabel('Network region').inputValue(),'1');
   await page.getByRole('checkbox',{name:'Show schematic links'}).uncheck();
   assert.equal(await page.getByRole('checkbox',{name:'Show schematic links'}).isChecked(),false);
   await page.getByRole('checkbox',{name:'Show schematic links'}).check();
@@ -55,6 +60,9 @@ async function main(){
   await assetInput.setInputFiles({name:'audit.glb',mimeType:'model/gltf-binary',buffer:glb});
   await page.getByLabel('Mesh selection').waitFor();
   await page.getByLabel('Mesh selection').selectOption({index:1});
+  await page.getByLabel('Search mesh names').fill('no-matching-mesh');
+  await page.getByText('0/1 source parts match.',{exact:false}).waitFor();
+  await page.getByText('X extent',{exact:true}).waitFor();
   await page.getByText('Selected source mesh:',{exact:false}).waitFor();
   await page.screenshot({path:'artifacts/twin-anatomy-fixture-mobile.png',fullPage:true});
   await page.getByRole('button',{name:'Clear local asset'}).click();
@@ -68,9 +76,11 @@ async function main(){
   const fixture={schemaVersion:1,visibility:'private-local',sessionId:'audit-session',artifactId:'audit-pose',evidence:'model-estimate',coordinateFrame:'hip-relative-m',modelVersion:'audit-v1',frames:[{offsetMs:0,joints:{leftHip:[0,1,0],leftKnee:[0,.5,0],leftAnkle:[0,0,0]}},{offsetMs:1000,joints:{leftHip:null}}]};
   await page.getByLabel('Import pose sequence JSON').setInputFiles({name:'pose.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
   await page.getByText('audit-v1',{exact:false}).waitFor();
-  await page.getByRole('slider').fill('500');
+  await page.getByRole('heading',{name:'Multijoint motion timeline'}).waitFor();
+  await page.getByLabel('Joint angle',{exact:true}).selectOption('right-elbow');
+  await page.getByRole('slider',{name:/Pose time:/}).fill('500');
   await page.getByText('No frame within 250 ms',{exact:false}).waitFor();
-  await page.getByRole('slider').fill('1000');
+  await page.getByRole('slider',{name:/Timeline cursor/}).fill('1000');
   await page.getByText('0/15 joints',{exact:false}).waitFor();
   await page.getByLabel('Import pose sequence JSON').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
   await page.getByRole('alert').waitFor();
