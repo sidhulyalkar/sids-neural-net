@@ -1,9 +1,10 @@
 import {jointAngle,type Joint,type Vec3} from './body';
+import {recordingProvenance} from './recordingProvenance';
 import {envelopeSegments,segmentGeometry} from './envelope';
 
 export type SessionPose=Partial<Record<Joint,Vec3|null>>;
 export type SessionSequence={
- sessionId:string;artifactId:string;modelVersion:string;coordinateFrame:string;evidence:string;
+ sessionId:string;artifactId:string;modelVersion:string;coordinateFrame:string;evidence:string;sourceSha256?:string;
  frames:readonly {offsetMs:number;joints:SessionPose}[];
 };
 function median(values:readonly number[]){
@@ -13,6 +14,7 @@ function median(values:readonly number[]){
 export function assertComparable(sequences:readonly SessionSequence[]){
  if(sequences.length<3||sequences.length>12)throw new Error('Use 3–12 separate recording sessions');
  if(new Set(sequences.map(s=>s.sessionId)).size!==sequences.length||new Set(sequences.map(s=>s.artifactId)).size!==sequences.length)throw new Error('Distinct session and artifact IDs required');
+ recordingProvenance(sequences);
  const first=sequences[0];
  if(sequences.some(s=>s.modelVersion!==first.modelVersion||s.coordinateFrame!==first.coordinateFrame||s.evidence!==first.evidence))throw new Error('Use the same estimator version, coordinate frame and evidence class');
  if(sequences.some(s=>s.frames.length<1||s.frames.length>6000))throw new Error('Invalid frame count');

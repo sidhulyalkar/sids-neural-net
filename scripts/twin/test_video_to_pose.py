@@ -1,7 +1,7 @@
 from fractions import Fraction
 import unittest
 from types import SimpleNamespace
-from video_to_pose import select_frames
+from video_to_pose import select_frames, processing_identity
 
 
 def frames(times):
@@ -16,6 +16,15 @@ class SamplingTest(unittest.TestCase):
     def test_window_offset_and_gaps(self):
         result = list(select_frames(frames([500, 600, 900, 1000, 1500]), 150, 800, 10))
         self.assertEqual([t for t, _ in result], [400, 500])
+
+    def test_processing_identity_tracks_configuration(self):
+        base = ("model", "mp1", "av1", 10, .6, ["extractor", "converter"])
+        expected = processing_identity(*base)
+        self.assertEqual(expected, processing_identity(*base))
+        for i, change in enumerate(("model2", "mp2", "av2", 20, .7, ["new", "converter"])):
+            variant = list(base)
+            variant[i] = change
+            self.assertNotEqual(expected, processing_identity(*variant))
 
     def test_reject_missing_and_bad_timestamps(self):
         for bad in (frames([0, 0]), frames([0, -1]), frames([None])):

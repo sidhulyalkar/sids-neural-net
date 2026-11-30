@@ -6,6 +6,7 @@ export const PoseSequenceSchema=z.object({
  schemaVersion:z.literal(1),visibility:z.literal('private-local'),sessionId:id,artifactId:id,
  evidence:z.enum(['illustrative','model-estimate','reviewed-reconstruction']),
  coordinateFrame:z.enum(['camera-relative-m','session-relative-m','hip-relative-m','reference-units']),
+ sourceSha256:z.string().regex(/^[a-f0-9]{64}$/).optional(),
  modelVersion:id,frames:z.array(z.object({
   offsetMs:z.number().int().min(0).max(1800000),
   joints:z.partialRecord(z.enum(jointNames),vec.nullable()),

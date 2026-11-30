@@ -55,6 +55,13 @@ def select_frames(frames, start_ms, duration_ms, rate):
             next_target += step
 
 
+def processing_identity(model_hash, mediapipe_version, pyav_version, rate, min_visibility, code_hashes):
+    settings = dict(modelSha256=model_hash, mediapipeVersion=mediapipe_version,
+                    pyavVersion=pyav_version, sampleRateHz=rate,
+                    minVisibility=min_visibility, codeHashes=code_hashes)
+    return hashlib.sha256(json.dumps(settings, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def extract(video, model, session_id, start_ms, duration_ms, rate, min_visibility):
     import av
     import mediapipe as mp
@@ -63,8 +70,11 @@ def extract(video, model, session_id, start_ms, duration_ms, rate, min_visibilit
 
     model_hash = sha256_file(model)
     source_hash = sha256_file(video)
-    # Different windows/parameters create distinct artifact identities.
-    identity = hashlib.sha256(f"{source_hash}:{model_hash}:{start_ms}:{duration_ms}:{rate}:{min_visibility}".encode()).hexdigest()
+    processing = processing_identity(model_hash, mp.__version__, av.__version__, rate,
+                                     min_visibility, [sha256_file(Path(__file__)),
+                                                      sha256_file(Path(converter.__file__))])
+    # Different windows produce distinct artifacts but retain the same source identity.
+    identity = hashlib.sha256(f"{source_hash}:{processing}:{start_ms}:{duration_ms}".encode()).hexdigest()
     options = vision.PoseLandmarkerOptions(
         base_options=python.BaseOptions(model_asset_path=str(model)),
         running_mode=vision.RunningMode.VIDEO,
@@ -101,8 +111,10 @@ def extract(video, model, session_id, start_ms, duration_ms, rate, min_visibilit
         raise ValueError("No decoded samples in requested interval")
     sequence = converter.convert(
         {"coordinateFrame": "mediapipe-world-m", "frames": frames},
-        session_id, "video-" + identity[:40], "mp-" + model_hash[:40], min_visibility)
+        session_id, "video-" + identity[:40], "mp-" + processing[:40], min_visibility)
+    sequence["sourceSha256"] = source_hash
     report = dict(schemaVersion=1, sourceSha256=source_hash, modelSha256=model_hash,
+                  processingSha256=processing,
                   mediapipeVersion=mp.__version__, pyavVersion=av.__version__,
                   videoZero="first-decoded-frame-pts", videoTimeAtPoseZeroMs=origin,
                   requestedStartMs=start_ms, requestedDurationMs=duration_ms,
