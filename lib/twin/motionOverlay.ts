@@ -3,7 +3,7 @@ type Sparse=Partial<Record<Joint,Vec3|null>>;
 export type MotionFrame={offsetMs:number;joints:Sparse};
 export type Ghost={offsetMs:number;pose:Partial<Pose>};
 export type JointSpeeds=Partial<Record<Joint,number>>;
-export type MotionOverlay={ghosts:readonly Ghost[];speeds:JointSpeeds};
+export type MotionOverlay={ghosts:readonly Ghost[];speeds:JointSpeeds;speedEnabled:boolean};
 const triples:readonly [Joint,Joint,Joint][]=[['leftHip','leftKnee','leftAnkle'],['rightHip','rightKnee','rightAnkle'],['leftShoulder','leftElbow','leftWrist'],['rightShoulder','rightElbow','rightWrist']];
 function usable(f:MotionFrame){return jointNames.some(j=>f.joints[j]!=null);}
 function angle(p:Sparse,a:Joint,b:Joint,c:Joint){const x=p[a],y=p[b],z=p[c];if(!x||!y||!z)return null;try{const v=jointAngle(x,y,z);return Number.isFinite(v)?v:null;}catch{return null;}}
