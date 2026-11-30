@@ -90,6 +90,8 @@ async function main(){
   await page.getByLabel('Joint angle',{exact:true}).selectOption('right-elbow');
   await page.getByRole('slider',{name:/Pose time:/}).fill('500');
   await page.getByText('No frame within 250 ms',{exact:false}).waitFor();
+  await page.getByText('0 earlier poses available',{exact:false}).waitFor();
+  await page.getByText('0/4 available.',{exact:false}).waitFor();
   await page.getByRole('slider',{name:/Timeline cursor/}).fill('1000');
   await page.getByText('0/15 joints',{exact:false}).waitFor();
   await page.getByLabel('Import pose sequence JSON').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
