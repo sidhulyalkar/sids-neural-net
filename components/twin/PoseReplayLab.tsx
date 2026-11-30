@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import {Component,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {jointNames,segments} from '@/lib/twin/body';
 import {PoseSequenceSchema,displayBounds,displayPose,frameAt,kneeAngle,referenceSequence,videoSeekSeconds,poseCoverage} from '@/lib/twin/poseReplay';
+import {MotionTimeline,JointInspector} from './KinematicsDetail';
 import SegmentConsistency from './SegmentConsistency';
 import MovementWindows from './MovementWindows';
 import {downloadLocalJson} from '@/lib/twin/localExport';
@@ -47,6 +48,7 @@ export default function PoseReplayLab(){
  <div className="grid gap-5 lg:grid-cols-2">
  <section className="rounded-xl border border-white/15 bg-[#0b111a] p-4"><div className="flex gap-2">{(['2d','3d'] as const).map(v=><button key={v} type="button" aria-pressed={v===view} className="rounded border border-white/20 px-3 py-2 text-sm" onClick={()=>setView(v)}>{v==='2d'?'Schematic':'3D orbit'}</button>)}</div>
  <div className="mt-3 h-72">{view==='3d'?<Boundary><BodyScene pose={pose} showSegments/></Boundary>:<svg viewBox="0 0 360 280" className="h-full w-full" role="img" aria-label="Available joints at selected pose frame"><path d="M20 260 H340" stroke="#506678"/>{segments.map(([a,b])=>{const p=pose[a],q=pose[b];return p&&q?<line key={a+b} x1={180+p[0]*120} y1={260-p[1]*120} x2={180+q[0]*120} y2={260-q[1]*120} stroke="#b9d6df" strokeWidth="3"/>:null;})}{jointNames.map(j=>{const p=pose[j];return p?<circle key={j} cx={180+p[0]*120} cy={260-p[1]*120} r={4} fill="#75b4ad"/>:null;})}</svg>}</div>
+ <details className="mb-4 text-sm"><summary className="cursor-pointer text-[#bad9cc]">Detailed joint measurements</summary><div className="mt-3"><JointInspector pose={raw} focus="all" local={sequence.evidence!=='illustrative'}/></div></details>
  <label className="block text-sm">Pose time: {cursor} ms<input type="range" className="block w-full accent-teal-300" min={0} max={Math.max(1,end)} step={1} disabled={end===0} value={cursor} onChange={e=>setCursor(Number(e.target.value))}/></label>
  <p className="mt-3 text-sm" aria-live="polite">{frame?'Source frame: '+frame.offsetMs+' ms · '+Object.keys(pose).length+'/15 joints':'No frame within 250 ms; missing data is not interpolated.'}</p><p className="mt-2 text-sm">Left knee: {format(left)} · Right knee: {format(right)}</p><p className="mt-2 text-xs text-text-secondary">Display rescaled once for the sequence; angles computed from original coordinates. Not force or muscle activation.</p></section>
  <section className="rounded-xl border border-white/15 p-4"><h2 className="text-xl">Optional source video</h2><label className="mt-3 block text-sm">Choose local video<input type="file" accept="video/*" className="mt-2 block max-w-full" onChange={e=>{const f=e.target.files?.[0];if(f){setVideoUrl(URL.createObjectURL(f));setOffset('');setVideoMessage('');}e.target.value='';}}/></label>
@@ -54,5 +56,5 @@ export default function PoseReplayLab(){
  <label className="mt-4 block text-sm">Video time at pose zero (ms)<input type="number" step="1" value={offset} onChange={e=>setOffset(e.target.value)} className="mt-2 block w-full rounded border border-white/20 bg-[#101820] p-2" placeholder="Explicit offset required"/></label>
  <button type="button" className="mt-3 rounded border border-cyan/50 px-4 py-2 text-sm" disabled={!videoUrl} onClick={seek}>Seek video to pose time</button><button type="button" className="ml-2 mt-3 rounded border border-white/20 px-4 py-2 text-sm" onClick={()=>{setVideoUrl(null);setOffset('');setVideoMessage('');}}>Detach video</button>
  <p role="status" className="mt-3 text-xs text-text-secondary">{videoMessage||'No automatic synchronization or source identity verification. Files stay on this device.'}</p></section>
- </div><MovementWindows sequence={sequence} cursor={cursor} onSeek={setCursor}/><SegmentConsistency sequence={sequence}/></div>;
+ </div><MotionTimeline sequence={sequence} cursor={cursor} onSeek={setCursor}/><MovementWindows sequence={sequence} cursor={cursor} onSeek={setCursor}/><SegmentConsistency sequence={sequence}/></div>;
 }
