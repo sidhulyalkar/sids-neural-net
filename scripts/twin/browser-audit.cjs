@@ -73,6 +73,16 @@ async function main(){
   await page.getByText('Source frame: 0 ms',{exact:false}).waitFor();
   await page.getByRole('heading',{name:'Movement windows'}).waitFor();
   await page.getByText('4/4 windows meet coverage rule',{exact:false}).waitFor();
+  await page.getByRole('slider',{name:/Pose time:/}).fill('1000');
+  await page.getByRole('checkbox',{name:'Earlier observed poses'}).check();
+  await page.getByText('3 earlier poses available',{exact:false}).waitFor();
+  await page.getByRole('checkbox',{name:'Joint angular speed'}).check();
+  await page.getByText('4/4 available.',{exact:false}).waitFor();
+  await page.screenshot({path:'artifacts/twin-motion-overlays-mobile.png',fullPage:true});
+  await page.getByRole('button',{name:'Play pose preview'}).click();
+  await page.getByRole('button',{name:'Pause pose preview'}).click();
+  await page.getByRole('button',{name:'Rewind pose'}).click();
+  assert.equal(await page.getByRole('slider',{name:/Pose time:/}).inputValue(),'0');
   const fixture={schemaVersion:1,visibility:'private-local',sessionId:'audit-session',artifactId:'audit-pose',evidence:'model-estimate',coordinateFrame:'hip-relative-m',modelVersion:'audit-v1',frames:[{offsetMs:0,joints:{leftHip:[0,1,0],leftKnee:[0,.5,0],leftAnkle:[0,0,0]}},{offsetMs:1000,joints:{leftHip:null}}]};
   await page.getByLabel('Import pose sequence JSON').setInputFiles({name:'pose.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
   await page.getByText('audit-v1',{exact:false}).waitFor();
