@@ -7,6 +7,8 @@ import {PoseSequenceSchema,displayBounds,displayPose,frameAt,kneeAngle,type Pose
 import {bodyFocusOptions,type BodyFocus} from '@/lib/twin/visual';
 import {networkNodes,illustrativeEdges} from '@/lib/twin/neural';
 import {BodyDiagram,BrainDiagram} from './ReferenceDiagram';
+import {JointInspector} from './KinematicsDetail';
+import {BodyResearch,BrainResearch} from './ResearchDetail';
 import styles from './explorer.module.css';
 const LocalAnatomyLab=dynamic(()=>import('./LocalAnatomyLab'),{ssr:false,loading:()=> <p className="p-6 text-sm">Loading anatomy inspector...</p>});
 const BodyScene=dynamic(()=>import('./BodyScene'),{ssr:false,loading:()=> <p className="p-5 text-sm">Loading reference body...</p>});
@@ -53,12 +55,15 @@ export default function TwinExplorer(){
  </>}{mode==='2d'&&<label className={styles.control}>View angle · {azimuth}°<input type="range" min={-90} max={90} step={3} value={azimuth} onChange={e=>setAzimuth(Number(e.target.value))}/></label>}
  <dl className={styles.metric}><div><dt>Left knee angle</dt><dd>{knee===null?'N/A':knee.toFixed(1)+'°'}</dd></div><div><dt>Joint points</dt><dd>{jointNames.filter(j=>pose[j]!=null).length}/15</dd></div></dl>
  <p className="text-xs leading-5 text-slate-400">{recording?'Imported model-space joints; display is rescaled and missing observations remain missing. Not a verified personal model.':'Generic segment volumes, not skin, muscle, bone anatomy or fitted geometry. Values are illustrative.'}</p>
+ <details className="text-sm"><summary className="cursor-pointer text-[#bad9cc]">Detailed joint measurements</summary><div className="mt-3"><JointInspector pose={raw} focus={focus} local={!!recording}/></div></details>
+ <BodyResearch focus={focus}/>
  <Link href="/twin/body" className={styles.action}>Explore body dynamics <span aria-hidden="true">↗</span></Link>
  </>:<>
  <label className={styles.control}>Network region<select value={region} onChange={e=>setRegion(Number(e.target.value))}>{networkNodes.map((n,i)=><option key={n.id} value={i}>{n.name}</option>)}</select></label>
  <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5 accent-teal-300" checked={links} onChange={e=>setLinks(e.target.checked)}/> Show schematic links</label>
  <dl className={styles.metric}><div><dt>Reference nodes</dt><dd>{networkNodes.length}</dd></div><div><dt>Selected node links</dt><dd>{degree}</dd></div></dl>
  <p className="text-xs leading-5 text-slate-400">Educational region labels only. Positions and edges do not represent measured anatomy, functional connectivity or personal neural activity.</p>
+ <BrainResearch selected={region} onSelect={setRegion}/>
  <Link href="/twin/brain" className={styles.action}>Open neural observatory <span aria-hidden="true">↗</span></Link></>}
  </div></div>}</section>;
 }
