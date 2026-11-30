@@ -6,7 +6,7 @@ import type {displayBounds} from '@/lib/twin/poseReplay';
 export function useMotionOverlay(sequence:PoseSequence|null,cursor:number,bounds:ReturnType<typeof displayBounds>|null){
  const [ghostsOn,setGhostsOn]=useState(false),[speedOn,setSpeedOn]=useState(false),[spacing,setSpacing]=useState(150);
  const observed=useMemo(()=>sequence&&(ghostsOn||speedOn)?observedMotion(sequence.frames,cursor,spacing):null,[sequence,cursor,spacing,ghostsOn,speedOn]);
- const overlay:MotionOverlay|undefined=observed&&bounds?{ghosts:ghostsOn?observed.ghostFrames.map(f=>({offsetMs:f.offsetMs,pose:displayPose(f.joints,bounds)})):[],speeds:speedOn?observed.speeds:{}}:undefined;
+ const overlay:MotionOverlay|undefined=observed&&bounds?{ghosts:ghostsOn?observed.ghostFrames.map(f=>({offsetMs:f.offsetMs,pose:displayPose(f.joints,bounds)})):[],speeds:speedOn?observed.speeds:{},speedEnabled:speedOn}:undefined;
  return {overlay,ghostsOn,setGhostsOn,speedOn,setSpeedOn,spacing,setSpacing};
 }
 export function OverlayControls({state}:{state:ReturnType<typeof useMotionOverlay>}){
