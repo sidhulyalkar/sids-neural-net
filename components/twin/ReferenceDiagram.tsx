@@ -41,7 +41,7 @@ export function BodyDiagram({pose,focus,azimuth,envelope,onFocus,local=false,mot
 }
 export function BrainDiagram({selected,links,onSelect}:{selected:number;links:boolean;onSelect?:(index:number)=>void}){
  const uid=useId(),xy=networkNodes.map(n=>[200+n.position[0]*94,190-n.position[1]*94]);
- const neighbors=new Set(illustrativeEdges.flatMap(([a,b])=>a===selected?[b]:b===selected?[a]:[]));
+ const neighbors=new Set<number>(illustrativeEdges.flatMap(([a,b])=>a===selected?[b]:b===selected?[a]:[]));
  return <svg viewBox="0 0 400 390" className="h-full w-full" role="img" aria-label="Illustrative neural network, not anatomical connectivity">
  <defs><radialGradient id={uid+'-field'}><stop stopColor="#78b3a5" stopOpacity=".16"/><stop offset="1" stopColor="#78b3a5" stopOpacity=".015"/></radialGradient></defs>
  <g fill="none" stroke="#92a8b8" strokeOpacity=".18"><ellipse cx="200" cy="175" rx="168" ry="124"/><ellipse cx="200" cy="175" rx="151" ry="107" strokeDasharray="2 6"/><ellipse cx="200" cy="175" rx="116" ry="81"/><path d="M32 175 H368 M200 51 V299" strokeDasharray="3 7"/></g>

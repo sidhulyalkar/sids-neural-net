@@ -170,7 +170,9 @@ jobs:
         env:
           NODE_PATH: /tmp/frontier-playwright/node_modules
           TWIN_AUDIT_URL: http://127.0.0.1:3000
-        run: node scripts/twin/browser-audit.cjs
+        run: |
+          node scripts/twin/visual-audit.cjs
+          node scripts/twin/browser-audit.cjs
 
       - name: Audit FRONTIER focused reader first paint and intentional labeling
         env:
