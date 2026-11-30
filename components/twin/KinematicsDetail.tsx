@@ -1,5 +1,5 @@
 'use client';
-import {useMemo,useState} from 'react';
+import {useState} from 'react';
 import {angleDefinitions,readAngle,trunkInclination,angleTimeline,angleRuns,angleSummary,type AngleId,type JointSample} from '@/lib/twin/kinematics';
 import type {BodyFocus} from '@/lib/twin/visual';
 import type {PoseSequence} from '@/lib/twin/poseReplay';
@@ -13,7 +13,7 @@ export function JointInspector({pose,focus,local=false}:{pose:JointSample;focus:
 }
 export function MotionTimeline({sequence,cursor,onSeek}:{sequence:PoseSequence;cursor:number;onSeek:(ms:number)=>void}){
  const [angle,setAngle]=useState<AngleId>('left-knee');
- const points=useMemo(()=>angleTimeline(sequence.frames,angle),[sequence,angle]),runs=useMemo(()=>angleRuns(points),[points]),summary=useMemo(()=>angleSummary(points),[points]);
+ const points=angleTimeline(sequence.frames,angle),runs=angleRuns(points),summary=angleSummary(points);
  const end=sequence.frames.at(-1)!.offsetMs,x=(ms:number)=>40+ms/Math.max(1,end)*610,y=(v:number)=>180-v/180*150;
  return <section className="rounded-xl border border-white/15 bg-[#101923] p-5"><h2 className="text-xl font-light">Multijoint motion timeline</h2><p className="mt-2 text-sm text-text-secondary">Explore observed joint geometry over time. Paths break at missing samples and gaps longer than 250 ms. Lines between adjacent observations are visual guides only.</p>
  <label className="mt-4 block text-sm">Joint angle<select className="mt-2 block max-w-full rounded bg-[#0b141d] p-2" value={angle} onChange={e=>setAngle(e.target.value as AngleId)}>{angleDefinitions.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>
