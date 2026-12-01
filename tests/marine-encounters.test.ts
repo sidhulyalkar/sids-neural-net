@@ -32,8 +32,13 @@ test('only species with footage are shown, and every file they name exists', () 
     assert.ok(s.media.length > 0);
     for (const m of s.media) {
       for (const file of [m.video, m.poster]) {
-        assert.ok(file.startsWith('/marine/'), file);
-        assert.ok(existsSync(join(process.cwd(), 'public', file)), `${file} is missing from public/`);
+        if (file.startsWith('/marine/')) {
+          assert.ok(existsSync(join(process.cwd(), 'public', file)), `${file} is missing from public/`);
+        } else {
+          const url = new URL(file);
+          assert.equal(url.protocol, 'https:');
+          assert.ok(!/googleusercontent\.com$|photos\.google\.com$|photos\.app\.goo\.gl$/.test(url.hostname));
+        }
       }
       assert.match(m.aspectRatio, /^\d+ \/ \d+$/);
     }
@@ -139,4 +144,11 @@ print(json.dumps([m.species_for("sea_turtle", "2024-12-26", trips), m.species_fo
     { behaviour: 'feeding', model: 'q', checkedBy: 'owner' },
     null,
   ]);
+});
+
+
+test('new owner animal categories have field guide entries', () => {
+  for (const id of ['dolphin', 'octopus', 'eel', 'needlefish', 'other_animal']) {
+    assert.ok(marineSpecies.some((s) => s.id === id), id);
+  }
 });
