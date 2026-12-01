@@ -105,7 +105,7 @@ export function SkiTheatre({
       if (e.target instanceof HTMLElement && ['VIDEO', 'SELECT', 'INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
       if (e.key === 'ArrowRight') step(1);
       else if (e.key === 'ArrowLeft') step(-1);
-      else if (e.key.toLowerCase() === 's' && items[index].sequence) setSequence((v) => !v);
+      else if (e.key.toLowerCase() === 's' && items[index].sequence) { setFailed(false); setSequence((v) => !v); }
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -178,7 +178,7 @@ export function SkiTheatre({
                       type="button"
                       onClick={() => step(-1)}
                       aria-label="Previous clip"
-                      className={`absolute left-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/10 bg-black/50 text-white/60 backdrop-blur transition sm:flex ${accentBorder}`}
+                      className={`absolute left-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/10 bg-black/50 text-white/60 backdrop-blur transition lg:flex ${accentBorder}`}
                     >
                       <ChevronLeft className="h-5 w-5" />
                     </button>
@@ -186,7 +186,7 @@ export function SkiTheatre({
                       type="button"
                       onClick={() => step(1)}
                       aria-label="Next clip"
-                      className={`absolute right-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/10 bg-black/50 text-white/60 backdrop-blur transition sm:flex ${accentBorder}`}
+                      className={`absolute right-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/10 bg-black/50 text-white/60 backdrop-blur transition lg:flex ${accentBorder}`}
                     >
                       <ChevronRight className="h-5 w-5" />
                     </button>
@@ -219,7 +219,7 @@ export function SkiTheatre({
                         <li key={id}>
                           <Link
                             href={`/photography/ski/${cat.slug}`}
-                            onClick={() => setIndex(null)}
+                            onClick={close}
                             className={`inline-block border border-white/10 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-white/50 transition ${accentBorder}`}
                           >
                             {cat.title}
