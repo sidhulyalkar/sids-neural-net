@@ -1,14 +1,13 @@
 'use client';
 
-import { Maximize2 } from 'lucide-react';
+import { Play } from 'lucide-react';
 import type { SkiClip } from '@/src/data/ski';
 import { categoryFor } from '@/src/data/skiCategories';
 import { formatDate, formatSeconds } from '@/src/data/skiFormat';
-import { SkiVideo } from './SkiVideo';
 import { Stars } from './Stars';
 import { useSkiTheatre } from './SkiTheatre';
 
-/** One clip: plays muted while on screen, opens full screen on press. */
+/** Poster-only clip card: no video request until theatre opens. */
 export function ClipCard({
   clip,
   size = 'normal',
@@ -33,31 +32,27 @@ export function ClipCard({
         aria-label={`Play ${title}${date ? `, ${date}` : ''} full screen`}
         className="relative block w-full overflow-hidden border border-white/8 text-left outline-none transition duration-500 hover:border-white/25 focus-visible:border-cyan/70"
       >
-        <SkiVideo
-          src={clip.video}
-          poster={clip.poster}
-          alt={`${title}: ${clip.labels.map((id) => categoryFor(id).title.toLowerCase()).join(', ') || 'skiing'}`}
-          aspectRatio={size === 'feature' ? '16 / 9' : '16 / 10'}
-          priority={priority}
-          className="transition duration-700 ease-out group-hover:scale-[1.015]"
-        />
+        <div className="relative aspect-video bg-black">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={clip.poster} alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" className="absolute inset-0 h-full w-full object-contain transition duration-500 group-hover:brightness-110" />
+        </div>
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/0 to-black/25" />
-        <span className="pointer-events-none absolute left-3 top-3 border border-white/15 bg-black/40 px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-[0.16em] text-white/65 backdrop-blur-md">
+        <span className="pointer-events-none absolute left-3 top-3 border border-white/15 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-white/65 backdrop-blur-md">
           {formatSeconds(clip.durationS)}
           {clip.sequence ? ' · sequence' : ''}
         </span>
-        <span className="pointer-events-none absolute right-3 top-3 flex h-7 w-7 items-center justify-center border border-white/15 bg-black/40 text-white/60 opacity-0 backdrop-blur-md transition group-hover:opacity-100">
-          <Maximize2 className="h-3 w-3" aria-hidden="true" />
+        <span className="pointer-events-none absolute right-3 top-3 flex h-7 w-7 items-center justify-center border border-white/15 bg-black/40 text-white/60 backdrop-blur-md transition group-hover:bg-black/80">
+          <Play className="h-4 w-4" aria-hidden="true" />
         </span>
         <span className="pointer-events-none absolute inset-x-0 bottom-0 p-4">
           <span className={`block font-light tracking-tight text-white ${size === 'feature' ? 'text-2xl' : 'text-base'}`}>{title}</span>
-          {date && <span className="mt-0.5 block font-mono text-[8px] uppercase tracking-[0.16em] text-white/45">{date}</span>}
+          {date && <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.16em] text-white/70">{date}</span>}
         </span>
       </button>
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
         <Stars stars={clip.stars} best={clip.best} tone={tone} className="font-mono text-[9px]" />
         {showLabels && clip.labels.length > 0 && (
-          <p className="font-mono text-[7.5px] uppercase tracking-[0.15em] text-white/30">
+          <p className="font-mono text-[7.5px] uppercase tracking-[0.15em] text-white/60">
             {clip.labels.map((id) => categoryFor(id).title).join(' · ')}
           </p>
         )}

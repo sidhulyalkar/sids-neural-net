@@ -9,7 +9,7 @@ import { categoryFor } from '@/src/data/skiCategories';
 import { formatDate, formatSeconds, whereOf } from '@/src/data/skiFormat';
 import { Stars } from './Stars';
 
-type Theatre = { open: (id: string) => void };
+type Theatre = { open: (id: string) => void; isOpen: boolean };
 const TheatreContext = createContext<Theatre | null>(null);
 
 export function useSkiTheatre(): Theatre | null {
@@ -35,6 +35,10 @@ export function SkiTheatre({
 }) {
   const [index, setIndex] = useState<number | null>(null);
   const [sequence, setSequence] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [failed, setFailed] = useState(false);
+  const player = useRef<HTMLVideoElement | null>(null);
+  const dialog = useRef<HTMLDivElement | null>(null);
   const closeButton = useRef<HTMLButtonElement | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const swipe = useRef<number | null>(null);
@@ -50,6 +54,8 @@ export function SkiTheatre({
       if (at < 0) return;
       returnFocus.current = document.activeElement as HTMLElement | null;
       setSequence(false);
+      setRate(1);
+      setFailed(false);
       setIndex(at);
     },
     [items]
@@ -62,6 +68,7 @@ export function SkiTheatre({
   const step = useCallback(
     (by: number) => {
       setSequence(false);
+      setFailed(false);
       setIndex((i) => (i === null ? i : (i + by + items.length) % items.length));
     },
     [items.length]
@@ -88,10 +95,17 @@ export function SkiTheatre({
     document.body.style.overflow = 'hidden';
     closeButton.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-      else if (e.key === 'ArrowRight') step(1);
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key === 'Tab' && dialog.current) {
+        const nodes = [...dialog.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], select, video[controls]')];
+        if (nodes.length && e.shiftKey && document.activeElement === nodes[0]) { e.preventDefault(); nodes[nodes.length - 1].focus(); }
+        else if (nodes.length && !e.shiftKey && document.activeElement === nodes[nodes.length - 1]) { e.preventDefault(); nodes[0].focus(); }
+        return;
+      }
+      if (e.target instanceof HTMLElement && ['VIDEO', 'SELECT', 'INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key === 'ArrowRight') step(1);
       else if (e.key === 'ArrowLeft') step(-1);
-      else if (e.key.toLowerCase() === 's' && items[index].sequence) setSequence((v) => !v);
+      else if (e.key.toLowerCase() === 's' && items[index].sequence) { setFailed(false); setSequence((v) => !v); }
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -100,7 +114,7 @@ export function SkiTheatre({
     };
   }, [index, items, close, step]);
 
-  const value = useMemo(() => ({ open }), [open]);
+  const value = useMemo(() => ({ open, isOpen: index !== null }), [open, index]);
   const item = index === null ? null : items[index];
   const src = item && sequence && item.sequence ? item.sequence.video : item?.video;
   const accent = tone === 'ember' ? 'text-[#ffb08a]' : 'text-cyan';
@@ -112,11 +126,12 @@ export function SkiTheatre({
       {item &&
         createPortal(
           <div
+            ref={dialog}
             role="dialog"
             aria-modal="true"
             aria-label={`${label}: clip ${index! + 1} of ${items.length}`}
             className="fixed inset-0 z-[200] flex flex-col bg-[#03050a]/[0.97] backdrop-blur-md"
-            onPointerDown={(e) => (swipe.current = e.clientX)}
+            onPointerDown={(e) => { swipe.current = e.target instanceof Element && e.target.closest('video, button, select, a') ? null : e.clientX; }}
             onPointerUp={(e) => {
               if (swipe.current === null) return;
               const dx = e.clientX - swipe.current;
@@ -139,27 +154,31 @@ export function SkiTheatre({
               </button>
             </div>
 
-            <div className="grid min-h-0 flex-1 gap-5 px-4 pb-5 sm:px-6 lg:grid-cols-[1fr_19rem]">
+            <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-4 overflow-y-auto px-4 pb-5 sm:px-6 lg:grid-cols-[1fr_19rem] lg:grid-rows-1">
               <div className="relative flex min-h-0 items-center justify-center">
                 <video
                   key={src}
+                  ref={player}
                   src={src}
                   poster={sequence ? undefined : item.poster}
                   controls
                   autoPlay
                   playsInline
                   muted
-                  loop
+                  preload="metadata"
+                  onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; }}
+                  onError={() => setFailed(true)}
                   className="max-h-full max-w-full bg-black object-contain shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
-                  style={item.width && item.height ? { aspectRatio: `${item.width} / ${item.height}` } : undefined}
+                  style={!sequence && item.width && item.height ? { aspectRatio: `${item.width} / ${item.height}` } : undefined}
                 />
+                {failed && <div role="status" className="absolute inset-x-0 top-0 bg-black/85 p-3 text-sm text-white">Video unavailable. <button type="button" className="underline" onClick={() => { setFailed(false); player.current?.load(); void player.current?.play().catch(() => undefined); }}>Retry</button></div>}
                 {items.length > 1 && (
                   <>
                     <button
                       type="button"
                       onClick={() => step(-1)}
                       aria-label="Previous clip"
-                      className={`absolute left-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/10 bg-black/50 text-white/60 backdrop-blur transition sm:flex ${accentBorder}`}
+                      className={`absolute left-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/10 bg-black/50 text-white/60 backdrop-blur transition lg:flex ${accentBorder}`}
                     >
                       <ChevronLeft className="h-5 w-5" />
                     </button>
@@ -167,7 +186,7 @@ export function SkiTheatre({
                       type="button"
                       onClick={() => step(1)}
                       aria-label="Next clip"
-                      className={`absolute right-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/10 bg-black/50 text-white/60 backdrop-blur transition sm:flex ${accentBorder}`}
+                      className={`absolute right-0 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/10 bg-black/50 text-white/60 backdrop-blur transition lg:flex ${accentBorder}`}
                     >
                       <ChevronRight className="h-5 w-5" />
                     </button>
@@ -175,7 +194,7 @@ export function SkiTheatre({
                 )}
               </div>
 
-              <aside className="min-h-0 overflow-y-auto border-t border-white/8 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-1">
+              <aside className="min-h-0 max-h-[36svh] overflow-y-auto lg:max-h-none border-t border-white/8 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-1">
                 <p className={`font-mono text-[8px] uppercase tracking-[0.18em] ${accent} opacity-70`}>
                   {[formatDate(item.date), formatSeconds(sequence && item.sequence?.durationS ? item.sequence.durationS : item.durationS)].filter(Boolean).join(' · ')}
                 </p>
@@ -183,6 +202,15 @@ export function SkiTheatre({
                 {whereOf(item) && <p className="mt-1 text-sm text-white/40">{whereOf(item)}</p>}
                 <Stars stars={item.stars} best={item.best} tone={tone} className="mt-4 font-mono text-[10px]" />
 
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  {items.length > 1 && <><button type="button" onClick={() => step(-1)} aria-label="Previous clip" className="rounded border border-white/20 px-3 py-2 text-xs text-white lg:hidden">← Prev</button><button type="button" onClick={() => step(1)} aria-label="Next clip" className="rounded border border-white/20 px-3 py-2 text-xs text-white lg:hidden">Next →</button></>}
+                  <label className="flex items-center gap-2 text-xs text-white/70">Speed
+                    <select value={rate} onChange={(e) => { const next = Number(e.target.value); setRate(next); if (player.current) player.current.playbackRate = next; }} className="rounded border border-white/20 bg-black px-2 py-2 text-white">
+                      {[0.25, 0.5, 1, 1.5, 2].map((r) => <option key={r} value={r}>{r}×</option>)}
+                    </select>
+                  </label>
+                </div>
+                {!sequence && item.width && item.height && <p className="mt-2 font-mono text-xs text-white/55">{item.width} × {item.height} · available export</p>}
                 {item.labels.length > 0 && (
                   <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Categories">
                     {item.labels.map((id) => {
@@ -191,7 +219,7 @@ export function SkiTheatre({
                         <li key={id}>
                           <Link
                             href={`/photography/ski/${cat.slug}`}
-                            onClick={() => setIndex(null)}
+                            onClick={close}
                             className={`inline-block border border-white/10 px-2 py-1 font-mono text-[8px] uppercase tracking-[0.14em] text-white/50 transition ${accentBorder}`}
                           >
                             {cat.title}
@@ -205,7 +233,7 @@ export function SkiTheatre({
                 {item.sequence && (
                   <button
                     type="button"
-                    onClick={() => setSequence((v) => !v)}
+                    onClick={() => { setFailed(false); setSequence((v) => !v); }}
                     aria-pressed={sequence}
                     className={`mt-5 flex items-center gap-2 border px-3 py-2 font-mono text-[8px] uppercase tracking-[0.14em] transition ${
                       sequence ? `border-current ${accent}` : `border-white/10 text-white/50 ${accentBorder}`

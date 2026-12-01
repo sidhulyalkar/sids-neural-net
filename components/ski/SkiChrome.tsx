@@ -18,7 +18,7 @@ export function SkiSection({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="mb-20 sm:mb-28">
+    <section aria-labelledby={id} className="mb-20 scroll-mt-24 sm:mb-28">
       <div className="mb-7 flex items-end justify-between gap-4 border-b border-white/8 pb-4">
         <div>
           <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-cyan/55">{kicker}</p>
@@ -26,7 +26,7 @@ export function SkiSection({
             {title}
           </h2>
         </div>
-        {aside && <p className="hidden font-mono text-[8px] uppercase tracking-[0.16em] text-white/25 sm:block">{aside}</p>}
+        {aside && <p className="hidden font-mono text-[10px] uppercase tracking-[0.16em] text-white/55 sm:block">{aside}</p>}
       </div>
       {children}
     </section>
@@ -53,9 +53,9 @@ export function CategoryTiles({ categories }: { categories: CategorySummary[] })
             />
             <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/10" />
             <span className="absolute inset-x-0 bottom-0 p-4">
-              <span className="block font-mono text-[7.5px] uppercase tracking-[0.18em] text-cyan/60">{cat.kicker}</span>
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-cyan/60">{cat.kicker}</span>
               <span className="mt-1 block text-xl font-light tracking-tight text-white">{cat.title}</span>
-              <span className="mt-1 block font-mono text-[7.5px] uppercase tracking-[0.15em] text-white/40">
+              <span className="mt-1 block font-mono text-[7.5px] uppercase tracking-[0.15em] text-white/70">
                 {cat.count} {cat.count === 1 ? 'clip' : 'clips'} · {formatSeconds(cat.seconds)}
               </span>
             </span>

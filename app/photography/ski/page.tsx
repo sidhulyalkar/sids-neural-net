@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
 import { ClipCard } from '@/components/ski/ClipCard';
 import { DayLog } from '@/components/ski/DayLog';
+import { SkiArchive } from '@/components/ski/SkiArchive';
 import { SkiHero } from '@/components/ski/SkiHero';
 import { CategoryTiles, SkiEmpty, SkiFooter, SkiSection } from '@/components/ski/SkiChrome';
 import { SkiTheatre } from '@/components/ski/SkiTheatre';
@@ -30,8 +31,8 @@ export default function SkiPage() {
   const s = stats();
 
   return (
-    <ComicSectionLayout eyebrow="visual cortex · motion" title="ski">
-      <nav aria-label="Breadcrumb" className="-mt-4 mb-8 font-mono text-[8px] uppercase tracking-[0.18em] text-white/30">
+    <ComicSectionLayout eyebrow="visual cortex · motion" title="ski chronicles">
+      <nav aria-label="Breadcrumb" className="-mt-4 mb-8 font-mono text-[11px] uppercase tracking-[0.18em] text-white/30">
         <Link href="/photography" className="transition hover:text-cyan">
           visual cortex
         </Link>{' '}
@@ -45,7 +46,10 @@ export default function SkiPage() {
         </SkiEmpty>
       ) : (
         <SkiTheatre items={all} label="ski">
-          <div className="mb-16 sm:mb-24">
+          <nav aria-label="Explore ski archive" className="mb-8 flex flex-wrap gap-2 text-xs text-white/70">
+            {[['Featured film', '#ski-film'], ['Selected lines', '#ski-picks'], ['Categories', '#ski-categories'], ['Ski days', '#ski-days'], ['All clips', '#ski-archive']].filter(([,href]) => href !== '#ski-categories' || cats.length > 0).filter(([,href]) => href !== '#ski-days' || days.length > 0).map(([label,href]) => <a key={href} href={href} className="rounded border border-white/15 px-3 py-2 transition hover:border-cyan/60 hover:text-white">{label}</a>)}
+          </nav>
+          <div id="ski-film" className="mb-16 scroll-mt-24 sm:mb-24">
             <SkiHero reel={skiCollection.reel} lead={lead} />
             <dl className="mt-8 grid max-w-2xl grid-cols-2 gap-y-4 sm:grid-cols-4">
               {(
@@ -65,7 +69,7 @@ export default function SkiPage() {
           </div>
 
           {top.length > 0 && (
-            <SkiSection id="ski-picks" kicker="the best of it" title="Sid's picks" aside="starred best · five stars">
+            <SkiSection id="ski-picks" kicker="the best of it" title="Selected lines" aside="starred best · five stars">
               <div className="grid gap-x-5 gap-y-10 lg:grid-cols-2">
                 {top.map((clip, i) => (
                   <ClipCard key={clip.id} clip={clip} size={i < 2 ? 'feature' : 'normal'} priority={i < 2} />
@@ -85,6 +89,9 @@ export default function SkiPage() {
               <DayLog days={days} />
             </SkiSection>
           )}
+          <SkiSection id="ski-archive" kicker="every approved moment" title="The archive" aside="search · sort · explore">
+            <SkiArchive clips={all} />
+          </SkiSection>
         </SkiTheatre>
       )}
 
