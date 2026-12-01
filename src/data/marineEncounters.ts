@@ -582,7 +582,8 @@ export function mediaFor(id: string): MarineMedia[] {
 
 /** Species met but not yet filmed well enough to show: field notes only. */
 export function notYetShown(): MarineSpecies[] {
-  return marineSpecies.filter((species) => mediaFor(species.id).length === 0);
+  return marineSpecies.filter((species) => !['dolphin', 'octopus', 'eel', 'needlefish', 'other_animal'].includes(species.id)
+    && mediaFor(species.id).length === 0);
 }
 
 /** Every clip, species by species, best first: what the theatre steps through. */
