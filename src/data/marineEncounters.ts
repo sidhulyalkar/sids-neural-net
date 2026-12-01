@@ -86,14 +86,12 @@ export type MarineSpecies = {
   remarkable: string[];
   status?: string;
   fieldCard?: FieldCard;
-  /** Pinned notes: the details worth remembering, in a few words each. */
-  stickies?: Sticky[];
-  /** Typical adult size, for the scale drawing. General, not this individual. */
-  size?: { metres: number; measure: 'long' | 'across' | 'shell'; label: string };
   /** Facts about the species where it was met, keyed by trip id. */
   local?: Record<string, string[]>;
   /** What a behaviour seen in a clip means for this animal, keyed by the behaviour. */
   moments?: Partial<Record<Behaviour, string>>;
+  /** Shown only once Sid's own footage has it; never listed as met without a clip. */
+  filmedOnly?: boolean;
 };
 
 export type MarinePhoto = {
@@ -108,14 +106,6 @@ export type MarinePhoto = {
 
 /** Quick reference about the species (not the individual filmed). */
 export type FieldCard = { eats?: string; lives?: string; growsUp?: string; status?: string };
-
-export type StickyTone = 'size' | 'look' | 'diet' | 'fact' | 'status';
-
-/** A short note pinned to a species: one detail at a glance. Keep it under ~50 characters. */
-export type Sticky = { tone: StickyTone; text: string };
-
-/** The reference on the scale drawing. */
-export const SNORKELER_METRES = 1.8;
 
 export const marineSpecies: MarineSpecies[] = [
   {
@@ -138,14 +128,6 @@ export const marineSpecies: MarineSpecies[] = [
       'The mottling on each whale’s back is unique, so researchers can recognise individuals from photographs.',
     ],
     status: 'Endangered (IUCN)',
-    size: { metres: 25, measure: 'long', label: 'about 25 m long; the largest reach 30 m' },
-    stickies: [
-      { tone: 'size', text: 'About 25 m: two city buses, nose to tail' },
-      { tone: 'look', text: 'The tiny dorsal fin shows last, just before the dive' },
-      { tone: 'diet', text: 'Krill, by the tonne' },
-      { tone: 'fact', text: 'Its calls carry hundreds of kilometres' },
-      { tone: 'status', text: 'Endangered' },
-    ],
     fieldCard: {
       eats: 'Krill: tiny shrimp-like crustaceans, by the tonne',
       lives: 'Oceans worldwide, travelling between feeding and breeding waters',
@@ -173,14 +155,6 @@ export const marineSpecies: MarineSpecies[] = [
       'The spot pattern on its belly is unique to each manta and works like a fingerprint for identifying individuals.',
       'Mantas have one of the largest brains relative to body size of any fish.',
       'They reproduce slowly, usually one pup every few years.',
-    ],
-    size: { metres: 4.5, measure: 'across', label: 'up to about 5 m across' },
-    stickies: [
-      { tone: 'size', text: 'Up to about 5 m across' },
-      { tone: 'look', text: 'Two head fins beside a wide mouth' },
-      { tone: 'diet', text: 'Plankton, filtered from the water' },
-      { tone: 'fact', text: 'Belly spots work like a fingerprint' },
-      { tone: 'status', text: 'Reef mantas: Vulnerable' },
     ],
     fieldCard: {
       eats: 'Zooplankton, filtered from the water',
@@ -222,14 +196,6 @@ export const marineSpecies: MarineSpecies[] = [
       'Eagle rays sometimes leap clear of the water.',
       'Each spotted back is different, so individuals can be told apart.',
     ],
-    size: { metres: 3, measure: 'across', label: 'up to about 3 m across' },
-    stickies: [
-      { tone: 'size', text: 'Up to about 3 m across' },
-      { tone: 'look', text: 'White spots and a duck-bill snout' },
-      { tone: 'diet', text: 'Clams and crabs, crushed with plate teeth' },
-      { tone: 'fact', text: 'Sometimes leaps clear of the water' },
-      { tone: 'status', text: 'Ocellated eagle rays: Endangered' },
-    ],
     fieldCard: {
       eats: 'Clams, snails, crabs and shrimp dug from the sand',
       lives: 'Warm coastal seas, over reefs, sand and lagoons',
@@ -264,13 +230,6 @@ export const marineSpecies: MarineSpecies[] = [
       'They find prey hidden in the sand with electroreceptors that sense the tiny electric fields of living animals.',
       'Openings behind the eyes (spiracles) let them breathe while lying on or under the sand.',
       'The barb is for defence, not attack: rays strike only when stepped on or pinned.',
-    ],
-    size: { metres: 1.5, measure: 'across', label: 'whiprays up to about 1.5–2 m across' },
-    stickies: [
-      { tone: 'size', text: 'Whiprays: about 1.5–2 m across' },
-      { tone: 'look', text: 'Eyes on top, barb on the tail' },
-      { tone: 'diet', text: 'Buried prey, found by its electric sense' },
-      { tone: 'fact', text: 'Breathes through spiracles while buried' },
     ],
     fieldCard: {
       eats: 'Worms, crabs, clams and small fish hidden under the sand',
@@ -311,14 +270,6 @@ export const marineSpecies: MarineSpecies[] = [
       'Females carry their pups for eight to sixteen months, depending on water temperature, and give birth to two to four.',
     ],
     status: 'Vulnerable (IUCN)',
-    size: { metres: 1.6, measure: 'long', label: 'most adults 1.2–1.6 m; up to about 2 m' },
-    stickies: [
-      { tone: 'size', text: 'Most adults 1.2–1.6 m long' },
-      { tone: 'look', text: 'Every fin tip dipped in black' },
-      { tone: 'diet', text: 'Small reef fish, squid and crabs' },
-      { tone: 'fact', text: 'Hunts in water barely covering its back' },
-      { tone: 'status', text: 'Vulnerable worldwide' },
-    ],
     fieldCard: {
       eats: 'Small reef fish, plus squid, octopus and crabs',
       lives: 'Shallow reefs and lagoons across the tropical Indo-Pacific',
@@ -360,14 +311,6 @@ export const marineSpecies: MarineSpecies[] = [
       'Females swim back to nest on the beaches where they hatched, decades later.',
     ],
     status: 'Critically Endangered (IUCN)',
-    size: { metres: 0.9, measure: 'shell', label: 'adult shell up to about 1 m' },
-    stickies: [
-      { tone: 'size', text: 'Shell up to about 1 m' },
-      { tone: 'look', text: 'Pointed beak · jagged shell edge' },
-      { tone: 'diet', text: 'Sponges! Spiky, toxic, delicious' },
-      { tone: 'fact', text: 'Its shell was “tortoiseshell”' },
-      { tone: 'status', text: 'Critically endangered' },
-    ],
     fieldCard: {
       eats: 'Mostly sponges, plus soft corals, anemones and jellyfish',
       lives: 'Tropical coral reefs worldwide; nests on quiet sandy beaches',
@@ -399,11 +342,6 @@ export const marineSpecies: MarineSpecies[] = [
       'Females return to nest on the beaches where they hatched.',
       'International trade in every sea turtle species is banned.',
     ],
-    size: { metres: 1, measure: 'shell', label: 'adult shell about 1 m' },
-    stickies: [
-      { tone: 'look', text: 'Beak and shell plates name the species' },
-      { tone: 'fact', text: 'Nests on the beach where it hatched' },
-    ],
     moments: {
       surfacing_to_breathe: 'A breath takes only a few seconds at the surface before it heads back down.',
       resting_on_bottom: 'Resting turtles slow their hearts and can stay down for a long time between breaths.',
@@ -425,14 +363,75 @@ export const marineSpecies: MarineSpecies[] = [
     remarkable: [
       'Schooling fish keep their spacing with the lateral line, a row of pressure-sensing organs along each side.',
     ],
-    stickies: [
-      { tone: 'look', text: 'Needle-thin jaws at the surface: needlefish' },
-      { tone: 'fact', text: 'Young angelfish wear different colours' },
-    ],
     moments: {
       in_a_group_or_school:
         'A school turns as one because each fish feels its neighbours’ movements through its lateral line; the swirl makes it hard for a predator to pick out a target.',
       feeding: 'Many reef fish graze algae from rock and coral all day, keeping it from smothering the reef.',
+    },
+  },
+  {
+    id: 'octopus',
+    commonName: 'Octopus',
+    scientificName: 'Octopodidae',
+    family: 'Octopuses · species unsure',
+    encounter: { how: 'snorkeling' },
+    filmedOnly: true,
+    recognize:
+      'A soft, rounded body with eight arms lined with suckers, and skin that changes colour and texture in a moment. Often only an eye and a curl of arm show from a crack in the reef.',
+    lifeStage:
+      'Most reef octopuses live only one to two years. Females guard their eggs until they hatch and die soon after.',
+    behaviour:
+      'Flashing pale or dark, or raising bumps on the skin, is signalling or camouflage; jetting backwards in a puff of ink is escape. One tucked in a den with shells piled outside is at home.',
+    remarkable: [
+      'About two-thirds of its neurons are in its arms, which can taste and grip on their own.',
+      'It has three hearts and blue, copper-based blood.',
+      'It changes colour without seeing colour itself, using skin cells that expand and contract in a fraction of a second.',
+    ],
+    moments: {
+      hunting: 'Hunting octopuses spread their arms over coral like a net and feel for crabs and shrimp hiding inside.',
+      resting_on_bottom: 'Settled and matching the reef, it relies on camouflage; most predators swim past without seeing it.',
+    },
+  },
+  {
+    id: 'eel',
+    commonName: 'Moray eel',
+    scientificName: 'Muraenidae',
+    family: 'Moray eels · species unsure',
+    encounter: { how: 'snorkeling' },
+    filmedOnly: true,
+    recognize:
+      'A long, scaleless body with no pectoral fins, usually seen as just a head pushed out of a hole in the reef, mouth opening and closing.',
+    lifeStage: 'Morays grow slowly and many live for decades in the same patch of reef.',
+    behaviour:
+      'The opening and closing mouth is breathing, not a threat: it pumps water over the gills. Morays mostly hunt at night and rest in their holes by day.',
+    remarkable: [
+      'A second set of jaws in its throat shoots forward to grab prey and drag it down.',
+      'Some morays hunt alongside groupers, flushing fish out of crevices the grouper cannot reach.',
+    ],
+    moments: {
+      resting_on_bottom: 'Resting in its hole with only the head out is how a moray spends most of the day.',
+      hunting: 'Hunting morays slide through the reef by smell, poking into cracks for fish and octopus.',
+    },
+  },
+  {
+    id: 'dolphin',
+    commonName: 'Dolphin',
+    scientificName: 'Delphinidae',
+    family: 'Oceanic dolphins · species unsure',
+    encounter: { how: 'snorkeling' },
+    filmedOnly: true,
+    recognize:
+      'A curved dorsal fin, a beak and a blowhole on top of the head; spinner dolphins are slim with a long thin beak, bottlenose dolphins stockier with a short one.',
+    lifeStage: 'Calves stay close to their mothers for years, swimming in the slipstream at her side.',
+    behaviour:
+      'Resting pods move slowly in a tight group, half asleep; fast, splashy swimming and leaps usually mean they are awake, travelling or feeding.',
+    remarkable: [
+      'Dolphins sleep with one half of the brain at a time, keeping the other half alert to breathe and watch for danger.',
+      'They find food by echolocation, reading the echoes of their own clicks.',
+    ],
+    moments: {
+      in_a_group_or_school: 'Dolphins travel in pods that coordinate their swimming and their breathing.',
+      surfacing_to_breathe: 'Each breath is a quick exhale and inhale through the blowhole as the back rolls over.',
     },
   },
 ];
@@ -499,6 +498,7 @@ export function momentOf(species: MarineSpecies, m: MarineMedia): Moment {
 // The owner's review ticks worth showing on a card (the animal itself is the card's title).
 const KLIP_ANIMAL: Record<string, string> = { hawksbill_turtle: 'sea_turtle' };
 const TICK_WORDS: Record<string, string> = {
+  needlefish: 'needlefish',
   manta_ray: 'a manta ray',
   eagle_ray: 'an eagle ray',
   stingray: 'a stingray',
@@ -526,7 +526,12 @@ export function mediaFor(id: string): MarineMedia[] {
 
 /** Species met but not yet filmed well enough to show: field notes only. */
 export function notYetShown(): MarineSpecies[] {
-  return marineSpecies.filter((species) => mediaFor(species.id).length === 0);
+  return marineSpecies.filter((species) => !species.filmedOnly && mediaFor(species.id).length === 0);
+}
+
+/** One clip's key on the page: a clip showing two animals appears under each. */
+export function clipKey(item: { speciesId: string; video: string }): string {
+  return `${item.speciesId}|${item.video}`;
 }
 
 /** Every clip, species by species, best first: what the theatre steps through. */

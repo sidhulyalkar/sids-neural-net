@@ -3,8 +3,12 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import {
   bestOfEach,
+  clipKey,
+  notYetShown,
   encountered,
   localFacts,
   marineSpecies,
@@ -31,18 +35,13 @@ test('only species with footage are shown, and every file they name exists', () 
   for (const s of shown) {
     assert.ok(s.media.length > 0);
     for (const m of s.media) {
-      for (const file of [m.video, m.poster]) {
+      for (const file of [m.video, m.poster, ...(m.sequence ? [m.sequence.video] : [])]) {
+        if (file.startsWith('https://')) continue; // hosted with --media-base
         assert.ok(file.startsWith('/marine/'), file);
         assert.ok(existsSync(join(process.cwd(), 'public', file)), `${file} is missing from public/`);
       }
       assert.match(m.aspectRatio, /^\d+ \/ \d+$/);
     }
-  }
-});
-
-test('pinned notes stay short enough to read at a glance', () => {
-  for (const s of marineSpecies) {
-    for (const note of s.stickies ?? []) assert.ok(note.text.length <= 60, `${s.id}: ${note.text}`);
   }
 });
 
@@ -139,4 +138,61 @@ print(json.dumps([m.species_for("sea_turtle", "2024-12-26", trips), m.species_fo
     { behaviour: 'feeding', model: 'q', checkedBy: 'owner' },
     null,
   ]);
+});
+
+test('species only filmed on Sid’s own footage are never listed as met without a clip', () => {
+  const unfilmed = notYetShown().map((s) => s.id);
+  for (const s of marineSpecies.filter((x) => x.filmedOnly)) assert.ok(!unfilmed.includes(s.id), s.id);
+  const keys = playlist().map(clipKey);
+  assert.equal(new Set(keys).size, keys.length);
+});
+
+test('the import brings every kept clip of each animal, best first, each file once', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'klip-showcase-'));
+  const out = mkdtempSync(join(tmpdir(), 'klip-media-'));
+  const mediaJson = join(process.cwd(), 'src/data/marineMedia.json');
+  const before = readFileSync(mediaJson, 'utf8');
+  try {
+    mkdirSync(join(dir, 'media'));
+    const clip = (id: string, animal: string, extra: object = {}) => ({
+      id, animal, date: '2024-12-27', durationS: 4, width: 1920, height: 1080, ...extra,
+    });
+    const highlights = [
+      clip('s3', 'shark', { stars: 3, tier: 'keep', rank: 1 }),
+      clip('s5', 'shark', { stars: 5, tier: 'best', rank: 2, sequence: { video: 'media/seq-1.mp4', parts: 3, durationS: 20 } }),
+      clip('s4', 'shark', { stars: 4, tier: 'keep', rank: 3 }),
+      clip('su', 'shark', { tier: 'keep', rank: 4 }),
+      clip('both', 'stingray', { stars: 4, tier: 'keep', rank: 5 }),
+      clip('both', 'shark', { stars: 4, tier: 'keep', rank: 5 }),
+      clip('t1', 'sea_turtle', { stars: 4, tier: 'keep', rank: 6, date: '2024-12-25' }),
+      clip('w1', 'whale', { stars: 4, tier: 'keep', rank: 7 }),
+    ];
+    writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ highlights }));
+    for (const id of ['s3', 's5', 's4', 'su', 'both', 't1', 'w1', 'seq-1']) {
+      execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=navy:s=64x36:d=1', '-y', join(dir, 'media', `${id}.mp4`)]);
+      writeFileSync(join(dir, 'media', `${id}.jpg`), 'jpg');
+    }
+    const run = (...extra: string[]) =>
+      JSON.parse(
+        execFileSync('python3', ['scripts/import-klip-marine.py', '--showcase', dir, '--media-out', out, ...extra], {
+          encoding: 'utf8',
+        }),
+      );
+    const summary = run();
+    const media = JSON.parse(readFileSync(mediaJson, 'utf8'));
+    const shark = media.species.shark.map((m: { klipId: string }) => m.klipId);
+    assert.deepEqual(shark, ['s5', 's4', 'both', 's3', 'su']); // best, stars, Klip order, unrated last; no cap
+    assert.equal(media.species.shark[0].sequence.video, '/marine/klip-seq-1.mp4');
+    assert.deepEqual(media.species.stingray.map((m: { klipId: string }) => m.klipId), ['both']);
+    assert.deepEqual(media.species.hawksbill_turtle.map((m: { klipId: string }) => m.klipId), ['t1']);
+    assert.equal(media.species.blue_whale.length, 2); // hand-cut whale clips kept
+    assert.deepEqual(summary.skippedAnimals, { whale: 1 });
+    assert.equal(summary.filesPlaced, 13); // 6 clips and posters, one sequence; "both" copied once, whale skipped
+    const floor = run('--min-stars', '4');
+    assert.equal(floor.imported.shark, '3 clips: 5 4 4');
+  } finally {
+    writeFileSync(mediaJson, before);
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  }
 });

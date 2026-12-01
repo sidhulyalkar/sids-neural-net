@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Maximize2, Pause, Play } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
-import type { MarineReelItem } from '@/src/data/marineEncounters';
+import { clipKey, type MarineReelItem } from '@/src/data/marineEncounters';
 import { Stars, useTheatre } from './MarineTheatre';
 
 const SEGMENT_SECONDS = 9; // a long clip gives way to the next animal after this
@@ -132,7 +132,7 @@ export function HighlightReel({ items }: { items: MarineReelItem[] }) {
           {theatre && (
             <button
               type="button"
-              onClick={() => theatre.open(item.video)}
+              onClick={() => theatre.open(clipKey(item))}
               aria-label={`Watch ${item.speciesName} full screen`}
               className="flex h-9 items-center gap-2 border border-white/15 bg-black/45 px-3 font-mono text-[9px] uppercase tracking-[0.14em] text-white/75 backdrop-blur-md transition hover:border-cyan/50 hover:text-cyan"
             >

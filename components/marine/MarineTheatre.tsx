@@ -3,12 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Layers, X } from 'lucide-react';
-import type { FieldCard, MarineReelItem, Sticky } from '@/src/data/marineEncounters';
+import { clipKey, type MarineReelItem } from '@/src/data/marineEncounters';
 import { MomentNotes } from './MomentNotes';
 
-export type TheatreNotes = Record<string, { fieldCard?: FieldCard; sticky?: Sticky }>;
-
-type Theatre = { open: (video: string) => void };
+/** Open a clip by its clipKey (species and video). */
+type Theatre = { open: (key: string) => void };
 const TheatreContext = createContext<Theatre | null>(null);
 
 /** Open a clip in the theatre if the page has one. */
@@ -21,14 +20,12 @@ export function Stars({ stars, best, className = '' }: { stars?: number | null; 
   const n = Math.round(stars ?? 5);
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <span aria-label={`Sid's rating: ${n} out of 5`} className="tracking-[0.12em] text-[#ffe98a]">
+      <span aria-label={`Sid's rating: ${n} out of 5`} className="tracking-[0.14em] text-amber/80">
         {'★'.repeat(n)}
-        <span className="text-white/20">{'★'.repeat(5 - n)}</span>
+        <span className="text-white/15">{'★'.repeat(5 - n)}</span>
       </span>
       {best && (
-        <span className="border border-[#ffe98a]/40 px-1.5 py-0.5 font-mono text-[7.5px] uppercase tracking-[0.18em] text-[#ffe98a]/80">
-          sid&rsquo;s pick
-        </span>
+        <span className="font-mono text-[7.5px] uppercase tracking-[0.18em] text-cyan/75">sid&rsquo;s pick</span>
       )}
     </span>
   );
@@ -39,15 +36,13 @@ const fmt = (s: number) =>
 
 /**
  * A full-screen viewer for every clip on the page: step through them with the arrows, a swipe
- * or the keyboard, switch to a clip's full sequence, and see the species notes beside it.
+ * or the keyboard, switch to a clip's full sequence, and see what Sid noted beside it.
  */
 export function MarineTheatre({
   items,
-  notes,
   children,
 }: {
   items: MarineReelItem[];
-  notes: TheatreNotes;
   children: React.ReactNode;
 }) {
   const [index, setIndex] = useState<number | null>(null);
@@ -57,8 +52,8 @@ export function MarineTheatre({
   const swipe = useRef<number | null>(null);
 
   const open = useCallback(
-    (video: string) => {
-      const at = items.findIndex((item) => item.video === video);
+    (key: string) => {
+      const at = items.findIndex((item) => clipKey(item) === key);
       if (at < 0) return;
       returnFocus.current = document.activeElement as HTMLElement | null;
       setSequence(false);
@@ -97,7 +92,6 @@ export function MarineTheatre({
 
   const value = useMemo(() => ({ open }), [open]);
   const item = index === null ? null : items[index];
-  const note = item ? notes[item.speciesId] : undefined;
   const src = item && sequence && item.sequence ? item.sequence.video : item?.video;
 
   return (
@@ -190,29 +184,6 @@ export function MarineTheatre({
                     <Layers className="h-3.5 w-3.5" />
                     {sequence ? 'back to the best moment' : `full sequence · ${item.sequence.parts} parts`}
                   </button>
-                )}
-                {note?.fieldCard && (
-                  <dl className="mt-6 space-y-3 border-t border-white/10 pt-5">
-                    {(
-                      [
-                        ['eats', note.fieldCard.eats],
-                        ['grows up', note.fieldCard.growsUp],
-                        ['status', note.fieldCard.status],
-                      ] as const
-                    )
-                      .filter(([, text]) => text)
-                      .map(([term, text]) => (
-                        <div key={term}>
-                          <dt className="font-mono text-[8px] uppercase tracking-[0.18em] text-white/35">{term}</dt>
-                          <dd className="mt-1 text-[13px] leading-5 text-white/65">{text}</dd>
-                        </div>
-                      ))}
-                  </dl>
-                )}
-                {note?.sticky && (
-                  <p className="mt-6 inline-block -rotate-[1.5deg] bg-[#b9f0cf] px-4 py-3 font-['Patrick_Hand',_cursive] text-lg leading-snug text-[#25221b] shadow-lg">
-                    👀 {note.sticky.text}
-                  </p>
                 )}
                 {items.length > 1 && (
                   <div className="mt-6 flex gap-2 sm:hidden">

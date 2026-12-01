@@ -13,12 +13,15 @@ import { useTheatre } from './MarineTheatre';
 export function MarineClip({
   media,
   label,
+  openKey,
   priority = false,
   showCaption = true,
   className = '',
 }: {
   media: MarineMedia;
   label: string;
+  /** clipKey of this clip, to open it in the page's viewer. */
+  openKey?: string;
   priority?: boolean;
   showCaption?: boolean;
   className?: string;
@@ -72,9 +75,9 @@ export function MarineClip({
   };
 
   const fullscreen = () => {
-    if (theatre) {
+    if (theatre && openKey) {
       video.current?.pause();
-      theatre.open(media.video);
+      theatre.open(openKey);
       return;
     }
     const el = video.current;
@@ -117,7 +120,7 @@ export function MarineClip({
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5" fill="currentColor" />}
           </button>
-          {(armed || theatre) && (
+          {(armed || (theatre && openKey)) && (
             <button
               type="button"
               onClick={fullscreen}
