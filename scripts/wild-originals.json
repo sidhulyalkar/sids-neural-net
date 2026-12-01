@@ -161,6 +161,12 @@
     "height": 4032,
     "kind": "photo"
   },
+  "common-raven-1": {
+    "original": "IMG_1585.JPG",
+    "width": 1200,
+    "height": 2208,
+    "kind": "photo"
+  },
   "cormorant-1": {
     "original": "IMG_0259.HEIC",
     "width": 3024,
@@ -211,6 +217,12 @@
   },
   "great-egret-1": {
     "original": "IMG_5682.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "great-kiskadee-1": {
+    "original": "IMG_4056.HEIC",
     "width": 3024,
     "height": 4032,
     "kind": "photo"
@@ -351,6 +363,12 @@
     "original": "IMG_0529.JPG",
     "width": 2448,
     "height": 3264,
+    "kind": "photo"
+  },
+  "red-masked-parakeet-1": {
+    "original": "IMG_7112.HEIC",
+    "width": 3024,
+    "height": 4032,
     "kind": "photo"
   },
   "red-shouldered-hawk-1": {

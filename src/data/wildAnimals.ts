@@ -422,6 +422,39 @@ export const wildAnimals: WildAnimal[] = [
     ],
   },
   {
+    id: 'common-raven',
+    commonName: "Common raven",
+    scientificName: "Corvus corax",
+    group: 'birds',
+    confidence: 'sure',
+    place: "Arches NP, Utah",
+    photos: [
+      { src: '/wild/common-raven-1.webp', thumb: '/wild/thumbs/common-raven-1.webp', alt: "A common raven on red sandstone in front of Delicate Arch", width: 568, height: 1052, date: '2021-12-24' },
+    ],
+  },
+  {
+    id: 'red-masked-parakeet',
+    commonName: "Red-masked parakeet",
+    scientificName: "Psittacara erythrogenys",
+    group: 'birds',
+    confidence: 'likely',
+    place: "California",
+    photos: [
+      { src: '/wild/red-masked-parakeet-1.webp', thumb: '/wild/thumbs/red-masked-parakeet-1.webp', alt: "Two red-headed parakeets peering out of a hollow in a cypress trunk", width: 714, height: 954, date: '2025-05-04' },
+    ],
+  },
+  {
+    id: 'great-kiskadee',
+    commonName: "Great kiskadee",
+    scientificName: "Pitangus sulphuratus",
+    group: 'birds',
+    confidence: 'likely',
+    place: "Costa Rica",
+    photos: [
+      { src: '/wild/great-kiskadee-1.webp', thumb: '/wild/thumbs/great-kiskadee-1.webp', alt: "A great kiskadee with a yellow belly and a black-and-white masked head, on a stem among banana leaves", width: 714, height: 954, date: '2023-12-21' },
+    ],
+  },
+  {
     id: 'black-oystercatcher',
     commonName: "Black oystercatcher",
     scientificName: "Haematopus bachmani",
