@@ -231,7 +231,7 @@ export default function MarinePage() {
   const reel = bestOfEach();
   const everyClip = playlist();
   // The game needs at least three animals with pictures to choose between.
-  const quiz: QuizCard[] = species.flatMap((s) =>
+  const quiz: QuizCard[] = species.filter((s) => s.id !== 'other_animal').flatMap((s) =>
     [...s.photos.map((p) => p.src), ...s.media.map((m) => m.poster)].slice(0, 3).map((image) => ({
       image,
       speciesId: s.id,
@@ -272,7 +272,7 @@ export default function MarinePage() {
           <dl className="grid grid-cols-2 gap-4 self-end border-l border-white/8 pl-6 lg:col-span-3 lg:col-start-10">
             {(
               [
-                [pad(marineSpecies.length), 'animals met'],
+                [pad(species.length), 'filmed animal groups'],
                 [pad(species.reduce((n, s) => n + s.media.length, 0)), 'clips'],
               ] as const
             ).map(([value, label]) => (
@@ -339,7 +339,7 @@ export default function MarinePage() {
             Typical adult sizes, not the individuals in the clips. Underwater, without something of known size nearby,
             almost everything looks closer and smaller than it is.
           </p>
-          <ScaleDrawing species={marineSpecies} filmed={filmed} />
+          <ScaleDrawing species={[...species, ...notesOnly]} filmed={filmed} />
         </section>
 
         <section className="mb-10 border-t border-white/8 pt-10">
