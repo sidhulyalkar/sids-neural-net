@@ -10,7 +10,8 @@ One data file drives both: `src/data/wildAnimals.ts`. Images live in `public/wil
 ## Rules
 
 - **Wild only:** no pets, zoos or aquariums.
-- **No location data.** The images are WebP with no EXIF or XMP chunks, and a test checks this. `place` is set only where the trip is certain (Los Cabos, French Polynesia) and is never more precise than a region.
+- **No location data in the files.** The images are WebP with no EXIF or XMP chunks, and a test checks this.
+- **Places are regions only:** a state, a country, a national park or a bay ("Costa Rica", "Glacier NP, Montana", "Monterey Bay, California"). They come from Google Photos' own place for each photo, coarsened by hand. Photos taken around home are labelled just "California". Photos with no location in Google Photos have no place.
 - **Identification confidence** appears on the page:
   - `sure`: the species is clear from the photo.
   - `likely`: the best match from the photo, worth confirming.
@@ -26,13 +27,15 @@ One data file drives both: `src/data/wildAnimals.ts`. Images live in `public/wil
 
 Video items, such as the blue whale, are still frames. The footage itself is on the marine page.
 
-## Worth Sid's check
+**Full-resolution originals.** `scripts/wild-originals.json` names each photo's original file in Google Photos (for example `IMG_6349.HEIC`) and its size. Download those originals into a folder, then run `python3 scripts/import-wild-originals.py <folder>` (dry run) and again with `--write`. It rotates each image upright, scales it to 2000 px (thumbnails 640 px), strips all metadata and updates the sizes in `wildAnimals.ts`. HEIC needs `pip install pillow-heif`.
 
-Places are left blank except the trips noted above: the Dec 2023 rainforest trip, Hawai'i (Dec 2018) and the California tide pools are not named.
+## Worth Sid's check
 
 Confirm or correct the identifications marked `likely`:
 
-- Green iguana (Los Cabos, Dec 2025): was it wild?
+- Cape spiny-tailed iguana (Los Cabos, Dec 2025): the bright green young iguana. Green iguanas are not native to Baja, and young Cape spiny-tails are bright green.
+- Black spiny-tailed iguana (Miami, 2019): an introduced population that lives wild in South Florida.
+- Green basilisk and red-eyed tree frog (Costa Rica, Dec 2023): the frog was photographed on someone's hand, likely a guide's; is it wild?
 - Gray fox and mule deer
 - Sea lemon
 - Octopus (*O. rubescens*)
@@ -44,7 +47,10 @@ Confirm or correct the identifications marked `likely`:
 
 **Blue whale:** listed as a blue whale, which matches Sid's notes for Los Cabos, Dec 2025. Earlier chat drafts called the Dec 21 clip a humpback.
 
-**Corrections made during review:**
+**Corrections made during review** (the second pass used each photo's place in Google Photos):
+
+- The "spiny-tailed iguana" on a boulder was in Miami, and the "green iguana" in Cabo; they are now the black and the Cape spiny-tailed iguana.
+- The northern cardinal (St. Louis), American crocodile (Costa Rica) and green sea turtle (Hilo, Hawaiʻi) were raised from likely to sure.
 
 - The "tiny sea star" is a brittle star.
 - The float is a by-the-wind sailor (*Velella velella*), as Sid confirmed.

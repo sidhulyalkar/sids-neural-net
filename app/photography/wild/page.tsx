@@ -167,10 +167,11 @@ export default function WildAnimalsPage() {
         <section className="mb-10 pt-10">
           <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-white/35">how this log was made</p>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-white/45">
-            My photo library was searched for wildlife, animal groups and dozens of individual species. Every result,
-            about two thousand photos, was then reviewed by eye. Pets, zoo and aquarium animals, and false matches (a
-            husky is not a coyote) were dropped. The clearest photo of each animal leads, and published copies carry no
-            location data.
+            My photo library was searched for wildlife, animal groups and about ninety individual species. Every result,
+            more than two thousand photos, was then reviewed by eye. Pets, zoo and aquarium animals, and false matches (a
+            husky is not a wolf) were dropped. Where each photo was taken checked several identifications: a bright green
+            iguana in Baja is a young Cape spiny-tail, not a green iguana. The clearest photo of each animal leads. Places
+            are given only as regions, and published copies carry no location data.
           </p>
           <div className="mt-8 flex flex-wrap gap-5 font-mono text-[9px] uppercase tracking-[0.16em]">
             <Link href="/photography" className="text-white/45 transition hover:text-cyan">

@@ -1,0 +1,452 @@
+{
+  "aeolid-nudibranch-1": {
+    "original": "IMG_6680.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "american-alligator-1": {
+    "original": "IMG_3121.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "american-black-bear-1": {
+    "original": "IMG_2317.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "american-black-bear-2": {
+    "original": "IMG_2323.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "american-bullfrog-1": {
+    "original": "IMG_2802.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "american-crocodile-1": {
+    "original": "IMG_4156.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "american-pika-1": {
+    "original": "IMG_3553.HEIC",
+    "width": 4032,
+    "height": 3024,
+    "kind": "photo"
+  },
+  "american-white-pelican-1": {
+    "original": "IMG_0827.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "bald-eagle-1": {
+    "original": "IMG_9322.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "banana-slug-1": {
+    "original": "30d611d3-cdff-4532-899c-2eaa9f698162.jpg",
+    "width": 1600,
+    "height": 1200,
+    "kind": "photo"
+  },
+  "banana-slug-2": {
+    "original": "IMG_7855.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "black-crowned-night-heron-1": {
+    "original": "IMG_6218.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "black-oystercatcher-1": {
+    "original": "IMG_7432.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "black-phoebe-1": {
+    "original": "IMG_9590.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "blue-whale-still-1": {
+    "original": "IMG_8996.MOV",
+    "width": 1920,
+    "height": 1080,
+    "kind": "video-still"
+  },
+  "blue-whale-still-2": {
+    "original": "IMG_8992.MOV",
+    "width": 1080,
+    "height": 1920,
+    "kind": "video-still"
+  },
+  "brittle-star-1": {
+    "original": "IMG_9150.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "brown-pelican-1": {
+    "original": "IMG_5355.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "brown-pelican-2": {
+    "original": "1b1b0d1c-9709-424e-8ebc-8fb6b8ba2c04.jpg",
+    "width": 1600,
+    "height": 1200,
+    "kind": "photo"
+  },
+  "by-the-wind-sailor-1": {
+    "original": "IMG_6952.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "california-mussel-1": {
+    "original": "IMG_3963.HEIC",
+    "width": 4032,
+    "height": 3024,
+    "kind": "photo"
+  },
+  "california-scrub-jay-1": {
+    "original": "IMG_0307.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "california-sea-lion-1": {
+    "original": "IMG_8975.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "canada-goose-1": {
+    "original": "IMG_0251.HEIC",
+    "width": 4032,
+    "height": 3024,
+    "kind": "photo"
+  },
+  "cape-spiny-tailed-iguana-1": {
+    "original": "IMG_9117.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "chipmunk-1": {
+    "original": "IMG_1114.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "chiton-1": {
+    "original": "IMG_9259.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "cormorant-1": {
+    "original": "IMG_0259.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "elk-1": {
+    "original": "IMG_3574.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "elk-2": {
+    "original": "IMG_3567.HEIC",
+    "width": 4032,
+    "height": 3024,
+    "kind": "photo"
+  },
+  "giant-green-anemone-1": {
+    "original": "IMG_8318.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "gold-dust-day-gecko-1": {
+    "original": "IMG_2903.HEIC",
+    "width": 4032,
+    "height": 3024,
+    "kind": "photo"
+  },
+  "gopher-snake-1": {
+    "original": "IMG_7266.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "gray-fox-1": {
+    "original": "IMG_1949.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "great-blue-heron-1": {
+    "original": "IMG_8874.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "great-egret-1": {
+    "original": "IMG_5682.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "green-basilisk-1": {
+    "original": "IMG_4057.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "green-sea-turtle-1": {
+    "original": "IMG_2910.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "grizzly-bear-1": {
+    "original": "IMG_0548.JPG",
+    "width": 750,
+    "height": 1334,
+    "kind": "photo"
+  },
+  "house-finch-1": {
+    "original": "IMG_0070.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "killdeer-1": {
+    "original": "IMG_9299.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "long-spined-urchin-1": {
+    "original": "IMG_8970.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "longwing-1": {
+    "original": "IMG_4096.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "mallard-1": {
+    "original": "IMG_7235.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "monarch-1": {
+    "original": "IMG_9245.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "mountain-goat-1": {
+    "original": "IMG_1159.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "mule-deer-1": {
+    "original": "IMG_1142.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "newt-1": {
+    "original": "IMG_8254.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "newt-2": {
+    "original": "IMG_8248.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "northern-cardinal-1": {
+    "original": "IMG_7236.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "ochre-sea-star-1": {
+    "original": "IMG_9153.HEIC",
+    "width": 4284,
+    "height": 5712,
+    "kind": "photo"
+  },
+  "octopus-1": {
+    "original": "IMG_6349.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "opalescent-nudibranch-1": {
+    "original": "IMG_6348.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "pink-whipray-1": {
+    "original": "IMG_6418.PNG",
+    "width": 2049,
+    "height": 1170,
+    "kind": "photo"
+  },
+  "poison-dart-frog-1": {
+    "original": "IMG_4105.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "poison-dart-frog-2": {
+    "original": "IMG_4102.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "red-eared-slider-1": {
+    "original": "IMG_2803.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "red-eyed-tree-frog-1": {
+    "original": "IMG_4119.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "red-fox-1": {
+    "original": "IMG_0529.JPG",
+    "width": 2448,
+    "height": 3264,
+    "kind": "photo"
+  },
+  "red-shouldered-hawk-1": {
+    "original": "IMG_8229.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "red-tailed-hawk-1": {
+    "original": "IMG_2395.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "sally-lightfoot-crab-1": {
+    "original": "IMG_9111.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "scarlet-macaw-1": {
+    "original": "IMG_4235.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "sea-lemon-1": {
+    "original": "IMG_6360.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "sloth-1": {
+    "original": "IMG_4082.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "sloth-2": {
+    "original": "IMG_4071.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "snowy-egret-1": {
+    "original": "IMG_6372.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "spiny-tailed-iguana-1": {
+    "original": "IMG_3225.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "starburst-anemone-1": {
+    "original": "IMG_8821.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "tarantula-1": {
+    "original": "IMG_5402.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "toucan-1": {
+    "original": "IMG_4230.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "western-gull-1": {
+    "original": "IMG_5092.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "wild-turkey-1": {
+    "original": "IMG_7744.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  },
+  "woolly-bear-1": {
+    "original": "IMG_3552.HEIC",
+    "width": 4032,
+    "height": 3024,
+    "kind": "photo"
+  },
+  "zebra-dove-1": {
+    "original": "IMG_9807.HEIC",
+    "width": 3024,
+    "height": 4032,
+    "kind": "photo"
+  }
+}

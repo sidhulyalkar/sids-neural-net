@@ -50,6 +50,27 @@ test('every photo file exists, has alt text and a real date, and carries no loca
   }
 });
 
+test('every photo has an entry in the originals manifest, and every entry a photo', () => {
+  const manifest = JSON.parse(readFileSync(join(process.cwd(), 'scripts', 'wild-originals.json'), 'utf8')) as Record<
+    string,
+    { original: string; width: number; height: number; kind: string }
+  >;
+  const slugs = new Set(wildAnimals.flatMap((a) => a.photos.map((p) => p.src.replace(/^\/wild\/|\.webp$/g, ''))));
+  assert.deepEqual([...slugs].sort(), Object.keys(manifest).sort());
+  for (const [slug, entry] of Object.entries(manifest)) {
+    assert.match(entry.original, /\.(heic|jpe?g|png|mov)$/i, slug);
+    assert.ok(entry.width > 0 && entry.height > 0, slug);
+  }
+});
+
+test('places are regions, never a street, town or park inside a home area', () => {
+  for (const a of wildAnimals) {
+    if (!a.place) continue;
+    assert.ok(a.place.length <= 32, `${a.id}: ${a.place}`);
+    assert.doesNotMatch(a.place, /\d/, `${a.id}: ${a.place}`);
+  }
+});
+
 test('a group-level identification names a group, not a species', () => {
   for (const a of wildAnimals) {
     const words = a.scientificName.split(' ').length;

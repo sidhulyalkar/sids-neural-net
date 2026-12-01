@@ -1,7 +1,7 @@
 /**
  * Animals Sid has photographed in the wild, found by sweeping his Google Photos library.
  *
- * See docs/wild-animals.md for how the list was made and what is worth confirming; edit here, not in the pages.
+ * Generated from Claude's reviewed listing (see docs/wild-animals.md); edit here, not in the pages.
  * Only wild animals: no pets, zoos or aquariums. Photos carry no location metadata; `place` is set
  * only where the trip is certain and is never more precise than a region.
  *
@@ -44,6 +44,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Ursus americanus",
     group: 'mammals',
     confidence: 'sure',
+    place: "Alaska",
     photos: [
       { src: '/wild/american-black-bear-1.webp', thumb: '/wild/thumbs/american-black-bear-1.webp', alt: "An American black bear in the forest", width: 762, height: 1017, date: '2018-06-20' },
       { src: '/wild/american-black-bear-2.webp', thumb: '/wild/thumbs/american-black-bear-2.webp', alt: "A young American black bear from the same encounter", width: 762, height: 1017, date: '2018-06-20' },
@@ -65,6 +66,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Cervus canadensis",
     group: 'mammals',
     confidence: 'sure',
+    place: "Rocky Mountain NP, Colorado",
     photos: [
       { src: '/wild/elk-1.webp', thumb: '/wild/thumbs/elk-1.webp', alt: "An elk in a mountain meadow", width: 762, height: 1017, date: '2023-07-05' },
       { src: '/wild/elk-2.webp', thumb: '/wild/thumbs/elk-2.webp', alt: "Elk grazing in the open", width: 1017, height: 762, date: '2023-07-05' },
@@ -76,6 +78,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Odocoileus hemionus",
     group: 'mammals',
     confidence: 'likely',
+    place: "Glacier NP, Montana",
     photos: [
       { src: '/wild/mule-deer-1.webp', thumb: '/wild/thumbs/mule-deer-1.webp', alt: "A deer standing in the forest, alert", width: 762, height: 1017, date: '2021-06-14' },
     ],
@@ -86,6 +89,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Oreamnos americanus",
     group: 'mammals',
     confidence: 'sure',
+    place: "Montana",
     photos: [
       { src: '/wild/mountain-goat-1.webp', thumb: '/wild/thumbs/mountain-goat-1.webp', alt: "A white mountain goat on a rocky slope", width: 762, height: 1017, date: '2021-06-15' },
     ],
@@ -96,6 +100,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Vulpes vulpes",
     group: 'mammals',
     confidence: 'sure',
+    place: "Alberta, Canada",
     photos: [
       { src: '/wild/red-fox-1.webp', thumb: '/wild/thumbs/red-fox-1.webp', alt: "A red fox looking toward the camera", width: 666, height: 890, date: '2016-06-12' },
     ],
@@ -106,6 +111,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Urocyon cinereoargenteus",
     group: 'mammals',
     confidence: 'likely',
+    place: "Point Reyes, California",
     photos: [
       { src: '/wild/gray-fox-1.webp', thumb: '/wild/thumbs/gray-fox-1.webp', alt: "A gray fox in the brush", width: 666, height: 890, date: '2017-12-29' },
     ],
@@ -116,6 +122,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Neotamias",
     group: 'mammals',
     confidence: 'group',
+    place: "Glacier NP, Montana",
     photos: [
       { src: '/wild/chipmunk-1.webp', thumb: '/wild/thumbs/chipmunk-1.webp', alt: "A chipmunk perched on a granite boulder", width: 571, height: 763, date: '2021-06-14' },
     ],
@@ -126,6 +133,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Ochotona princeps",
     group: 'mammals',
     confidence: 'sure',
+    place: "Colorado",
     photos: [
       { src: '/wild/american-pika-1.webp', thumb: '/wild/thumbs/american-pika-1.webp', alt: "An American pika among the rocks of a talus slope", width: 890, height: 666, date: '2023-07-05' },
     ],
@@ -136,6 +144,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Bradypus variegatus",
     group: 'mammals',
     confidence: 'likely',
+    place: "Costa Rica",
     photos: [
       { src: '/wild/sloth-1.webp', thumb: '/wild/thumbs/sloth-1.webp', alt: "A three-toed sloth hanging in a tree", width: 666, height: 890, date: '2023-12-21' },
       { src: '/wild/sloth-2.webp', thumb: '/wild/thumbs/sloth-2.webp', alt: "The sloth again, higher in the branches", width: 571, height: 763, date: '2023-12-21' },
@@ -175,6 +184,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Haliaeetus leucocephalus",
     group: 'birds',
     confidence: 'sure',
+    place: "California",
     photos: [
       { src: '/wild/bald-eagle-1.webp', thumb: '/wild/thumbs/bald-eagle-1.webp', alt: "A bald eagle perched high in a tree", width: 571, height: 763, date: '2026-02-18' },
     ],
@@ -185,6 +195,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Buteo jamaicensis",
     group: 'birds',
     confidence: 'likely',
+    place: "California",
     photos: [
       { src: '/wild/red-tailed-hawk-1.webp', thumb: '/wild/thumbs/red-tailed-hawk-1.webp', alt: "A red-tailed hawk perched", width: 571, height: 763, date: '2018-08-03' },
     ],
@@ -195,6 +206,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Buteo lineatus",
     group: 'birds',
     confidence: 'likely',
+    place: "California",
     photos: [
       { src: '/wild/red-shouldered-hawk-1.webp', thumb: '/wild/thumbs/red-shouldered-hawk-1.webp', alt: "A red-shouldered hawk on a branch", width: 571, height: 763, date: '2025-09-07' },
     ],
@@ -205,6 +217,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Meleagris gallopavo",
     group: 'birds',
     confidence: 'sure',
+    place: "California",
     photos: [
       { src: '/wild/wild-turkey-1.webp', thumb: '/wild/thumbs/wild-turkey-1.webp', alt: "A wild turkey walking through grass", width: 571, height: 763, date: '2025-07-15' },
     ],
@@ -215,6 +228,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Aphelocoma californica",
     group: 'birds',
     confidence: 'likely',
+    place: "California",
     photos: [
       { src: '/wild/california-scrub-jay-1.webp', thumb: '/wild/thumbs/california-scrub-jay-1.webp', alt: "A blue California scrub-jay perched", width: 571, height: 763, date: '2026-06-01' },
     ],
@@ -225,6 +239,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Nycticorax nycticorax",
     group: 'birds',
     confidence: 'sure',
+    place: "Hawai\u02bbi",
     photos: [
       { src: '/wild/black-crowned-night-heron-1.webp', thumb: '/wild/thumbs/black-crowned-night-heron-1.webp', alt: "A black-crowned night heron hunched by the water", width: 571, height: 763, date: '2024-11-22' },
     ],
@@ -235,6 +250,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Ardea alba",
     group: 'birds',
     confidence: 'sure',
+    place: "California",
     photos: [
       { src: '/wild/great-egret-1.webp', thumb: '/wild/thumbs/great-egret-1.webp', alt: "A great egret perched on driftwood at the edge of a still lake", width: 571, height: 763, date: '2024-10-19' },
     ],
@@ -245,6 +261,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Egretta thula",
     group: 'birds',
     confidence: 'likely',
+    place: "Monterey Bay, California",
     photos: [
       { src: '/wild/snowy-egret-1.webp', thumb: '/wild/thumbs/snowy-egret-1.webp', alt: "A snowy egret calling from the rocks at the tide line", width: 571, height: 763, date: '2024-12-15' },
     ],
@@ -255,6 +272,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Ardea herodias",
     group: 'birds',
     confidence: 'sure',
+    place: "California",
     photos: [
       { src: '/wild/great-blue-heron-1.webp', thumb: '/wild/thumbs/great-blue-heron-1.webp', alt: "A great blue heron on a lagoon, with a cormorant on a log below", width: 571, height: 763, date: '2025-12-13' },
     ],
@@ -265,6 +283,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Pelecanus occidentalis",
     group: 'birds',
     confidence: 'sure',
+    place: "California",
     photos: [
       { src: '/wild/brown-pelican-1.webp', thumb: '/wild/thumbs/brown-pelican-1.webp', alt: "A brown pelican at rest", width: 571, height: 763, date: '2024-09-21' },
       { src: '/wild/brown-pelican-2.webp', thumb: '/wild/thumbs/brown-pelican-2.webp', alt: "Brown pelicans gathered on a rock above the sea", width: 763, height: 571, date: '2018-08-12' },
@@ -276,6 +295,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Pelecanus erythrorhynchos",
     group: 'birds',
     confidence: 'sure',
+    place: "California",
     photos: [
       { src: '/wild/american-white-pelican-1.webp', thumb: '/wild/thumbs/american-white-pelican-1.webp', alt: "American white pelicans on the water", width: 571, height: 763, date: '2020-09-17' },
     ],
@@ -286,6 +306,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Larus occidentalis",
     group: 'birds',
     confidence: 'likely',
+    place: "California",
     photos: [
       { src: '/wild/western-gull-1.webp', thumb: '/wild/thumbs/western-gull-1.webp', alt: "A western gull perched by the shore", width: 571, height: 763, date: '2024-08-03' },
     ],
@@ -296,6 +317,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Charadrius vociferus",
     group: 'birds',
     confidence: 'likely',
+    place: "California",
     photos: [
       { src: '/wild/killdeer-1.webp', thumb: '/wild/thumbs/killdeer-1.webp', alt: "A banded plover, likely a killdeer, on open gravel", width: 571, height: 763, date: '2026-02-13' },
     ],
@@ -306,6 +328,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Anas platyrhynchos",
     group: 'birds',
     confidence: 'sure',
+    place: "Missouri",
     photos: [
       { src: '/wild/mallard-1.webp', thumb: '/wild/thumbs/mallard-1.webp', alt: "A mallard on the water", width: 571, height: 763, date: '2025-06-01' },
     ],
@@ -316,6 +339,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Branta canadensis",
     group: 'birds',
     confidence: 'sure',
+    place: "California",
     photos: [
       { src: '/wild/canada-goose-1.webp', thumb: '/wild/thumbs/canada-goose-1.webp', alt: "Canada geese on the grass", width: 763, height: 571, date: '2026-05-16' },
     ],
@@ -325,7 +349,8 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Northern cardinal",
     scientificName: "Cardinalis cardinalis",
     group: 'birds',
-    confidence: 'likely',
+    confidence: 'sure',
+    place: "Missouri",
     photos: [
       { src: '/wild/northern-cardinal-1.webp', thumb: '/wild/thumbs/northern-cardinal-1.webp', alt: "A red northern cardinal perched", width: 571, height: 763, date: '2025-06-01' },
     ],
@@ -336,6 +361,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Haemorhous mexicanus",
     group: 'birds',
     confidence: 'likely',
+    place: "California",
     photos: [
       { src: '/wild/house-finch-1.webp', thumb: '/wild/thumbs/house-finch-1.webp', alt: "A house finch on a branch", width: 571, height: 763, date: '2026-04-29' },
     ],
@@ -346,6 +372,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Phalacrocoracidae",
     group: 'birds',
     confidence: 'group',
+    place: "California",
     photos: [
       { src: '/wild/cormorant-1.webp', thumb: '/wild/thumbs/cormorant-1.webp', alt: "A cormorant perched near the water", width: 571, height: 763, date: '2026-05-21' },
     ],
@@ -356,6 +383,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Geopelia striata",
     group: 'birds',
     confidence: 'likely',
+    place: "Vietnam",
     photos: [
       { src: '/wild/zebra-dove-1.webp', thumb: '/wild/thumbs/zebra-dove-1.webp', alt: "A small barred zebra dove on the ground", width: 571, height: 763, date: '2026-04-14' },
     ],
@@ -366,6 +394,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Sayornis nigricans",
     group: 'birds',
     confidence: 'likely',
+    place: "California",
     photos: [
       { src: '/wild/black-phoebe-1.webp', thumb: '/wild/thumbs/black-phoebe-1.webp', alt: "A black phoebe perched, white belly showing", width: 571, height: 763, date: '2026-03-26' },
     ],
@@ -376,6 +405,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Ara macao",
     group: 'birds',
     confidence: 'sure',
+    place: "Costa Rica",
     photos: [
       { src: '/wild/scarlet-macaw-1.webp', thumb: '/wild/thumbs/scarlet-macaw-1.webp', alt: "A scarlet macaw in red, yellow and blue", width: 666, height: 890, date: '2023-12-27' },
     ],
@@ -386,6 +416,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Ramphastos",
     group: 'birds',
     confidence: 'group',
+    place: "Costa Rica",
     photos: [
       { src: '/wild/toucan-1.webp', thumb: '/wild/thumbs/toucan-1.webp', alt: "A toucan with its oversized bill, perched in the canopy", width: 666, height: 890, date: '2023-12-26' },
     ],
@@ -396,6 +427,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Haematopus bachmani",
     group: 'birds',
     confidence: 'sure',
+    place: "Mendocino, California",
     shore: 'mention',
     note: "Pries open mussels and limpets with that blade-like bill; despite the name, it rarely eats oysters.",
     photos: [
@@ -408,6 +440,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Alligator mississippiensis",
     group: 'reptiles',
     confidence: 'sure',
+    place: "Everglades, Florida",
     photos: [
       { src: '/wild/american-alligator-1.webp', thumb: '/wild/thumbs/american-alligator-1.webp', alt: "An American alligator at the water's edge", width: 571, height: 763, date: '2019-03-28' },
     ],
@@ -417,30 +450,32 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "American crocodile",
     scientificName: "Crocodylus acutus",
     group: 'reptiles',
-    confidence: 'likely',
+    confidence: 'sure',
+    place: "Costa Rica",
     photos: [
       { src: '/wild/american-crocodile-1.webp', thumb: '/wild/thumbs/american-crocodile-1.webp', alt: "An American crocodile resting", width: 571, height: 763, date: '2023-12-24' },
     ],
   },
   {
-    id: 'spiny-tailed-iguana',
-    commonName: "Spiny-tailed iguana",
-    scientificName: "Ctenosaura",
+    id: 'black-spiny-tailed-iguana',
+    commonName: "Black spiny-tailed iguana",
+    scientificName: "Ctenosaura similis",
     group: 'reptiles',
-    confidence: 'group',
+    confidence: 'likely',
+    place: "Florida",
     photos: [
-      { src: '/wild/spiny-tailed-iguana-1.webp', thumb: '/wild/thumbs/spiny-tailed-iguana-1.webp', alt: "A spiny-tailed iguana with a banded tail basking on a granite boulder", width: 571, height: 763, date: '2019-04-01' },
+      { src: '/wild/spiny-tailed-iguana-1.webp', thumb: '/wild/thumbs/spiny-tailed-iguana-1.webp', alt: "A black spiny-tailed iguana with a banded tail basking on a granite boulder", width: 571, height: 763, date: '2019-04-01' },
     ],
   },
   {
-    id: 'green-iguana',
-    commonName: "Green iguana",
-    scientificName: "Iguana iguana",
+    id: 'cape-spiny-tailed-iguana',
+    commonName: "Cape spiny-tailed iguana",
+    scientificName: "Ctenosaura hemilopha",
     group: 'reptiles',
     confidence: 'likely',
     place: "Los Cabos",
     photos: [
-      { src: '/wild/green-iguana-1.webp', thumb: '/wild/thumbs/green-iguana-1.webp', alt: "A bright green young iguana beside a garden step", width: 571, height: 763, date: '2025-12-25' },
+      { src: '/wild/cape-spiny-tailed-iguana-1.webp', thumb: '/wild/thumbs/cape-spiny-tailed-iguana-1.webp', alt: "A bright green young Cape spiny-tailed iguana beside a garden step", width: 571, height: 763, date: '2025-12-25' },
     ],
   },
   {
@@ -449,6 +484,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Phelsuma laticauda",
     group: 'reptiles',
     confidence: 'likely',
+    place: "Hawai\u02bbi",
     photos: [
       { src: '/wild/gold-dust-day-gecko-1.webp', thumb: '/wild/thumbs/gold-dust-day-gecko-1.webp', alt: "A bright green day gecko with gold flecks", width: 763, height: 571, date: '2018-12-30' },
     ],
@@ -469,8 +505,20 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Pituophis catenifer",
     group: 'reptiles',
     confidence: 'likely',
+    place: "California",
     photos: [
       { src: '/wild/gopher-snake-1.webp', thumb: '/wild/thumbs/gopher-snake-1.webp', alt: "A gopher snake on the trail", width: 571, height: 763, date: '2025-06-06' },
+    ],
+  },
+  {
+    id: 'green-basilisk',
+    commonName: "Green basilisk",
+    scientificName: "Basiliscus plumifrons",
+    group: 'reptiles',
+    confidence: 'likely',
+    place: "Costa Rica",
+    photos: [
+      { src: '/wild/green-basilisk-1.webp', thumb: '/wild/thumbs/green-basilisk-1.webp', alt: "A green basilisk with its head crest raised, half hidden in rainforest leaves", width: 714, height: 957, date: '2023-12-21' },
     ],
   },
   {
@@ -478,7 +526,8 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Green sea turtle",
     scientificName: "Chelonia mydas",
     group: 'ocean',
-    confidence: 'likely',
+    confidence: 'sure',
+    place: "Hawai\u02bbi",
     shore: 'support',
     note: "Adults graze seaweed and seagrass, which tints their fat green and gives the species its name.",
     photos: [
@@ -491,9 +540,21 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Oophaga pumilio",
     group: 'amphibians',
     confidence: 'likely',
+    place: "Costa Rica",
     photos: [
       { src: '/wild/poison-dart-frog-1.webp', thumb: '/wild/thumbs/poison-dart-frog-1.webp', alt: "A red poison frog with blue-black legs among roots and leaf litter", width: 571, height: 763, date: '2023-12-21' },
       { src: '/wild/poison-dart-frog-2.webp', thumb: '/wild/thumbs/poison-dart-frog-2.webp', alt: "A second strawberry poison frog on the forest floor", width: 571, height: 763, date: '2023-12-21' },
+    ],
+  },
+  {
+    id: 'red-eyed-tree-frog',
+    commonName: "Red-eyed tree frog",
+    scientificName: "Agalychnis callidryas",
+    group: 'amphibians',
+    confidence: 'sure',
+    place: "Costa Rica",
+    photos: [
+      { src: '/wild/red-eyed-tree-frog-1.webp', thumb: '/wild/thumbs/red-eyed-tree-frog-1.webp', alt: "A red-eyed tree frog with orange feet and blue flanks perched on a hand", width: 714, height: 957, date: '2023-12-21' },
     ],
   },
   {
@@ -502,6 +563,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Taricha",
     group: 'amphibians',
     confidence: 'group',
+    place: "California",
     photos: [
       { src: '/wild/newt-1.webp', thumb: '/wild/thumbs/newt-1.webp', alt: "A Pacific newt on the forest floor", width: 571, height: 763, date: '2025-09-12' },
       { src: '/wild/newt-2.webp', thumb: '/wild/thumbs/newt-2.webp', alt: "A Pacific newt walking across damp ground", width: 571, height: 763, date: '2025-09-12' },
@@ -523,6 +585,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Danaus plexippus",
     group: 'invertebrates',
     confidence: 'sure',
+    place: "California",
     photos: [
       { src: '/wild/monarch-1.webp', thumb: '/wild/thumbs/monarch-1.webp', alt: "Monarch butterflies clustered at an overwintering site", width: 571, height: 763, date: '2026-01-14' },
     ],
@@ -533,6 +596,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Nymphalidae",
     group: 'invertebrates',
     confidence: 'group',
+    place: "Costa Rica",
     photos: [
       { src: '/wild/longwing-1.webp', thumb: '/wild/thumbs/longwing-1.webp', alt: "An orange, black and yellow tiger-patterned butterfly on a pale palm leaf", width: 571, height: 763, date: '2023-12-21' },
     ],
@@ -543,6 +607,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Aphonopelma",
     group: 'invertebrates',
     confidence: 'group',
+    place: "California",
     photos: [
       { src: '/wild/tarantula-1.webp', thumb: '/wild/thumbs/tarantula-1.webp', alt: "A tarantula on the ground", width: 571, height: 763, date: '2024-09-25' },
     ],
@@ -553,6 +618,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Ariolimax",
     group: 'invertebrates',
     confidence: 'group',
+    place: "California",
     photos: [
       { src: '/wild/banana-slug-1.webp', thumb: '/wild/thumbs/banana-slug-1.webp', alt: "A yellow banana slug on the forest floor", width: 763, height: 571, date: '2018-08-04' },
       { src: '/wild/banana-slug-2.webp', thumb: '/wild/thumbs/banana-slug-2.webp', alt: "A banana slug beside a yellow-spotted millipede", width: 571, height: 763, date: '2025-07-30' },
@@ -564,6 +630,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Harpaphe haydeniana",
     group: 'invertebrates',
     confidence: 'likely',
+    place: "California",
     photos: [
       { src: '/wild/banana-slug-2.webp', thumb: '/wild/thumbs/banana-slug-2.webp', alt: "A yellow-spotted millipede beside a banana slug", width: 571, height: 763, date: '2025-07-30' },
     ],
@@ -574,6 +641,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Arctiinae",
     group: 'invertebrates',
     confidence: 'group',
+    place: "Colorado",
     photos: [
       { src: '/wild/woolly-bear-1.webp', thumb: '/wild/thumbs/woolly-bear-1.webp', alt: "A fuzzy woolly bear caterpillar", width: 890, height: 666, date: '2023-07-05' },
     ],
@@ -584,6 +652,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Anthopleura xanthogrammica",
     group: 'ocean',
     confidence: 'likely',
+    place: "Monterey Bay, California",
     shore: 'pick',
     note: "Its green comes from algae living inside its tissue; the same species grown in shade turns pale.",
     photos: [
@@ -596,6 +665,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Octopus rubescens",
     group: 'ocean',
     confidence: 'likely',
+    place: "Monterey Bay, California",
     shore: 'pick',
     note: "Changes colour and skin texture in a fraction of a second. An octopus in a tide pool is a rare low-tide find.",
     photos: [
@@ -608,6 +678,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Pisaster ochraceus",
     group: 'ocean',
     confidence: 'sure',
+    place: "California",
     shore: 'pick',
     note: "The original keystone species: take it off a shore and mussels crowd everything else out. Purple and orange are colour forms of the same animal.",
     photos: [
@@ -620,6 +691,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Peltodoris nobilis",
     group: 'ocean',
     confidence: 'likely',
+    place: "Monterey Bay, California",
     shore: 'pick',
     note: "Grazes on sponges, and its colour advertises that it tastes bad to would-be predators.",
     photos: [
@@ -632,6 +704,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Hermissenda opalescens",
     group: 'ocean',
     confidence: 'likely',
+    place: "Monterey Bay, California",
     shore: 'pick',
     note: "A classic animal in neuroscience: its small nervous system helped researchers work out how associative learning is wired.",
     photos: [
@@ -683,6 +756,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Anthopleura sola",
     group: 'ocean',
     confidence: 'likely',
+    place: "Monterey Bay, California",
     shore: 'support',
     note: "A solitary relative of the aggregating anemone, which carpets rocks with clones of itself.",
     photos: [
@@ -695,6 +769,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Aeolidida",
     group: 'ocean',
     confidence: 'group',
+    place: "Monterey Bay, California",
     shore: 'support',
     note: "The finger-like cerata on its back are extensions of its gut.",
     photos: [
@@ -707,6 +782,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Polyplacophora",
     group: 'ocean',
     confidence: 'group',
+    place: "California",
     shore: 'support',
     note: "Eight overlapping plates let it hug rock or roll into a ball. Some chitons have tiny eyes in those plates, with lenses made of mineral.",
     photos: [
@@ -719,6 +795,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Velella velella",
     group: 'ocean',
     confidence: 'sure',
+    place: "California",
     shore: 'mention',
     note: "Not one animal but a colony of polyps. Its sail is set at an angle, so the wind sorts left- and right-sailing forms onto different shores.",
     photos: [
@@ -731,6 +808,7 @@ export const wildAnimals: WildAnimal[] = [
     scientificName: "Ophiuroidea",
     group: 'ocean',
     confidence: 'group',
+    place: "Monterey Bay, California",
     shore: 'mention',
     note: "Not a true sea star: it rows along with snake-like arms and can shed one to escape.",
     photos: [
