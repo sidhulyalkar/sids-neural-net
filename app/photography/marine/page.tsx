@@ -6,6 +6,7 @@ import { HighlightReel } from '@/components/marine/HighlightReel';
 import { MarineClip } from '@/components/marine/MarineClip';
 import { MarineTheatre, Stars } from '@/components/marine/MarineTheatre';
 import { MomentNotes } from '@/components/marine/MomentNotes';
+import { ShoreStills } from '@/components/wild/ShoreStills';
 import {
   bestOfEach,
   clipKey,
@@ -228,6 +229,8 @@ export default function MarinePage() {
           ))}
         </div>
 
+        <ShoreStills />
+
         {unfilmed.length > 0 && (
           <section aria-label="Also met" className="border-t border-white/8 py-10">
             <Label>also met · footage still in review</Label>
@@ -257,6 +260,9 @@ export default function MarinePage() {
           <div className="mt-10 flex flex-wrap gap-5 font-mono text-[9px] uppercase tracking-[0.16em]">
             <Link href="/photography" className="text-white/45 transition hover:text-cyan">
               ← visual cortex
+            </Link>
+            <Link href="/photography/wild" className="text-white/45 transition hover:text-cyan">
+              wild animals →
             </Link>
             <a href="https://github.com/sidhulyalkar/adventure-klip" className="text-white/45 transition hover:text-cyan">
               klip on github ↗
