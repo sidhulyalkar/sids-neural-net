@@ -24,9 +24,11 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 MEDIA_JSON = ROOT / "src" / "data" / "marineMedia.json"
@@ -60,6 +62,35 @@ def rank_key(h: dict) -> tuple:
     return (TIER_ORDER.get(h.get("tier") or "", 3), -(h.get("stars") or 0), h.get("rank") or 0)
 
 
+def safe_id(value) -> str:
+    """Klip moment and sequence ids become file names: letters, digits, - and _ only."""
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", value):
+        raise ValueError(f"invalid media id: {value!r}")
+    return value
+
+
+def media_file(folder: Path, stem: str, ext: str) -> Path | None:
+    """A regular file directly inside the showcase's media/ folder, or None if missing."""
+    root = (folder / "media").resolve()
+    path = root / f"{safe_id(stem)}{ext}"
+    if path.is_symlink() or path.resolve().parent != root:
+        raise ValueError(f"unsafe media path: {path.name}")
+    return path if path.is_file() else None
+
+
+def check_media_base(base: str, media_out) -> None:
+    if base == "/marine":
+        if media_out:
+            raise SystemExit("--media-out needs --media-base, the https URL those files will be served from")
+        return
+    u = urlsplit(base)
+    host = u.hostname or ""
+    if (u.scheme != "https" or not host or u.username or u.password or u.query or u.fragment or not media_out
+            or host.endswith(("googleusercontent.com", "photos.google.com", "photos.app.goo.gl"))):
+        raise SystemExit("--media-base must be a stable https URL used with --media-out "
+                         "(Google Photos links are not video hosts)")
+
+
 def public_seen(h: dict) -> dict | None:
     seen = h.get("seen") or {}
     if seen.get("checkedBy") != "owner":
@@ -83,7 +114,7 @@ def has_location(path: Path) -> bool:
     except ValueError:
         return False
     tags = [doc.get("format", {}).get("tags", {})] + [s.get("tags", {}) for s in doc.get("streams", [])]
-    return any("location" in k.lower() or "gps" in k.lower() for t in tags for k in t)
+    return any(w in k.lower() for t in tags for k in t for w in ("location", "gps", "iso6709"))
 
 
 def place(src: Path, dest: Path, height: int | None, cache: dict) -> None:
@@ -117,6 +148,9 @@ def main(argv=None) -> int:
 
     folder = args.showcase.expanduser()
     doc = json.loads((folder / "highlights.json").read_text(encoding="utf-8"))
+    if doc.get("version") != "klip-highlight-showcase-v1":
+        raise SystemExit(f"{folder} is not a Klip showcase (v1)")
+    check_media_base(args.media_base.rstrip("/"), args.media_out)
     trips = json.loads(TRIPS_JSON.read_text(encoding="utf-8"))["trips"]
     out_dir = (args.media_out.expanduser() if args.media_out else PUBLIC)
     base = args.media_base.rstrip("/")
@@ -135,15 +169,13 @@ def main(argv=None) -> int:
         rows = picked.setdefault(species, [])
         if any(r["id"] == h["id"] for r in rows) or (args.per_species and len(rows) >= args.per_species):
             continue
-        video, poster = folder / "media" / f'{h["id"]}.mp4', folder / "media" / f'{h["id"]}.jpg'
-        if not video.is_file() or not poster.is_file():
+        video, poster = media_file(folder, h["id"], ".mp4"), media_file(folder, h["id"], ".jpg")
+        if not video or not poster:
             missing.append(h["id"])
             continue
         seq_src = None
         if h.get("sequence"):
-            seq_src = folder / "media" / Path(h["sequence"]["video"]).name
-            if not seq_src.is_file():
-                seq_src = None
+            seq_src = media_file(folder, Path(h["sequence"]["video"]).stem, ".mp4")
         rows.append({**h, "_video": video, "_poster": poster, "_seq": seq_src})
 
     # Check every file before writing anything.
@@ -198,7 +230,9 @@ def main(argv=None) -> int:
             cache.pop(name, None)
         CACHE.write_text(json.dumps(cache, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     if not args.dry_run:
-        MEDIA_JSON.write_text(json.dumps(media, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp = MEDIA_JSON.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(media, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp.replace(MEDIA_JSON)
 
     placed = sum((out_dir / n).stat().st_size for n in used if (out_dir / n).is_file())
     summary = {

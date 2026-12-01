@@ -167,22 +167,25 @@ test('the import brings every kept clip of each animal, best first, each file on
       clip('t1', 'sea_turtle', { stars: 4, tier: 'keep', rank: 6, date: '2024-12-25' }),
       clip('w1', 'whale', { stars: 4, tier: 'keep', rank: 7 }),
     ];
-    writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ highlights }));
+    writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ version: 'klip-highlight-showcase-v1', highlights }));
     for (const id of ['s3', 's5', 's4', 'su', 'both', 't1', 'w1', 'seq-1']) {
       execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=navy:s=64x36:d=1', '-y', join(dir, 'media', `${id}.mp4`)]);
       writeFileSync(join(dir, 'media', `${id}.jpg`), 'jpg');
     }
     const run = (...extra: string[]) =>
       JSON.parse(
-        execFileSync('python3', ['scripts/import-klip-marine.py', '--showcase', dir, '--media-out', out, ...extra], {
-          encoding: 'utf8',
-        }),
+        execFileSync(
+          'python3',
+          ['scripts/import-klip-marine.py', '--showcase', dir, '--media-out', out,
+            '--media-base', 'https://media.example.com/marine', ...extra],
+          { encoding: 'utf8' },
+        ),
       );
     const summary = run();
     const media = JSON.parse(readFileSync(mediaJson, 'utf8'));
     const shark = media.species.shark.map((m: { klipId: string }) => m.klipId);
     assert.deepEqual(shark, ['s5', 's4', 'both', 's3', 'su']); // best, stars, Klip order, unrated last; no cap
-    assert.equal(media.species.shark[0].sequence.video, '/marine/klip-seq-1.mp4');
+    assert.equal(media.species.shark[0].sequence.video, 'https://media.example.com/marine/klip-seq-1.mp4');
     assert.deepEqual(media.species.stingray.map((m: { klipId: string }) => m.klipId), ['both']);
     assert.deepEqual(media.species.hawksbill_turtle.map((m: { klipId: string }) => m.klipId), ['t1']);
     assert.equal(media.species.blue_whale.length, 2); // hand-cut whale clips kept
@@ -190,6 +193,19 @@ test('the import brings every kept clip of each animal, best first, each file on
     assert.equal(summary.filesPlaced, 13); // 6 clips and posters, one sequence; "both" copied once, whale skipped
     const floor = run('--min-stars', '4');
     assert.equal(floor.imported.shark, '3 clips: 5 4 4');
+    const refused = (...extra: string[]) =>
+      assert.throws(() =>
+        execFileSync('python3', ['scripts/import-klip-marine.py', '--showcase', dir, '--dry-run', ...extra], {
+          stdio: 'pipe',
+        }),
+      );
+    refused('--media-out', out, '--media-base', 'https://photos.google.com/album/x'); // not a video host
+    refused('--media-out', out); // files outside the repo need a URL
+    writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ version: 'klip-highlight-showcase-v1',
+      highlights: [clip('../escape', 'shark', { stars: 5 })] }));
+    refused(); // ids become file names
+    writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ highlights }));
+    refused(); // not a Klip showcase
   } finally {
     writeFileSync(mediaJson, before);
     rmSync(dir, { recursive: true, force: true });
