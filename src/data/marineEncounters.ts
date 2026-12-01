@@ -435,6 +435,61 @@ export const marineSpecies: MarineSpecies[] = [
       feeding: 'Many reef fish graze algae from rock and coral all day, keeping it from smothering the reef.',
     },
   },
+  {
+    id: 'dolphin',
+    commonName: 'Dolphins',
+    scientificName: 'Odontoceti',
+    family: 'Toothed whales',
+    encounter: { how: 'snorkeling' },
+    recognize: 'A streamlined body, dorsal fin and surfacing to breathe.',
+    lifeStage: 'Exact species and age are not determined from a category label.',
+    behaviour: 'Watch surfacing intervals and group movement without inferring intent.',
+    remarkable: ['Dolphins use sound for communication and many use echolocation.'],
+  },
+  {
+    id: 'octopus',
+    commonName: 'Octopus',
+    scientificName: 'Octopoda',
+    family: 'Cephalopods',
+    encounter: { how: 'snorkeling' },
+    recognize: 'Eight arms and a flexible body.',
+    lifeStage: 'Age and species require more evidence than a general sighting.',
+    behaviour: 'Look for changes in posture, texture and colour.',
+    remarkable: ['Many octopuses can rapidly change their appearance.'],
+  },
+  {
+    id: 'eel',
+    commonName: 'Eels',
+    scientificName: 'Anguilliformes',
+    family: 'Eel group',
+    encounter: { how: 'snorkeling' },
+    recognize: 'An elongated body; look for continuous fin movement.',
+    lifeStage: 'Species and age are unconfirmed.',
+    behaviour: 'Observe whether the animal is sheltered or swimming freely.',
+    remarkable: ['Many eels use narrow crevices as shelter.'],
+  },
+  {
+    id: 'needlefish',
+    commonName: 'Needlefish',
+    scientificName: 'Belonidae',
+    family: 'Needlefish family',
+    encounter: { how: 'snorkeling' },
+    recognize: 'A long slender body and elongated jaws.',
+    lifeStage: 'Species and age are unconfirmed.',
+    behaviour: 'Observe movement relative to the water surface.',
+    remarkable: ['Many needlefish feed near the surface.'],
+  },
+  {
+    id: 'other_animal',
+    commonName: 'Unidentified marine animals',
+    scientificName: 'Unresolved',
+    family: 'Identification pending',
+    encounter: { how: 'snorkeling' },
+    recognize: 'Use the footage to inspect distinguishing features.',
+    lifeStage: 'No life stage is asserted.',
+    behaviour: 'Describe only visible movement and context.',
+    remarkable: ['An unresolved identification is worth preserving without inventing a name.'],
+  },
 ];
 
 type MediaFile = { species: Record<string, MarineMedia[]>; photos?: Record<string, MarinePhoto[]> };
@@ -510,6 +565,7 @@ const TICK_WORDS: Record<string, string> = {
   octopus: 'an octopus',
   dolphin: 'dolphins',
   eel: 'an eel',
+  needlefish: 'a needlefish',
   other_animal: 'another animal',
 };
 
@@ -520,13 +576,14 @@ export function photosFor(id: string): MarinePhoto[] {
 export function mediaFor(id: string): MarineMedia[] {
   const all = (marineMedia as MediaFile).species[id] ?? [];
   // The owner's starred best first, then his rating, then Klip's order.
-  const score = (m: MarineMedia) => (m.best ? 100 : 0) + (m.stars ?? 0) * 10 - (m.rank ?? 9);
-  return [...all].sort((a, b) => score(b) - score(a));
+  return [...all].sort((a, b) => Number(!!b.best) - Number(!!a.best)
+    || (b.stars ?? 0) - (a.stars ?? 0) || (a.rank ?? 0) - (b.rank ?? 0));
 }
 
 /** Species met but not yet filmed well enough to show: field notes only. */
 export function notYetShown(): MarineSpecies[] {
-  return marineSpecies.filter((species) => mediaFor(species.id).length === 0);
+  return marineSpecies.filter((species) => !['dolphin', 'octopus', 'eel', 'needlefish', 'other_animal'].includes(species.id)
+    && mediaFor(species.id).length === 0);
 }
 
 /** Every clip, species by species, best first: what the theatre steps through. */
