@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Bring the best snorkeling clips of each animal from an Adventure-Klip showcase into the
-marine encounters page.
+marine encounters page. By default imports all supplied eligible clips.
 
 Klip's `showcase --sport snorkeling --by-animal` writes highlights.json and media/ (web
-H.264 at most 1080p, camera metadata already removed). This copies the top clips of each
+H.264 at most 1080p, camera metadata already removed). This copies the selected clips of each
 animal into public/marine/ and records them in src/data/marineMedia.json. Hand-made entries
 (the blue whale) are left alone; entries this script made before are replaced.
 
@@ -29,7 +29,9 @@ MEDIA_JSON = ROOT / "src" / "data" / "marineMedia.json"
 PUBLIC = ROOT / "public" / "marine"
 SPECIES_NAMES = {"manta_ray": "manta ray", "eagle_ray": "eagle ray", "stingray": "stingray",
                  "shark": "blacktip reef shark", "hawksbill_turtle": "hawksbill turtle",
-                 "sea_turtle": "sea turtle", "fish": "reef fish"}
+                 "sea_turtle": "sea turtle", "fish": "reef fish", "dolphin": "dolphin",
+                 "octopus": "octopus", "eel": "eel", "needlefish": "needlefish",
+                 "other_animal": "unidentified marine animal"}
 TRIPS_JSON = ROOT / "src" / "data" / "marineTrips.json"
 # Only a model description the owner marked right, and only these fields of it, go public.
 SEEN_FIELDS = ("behaviour", "behaviourNote", "count", "lifeStage", "description", "model", "checkedBy")
@@ -176,7 +178,7 @@ def main(argv=None) -> int:
     out = {k: [m for m in v if m.get("source") != "klip"] for k, v in media["species"].items()}
     for species, rows in picked.items():
         for rank, h in enumerate(rows, 1):
-            name = f"klip-{safe_id(h['id'])}-{sha(h['_video'])[:12]}"
+            name = f"klip-{species}-{safe_id(h['id'])}-{sha(h['_video'])[:12]}"
             seq = None
             if h.get("sequence"):
                 seq_src = h["_sequence"]
