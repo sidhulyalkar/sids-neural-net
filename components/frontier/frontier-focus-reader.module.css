@@ -290,3 +290,5 @@
 @media(max-width:520px) {
   .article { width:calc(100% - 25px); margin:12px auto; padding:19px 14px 24px; }
 }
+
+.archiveNotice{margin:8px clamp(16px,4vw,64px);color:#b8c2cc;font-size:.75rem;line-height:1.4}

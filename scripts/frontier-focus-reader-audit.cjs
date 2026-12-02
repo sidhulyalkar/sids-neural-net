@@ -106,7 +106,15 @@ async function auditBackgroundLatest() {
     const base = new URL(TARGET);
     const snapshotResponse = await page.request.get(base.origin + '/api/frontier/feed');
     assert(snapshotResponse.ok(), 'Snapshot fixture must be available for cached edition test');
-    const snapshot = await snapshotResponse.json();
+    let snapshot = await snapshotResponse.json();
+    if(!snapshot.items.length){
+      const archive=await page.request.get(base.origin+'/api/frontier/feed?archive=1');
+      assert(archive.ok());assert.equal(archive.headers()['x-frontier-live'],'archived-snapshot');
+      snapshot=await archive.json();
+      await page.goto(TARGET,{waitUntil:'domcontentloaded'});
+      assert.equal(await page.locator('[data-frontier-reader]').getAttribute('data-frontier-archived'),'true');
+      await page.locator('article h1').waitFor();
+    }
     if (Date.now() - Date.parse(snapshot.generatedAt) <= 30 * 60_000) {
       return { skipped: true, reason: 'Snapshot is still fresh: background update correctly not required' };
     }
@@ -149,6 +157,7 @@ async function auditBackgroundLatest() {
     assert.equal(await page.locator('section[data-frontier-edition-at]').getAttribute('data-frontier-edition-at'), updatedAt,
       'Applying cached edition must update provenance timestamp');
     assert.equal(await page.locator('article').count(), 1, 'Cached edition must still mount one article');
+    assert.equal(await page.locator('[data-frontier-reader]').getAttribute('data-frontier-archived'),'false');
     const viewport = await page.evaluate(() => ({ documentWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth }));
     assert(viewport.documentWidth <= viewport.viewportWidth + 2,
       'Latest-ready controls must fit narrow mobile layout: ' + JSON.stringify(viewport));
