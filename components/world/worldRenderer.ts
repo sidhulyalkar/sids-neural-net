@@ -927,12 +927,14 @@ export function createWorld(
   // Authored climbable ledges use the same footprint and top height as navigation.
   const climbRocks: THREE.Mesh[] = [];
   const ledgeGeometry = geo(new THREE.CylinderGeometry(1, 1.15, 1, 8));
+  const climbMarkerParts:Instance[]=[];
   const desertLedgeMat = mat("#c4b299");
   for (const hold of BOULDER_HOLDS) {
     const y = terrainHeight(hold.x, hold.z);
     climbRocks.push(mesh(ledgeGeometry, biomeAt(hold).weights.desert > 0.4 ? desertLedgeMat : rockMat, [hold.x, y + hold.height / 2, hold.z], [hold.radius, hold.height, hold.radius]));
-    mesh(boxGeo, mat("#e7b574"), [hold.x, y + hold.height + 0.03, hold.z], [0.35, 0.04, 0.35]);
+    climbMarkerParts.push({x:hold.x,y:y+hold.height+.03,z:hold.z,sx:.35,sy:.04,sz:.35});
   }
+  instances(boxGeo,mat("#e7b574"),climbMarkerParts).name="climbing-hold-markers";
   // Decorative boulders are low enough to step over; tree trunks have collision.
   instances(rockGeo, rockMat, boulders);
   const trunks: Instance[] = [],
@@ -1173,7 +1175,8 @@ export function createWorld(
   instances(cylinder, mat("#5e3b28"), rampStringers);
   // Natural redwood skate grove: single authoritative riding heightfield.
   // Static procedural wood art is isolated and fully disposable.
-  const skateGrove=createWorldSkateGrove(scene,groundHeight);
+  const skateGrove=createWorldSkateGrove(scene,groundHeight,true);
+  canvas.dataset.groveStaticPoolSavings=String(skateGrove.batching.before-skateGrove.batching.after);
   const groveHalfpipe=createGroveHalfpipe(scene);
   canvas.dataset.mountainHalfpipe="absent";
   canvas.dataset.glacierCave="absent";
@@ -1427,7 +1430,7 @@ export function createWorld(
     ...sceneryCamera.volumes,
   ]);
   canvas.dataset.discGolfRenderedVolumes=String(sceneryCamera.count);
-  const explorer = new THREE.Group();
+  const explorer = new THREE.Group();explorer.name="Explorer avatar";
   const bodyRoot = new THREE.Group();
   explorer.add(bodyRoot);
   scene.add(explorer);
@@ -2059,7 +2062,7 @@ export function createWorld(
   // Shasta is defined from Sid's supplied photo set rather than a generic husky palette.
   // Keep the character-specific appearance data in shastaCharacter.ts so geometry,
   // texture blocking and future model upgrades share one source of truth.
-  const shasta = new THREE.Group();
+  const shasta = new THREE.Group();shasta.name="Shasta avatar";
   shasta.rotation.order = "YXZ";
   scene.add(shasta);
   // Root follows ground, while the full-body pose rotates around Shasta's
@@ -8504,7 +8507,7 @@ export function createWorld(
       skateHud.remove();skateTouch.remove();skateResult.remove();arcadeTrailHud.remove();
       jetHud.remove();jetAnnounce.remove();jetTouch.remove();jetNotice.remove();jetChooser.remove();
       jetskiVisual.root.traverse(object=>{
-        if(object instanceof THREE.Mesh){object.geometry.dispose();
+        if(object instanceof THREE.Mesh){if(object instanceof THREE.InstancedMesh)object.dispose();object.geometry.dispose();
           const mat=object.material;
           if(Array.isArray(mat))mat.forEach(m=>m.dispose());else mat.dispose();}
       });
