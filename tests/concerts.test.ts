@@ -17,7 +17,10 @@ const iso = /^\d{4}-\d{2}-\d{2}$/;
 
 test('ids are unique and every show has at least one set', () => {
   assert.equal(new Set(concerts.map((c) => c.id)).size, concerts.length);
-  for (const c of concerts) assert.ok(setsOf(c).length > 0, c.id);
+  for (const c of concerts) {
+    // A festival found only in the ticket emails may still be waiting on its day's lineup.
+    if (setsOf(c).length === 0) assert.ok(c.review && c.kind === 'festival' && c.note, c.id);
+  }
 });
 
 test('pinned dates are ISO and confidence matches what is known', () => {
@@ -81,4 +84,16 @@ test('trip and chapter pages get their shows', () => {
   const houShows = concertsInChapter(hou);
   assert.ok(houShows.length >= 20);
   assert.ok(houShows.every((c) => c.city?.endsWith(', TX')));
+});
+
+test('ticket finds are pinned, flagged for review, and land on their trips and chapters', () => {
+  const awake = concerts.find((c) => c.id === 'illenium-awake-2018')!;
+  assert.equal(awake.date, '2018-11-23');
+  assert.equal(awake.venue, 'Bill Graham Civic Auditorium');
+  assert.ok(concertsOnTrip('oahu-2024').some((c) => c.id === 'volpeverse-2024'));
+  assert.ok(concertsOnTrip('new-york-2023').some((c) => c.id === 'gov-ball-2023'));
+  const bay = chapters.find((c) => c.id === 'bay-area-now')!;
+  assert.ok(concertsInChapter(bay).some((c) => c.id === 'dabin-frost-2024'));
+  for (const c of concerts) if (c.confidence === 'ticket') assert.ok(c.date, c.id);
+  assert.ok(concerts.filter((c) => c.review).length > 0);
 });

@@ -4,9 +4,12 @@
  *
  * Rules:
  * - The artists and grouping come from Sid's list; names are normalised to how the artists spell them.
- * - `confidence: 'confirmed'` means a published date for the lineup and videos in the library that night.
- *   `'published'` means a published date only. `'approx'` means the date is not pinned yet: `when` says the era,
- *   taken from where the show sits in Sid's list between dated shows. Nothing approximate shows a day.
+ * - `confidence: 'confirmed'` means a date from a ticket confirmation or the published lineup, and videos in the
+ *   library that night. `'ticket'` means the date on Sid's ticket only; `'published'` a published date only.
+ *   `'approx'` means the date is not pinned yet: `when` says the era, taken from where the show sits in Sid's
+ *   list between dated shows. Nothing approximate shows a day.
+ * - Shows found in Sid's ticket emails but missing from his own list carry `review: true` until he confirms them.
+ *   Ticket emails are read for the event, date and venue only; nothing else from them is used.
  * - Shows link to the trip they were part of (src/data/travel.ts), or to the chapter Sid was living in.
  */
 
@@ -31,7 +34,7 @@ export type Concert = {
   when?: string;
   /** For ordering unpinned shows among pinned ones. */
   sort: string;
-  confidence: 'confirmed' | 'published' | 'approx';
+  confidence: 'confirmed' | 'ticket' | 'published' | 'approx';
   venue?: string;
   city?: string;
   sets: SetEntry[];
@@ -44,6 +47,8 @@ export type Concert = {
   /** Videos in the library that night, when counted. */
   videos?: number;
   sources?: string[];
+  /** Found in my ticket emails but not on my own list yet: for me to confirm. */
+  review?: boolean;
 };
 
 const s = (...names: string[]): SetEntry[] => names.map((name) => ({ name }));
@@ -52,20 +57,36 @@ const SL = 'Stereo Live';
 const NINE = '9PM Music Venue';
 const HOU = 'Houston, TX';
 const SD = 'San Diego, CA';
+const SF = 'San Francisco, CA';
+const MIDWAY = 'The Midway';
 
 export const concerts: Concert[] = [
+  // 2016, before college.
+  {
+    id: 'geazy-logic-2016',
+    title: 'G-Eazy & Logic: The Endless Summer Tour',
+    kind: 'show',
+    date: '2016-07-08',
+    sort: '2016-07-08',
+    confidence: 'ticket',
+    venue: 'Shoreline Amphitheatre',
+    city: 'Mountain View, CA',
+    sets: s('G-Eazy', 'Logic'),
+    review: true,
+  },
+
   // 2018 and 2019, the San Diego years.
   {
     id: 'illenium-awake-2018',
     title: 'Illenium: Awake Tour 2.0',
     kind: 'show',
-    date: '2018-11-21',
-    sort: '2018-11-21',
-    confidence: 'published',
+    date: '2018-11-23',
+    sort: '2018-11-23',
+    confidence: 'confirmed',
     venue: 'Bill Graham Civic Auditorium',
     city: 'San Francisco, CA',
-    note: 'The hometown kickoff of the Awake 2.0 tour, the night before Thanksgiving.',
-    sources: ['https://sfbayca.com/?p=321320'],
+    note: 'The Bay Area night of the Awake 2.0 tour, the day after Thanksgiving.',
+    videos: 5,
     sets: [
       { name: 'Illenium', note: 'Awake live show, with Trivecta and Dabin on guitars' },
       ...s('Vanic', 'KJ Sawka'),
@@ -82,6 +103,17 @@ export const concerts: Concert[] = [
     city: SD,
     sets: s('RL Grime', 'k?d', 'Ray Volpe'),
     sources: ['https://pechangaarenasd.com/?p=5680'],
+  },
+  {
+    id: 'ghastly-ritual-2019',
+    title: 'Ghastly presents Ritual',
+    kind: 'show',
+    date: '2019-03-27',
+    sort: '2019-03-27',
+    confidence: 'ticket',
+    city: SD,
+    sets: s('Ghastly'),
+    review: true,
   },
   {
     id: 'ultra-2019',
@@ -128,8 +160,9 @@ export const concerts: Concert[] = [
   },
   { id: 'elephante-omnia-2019', title: 'Elephante', kind: 'show', when: '2019, San Diego', sort: '2019-06-02', confidence: 'approx', venue: 'Omnia', city: SD, sets: s('Elephante') },
   { id: 'lookas-bassmnt-2019', title: 'Lookas', kind: 'show', when: '2019, San Diego', sort: '2019-06-03', confidence: 'approx', venue: 'Bassmnt', city: SD, sets: s('Lookas') },
-  { id: 'quix-bassmnt-2019', title: 'QUIX', kind: 'show', when: '2019, San Diego', sort: '2019-06-04', confidence: 'approx', venue: 'Bassmnt', city: SD, sets: s('QUIX') },
   { id: 'armnhmr-bassmnt-2019', title: 'ARMNHMR', kind: 'show', when: '2019, San Diego', sort: '2019-06-05', confidence: 'approx', venue: 'Bassmnt', city: SD, sets: s('ARMNHMR') },
+  { id: 'droeloe-bassmnt-2019', title: 'DROELOE', kind: 'show', date: '2019-08-03', sort: '2019-08-03', confidence: 'ticket', venue: 'Bassmnt', city: SD, sets: s('DROELOE'), review: true },
+  { id: 'quix-bassmnt-2019', title: 'QUIX', kind: 'show', date: '2019-10-05', sort: '2019-10-05', confidence: 'ticket', venue: 'Bassmnt', city: SD, sets: s('QUIX') },
   {
     id: 'alchemy-2019',
     title: 'The Alchemy Tour',
@@ -156,22 +189,64 @@ export const concerts: Concert[] = [
     sources: ['https://pechangaarenasd.com/?p=6266'],
   },
   {
+    id: 'gryffin-soma-2019',
+    title: 'Gryffin',
+    kind: 'show',
+    date: '2019-12-07',
+    sort: '2019-12-07',
+    confidence: 'confirmed',
+    venue: 'SOMA',
+    city: SD,
+    sets: [{ name: 'Gryffin', note: 'VIP' }],
+    note: 'The meet & greet package, the night after Illenium.',
+    videos: 5,
+  },
+  {
     id: 'omfg-2019',
-    title: 'OMFG New Year’s Eve',
+    title: 'OMFG! New Year’s Eve',
     kind: 'festival',
-    when: 'New Year’s Eve 2019',
-    sort: '2019-12-31',
-    confidence: 'approx',
-    venue: 'Pechanga Arena',
+    date: '2019-12-30',
+    to: '2019-12-31',
+    sort: '2019-12-30',
+    confidence: 'confirmed',
+    venue: 'LED Dome, Pechanga Arena',
     city: SD,
     sets: s('SLANDER'),
-    note: 'Library has videos on Dec 31, 2019 and Jan 1, 2020; the night is not yet matched to a set time.',
+    note: 'LED Presents’ two-night New Year’s run. The videos are from the 31st into New Year’s Day.',
+    videos: 24,
   },
-  { id: 'gryffin-soma-2019', title: 'Gryffin', kind: 'show', when: '2019, San Diego', sort: '2019-12-20', confidence: 'approx', venue: 'Soma', city: SD, sets: [{ name: 'Gryffin', note: 'VIP' }] },
 
-  // Late 2021 to early 2022: Nova SD and the Sentiment Tour.
-  { id: 'jauz-otde-nova', title: 'Jauz: Off the Deep End', kind: 'show', when: '2021–22, San Diego', sort: '2022-01-01', confidence: 'approx', venue: 'Nova SD', city: SD, sets: [{ name: 'Jauz', note: 'Off the Deep End set' }] },
-  { id: 'elephante-nova', title: 'Elephante', kind: 'show', when: '2021–22, San Diego', sort: '2022-01-02', confidence: 'approx', venue: 'Nova SD', city: SD, sets: s('Elephante') },
+  // 2020 and 2021.
+  { id: 'riot-ten-hob-2020', title: 'Riot Ten', kind: 'show', date: '2020-02-28', sort: '2020-02-28', confidence: 'ticket', venue: 'House of Blues', city: SD, sets: s('Riot Ten'), review: true },
+  {
+    id: 'mitis-palladium-2021',
+    title: 'MitiS',
+    kind: 'show',
+    date: '2021-09-25',
+    sort: '2021-09-25',
+    confidence: 'confirmed',
+    venue: 'Hollywood Palladium',
+    city: 'Los Angeles, CA',
+    sets: s('MitiS'),
+    trip: 'los-angeles-2021',
+    videos: 25,
+    review: true,
+  },
+
+  // Early 2022: the last months in San Diego, and the Sentiment Tour.
+  { id: 'subtronics-soma-2022', title: 'Subtronics', kind: 'show', date: '2022-01-22', sort: '2022-01-22', confidence: 'ticket', venue: 'SOMA', city: SD, sets: s('Subtronics'), review: true },
+  {
+    id: 'jauz-otde-nova',
+    title: 'Jauz: Off the Deep End',
+    kind: 'show',
+    date: '2022-03-04',
+    sort: '2022-03-04',
+    confidence: 'confirmed',
+    venue: 'Nova SD',
+    city: SD,
+    sets: [{ name: 'Jauz', note: 'Off the Deep End set' }],
+    videos: 6,
+  },
   {
     id: 'sentiment-tour-2022',
     title: 'Said the Sky: Sentiment Tour',
@@ -187,19 +262,65 @@ export const concerts: Concert[] = [
     sources: ['https://www.concertarchives.org/venues/grand-park?year=2022'],
   },
 
-  // Houston, 2022: between moving in April and Freaky Deaky in October.
-  { id: 'sullivan-king-9pm', title: 'Sullivan King', kind: 'show', when: '2022, Houston', sort: '2022-05-01', confidence: 'approx', venue: NINE, city: HOU, sets: s('Sullivan King') },
-  { id: 'trivecta-9pm', title: 'Trivecta', kind: 'show', when: '2022, Houston', sort: '2022-05-02', confidence: 'approx', venue: NINE, city: HOU, sets: s('Trivecta', 'Mashbit') },
-  { id: 'said-the-sky-9pm', title: 'Said the Sky', kind: 'show', when: '2022, Houston', sort: '2022-05-03', confidence: 'approx', venue: NINE, city: HOU, sets: s('Said the Sky', 'Midnight Kids', 'Elohim', 'Olivver the Kid') },
-  { id: 'ray-volpe-sl', title: 'Ray Volpe', kind: 'show', when: '2022, Houston', sort: '2022-05-04', confidence: 'approx', venue: SL, city: HOU, sets: s('Ray Volpe', 'Soltan') },
-  { id: 'kill-the-noise-sl', title: 'Kill the Noise', kind: 'show', when: '2022, Houston', sort: '2022-05-05', confidence: 'approx', venue: SL, city: HOU, sets: s('Kill the Noise') },
-  { id: 'bear-grillz-9pm', title: 'Bear Grillz', kind: 'show', when: '2022, Houston', sort: '2022-05-06', confidence: 'approx', venue: NINE, city: HOU, sets: s('Bear Grillz', 'Stoned Level', 'Oddprophet', 'OG Nixin') },
-  { id: 'chassi-9pm', title: 'Chassi', kind: 'show', when: '2022, Houston', sort: '2022-05-07', confidence: 'approx', venue: NINE, city: HOU, sets: s('Chassi', 'Versa', 'Ruvlo') },
-  { id: 'jason-ross-sl', title: 'Jason Ross', kind: 'show', when: '2022, Houston', sort: '2022-05-08', confidence: 'approx', venue: SL, city: HOU, sets: s('Jason Ross', 'Gem & Tauri') },
-  { id: 'yetep-sl', title: 'Yetep & Friends', kind: 'show', when: '2022, Houston', sort: '2022-05-09', confidence: 'approx', venue: SL, city: HOU, sets: s('Yetep', 'Senza b2b echoD', 'Danny Olson') },
-  { id: 'brondo-sl', title: 'Brondo', kind: 'show', when: '2022, Houston', sort: '2022-05-10', confidence: 'approx', venue: SL, city: HOU, sets: s('Brondo') },
-  { id: 'spag-heddy-sl', title: 'Spag Heddy', kind: 'show', when: '2022, Houston', sort: '2022-05-11', confidence: 'approx', venue: SL, city: HOU, sets: [{ name: 'Spag Heddy' }, { name: 'Tynan b2b Hydraulix', note: 'drum & bass set' }] },
-  { id: 'wooli-rise', title: 'Wooli', kind: 'show', when: '2022, Houston', sort: '2022-09-01', confidence: 'approx', venue: 'RISE Rooftop', city: HOU, sets: s('Wooli') },
+  // Houston, 2022, with a few nights back in San Diego.
+  { id: 'dj-soda-sl-2022', title: 'DJ SODA', kind: 'show', date: '2022-05-07', sort: '2022-05-07', confidence: 'ticket', venue: SL, city: HOU, sets: s('DJ SODA'), review: true },
+  {
+    id: 'said-the-sky-9pm',
+    title: 'Said the Sky',
+    kind: 'show',
+    date: '2022-05-19',
+    sort: '2022-05-19',
+    confidence: 'confirmed',
+    venue: NINE,
+    city: HOU,
+    sets: s('Said the Sky', 'Midnight Kids', 'Elohim', 'Olivver the Kid'),
+    videos: 7,
+  },
+  { id: 'jvna-rise-2022', title: 'JVNA', kind: 'show', date: '2022-05-27', sort: '2022-05-27', confidence: 'ticket', venue: 'RISE Rooftop', city: HOU, sets: s('JVNA'), review: true },
+  { id: 'yellow-claw-nova-2022', title: 'Yellow Claw', kind: 'show', date: '2022-06-03', sort: '2022-06-03', confidence: 'confirmed', venue: 'Nova SD', city: SD, sets: s('Yellow Claw'), videos: 8, review: true },
+  {
+    id: 'bassjackers-boat-2022',
+    title: 'Spinnin’ Sessions Boat Party',
+    kind: 'show',
+    date: '2022-06-10',
+    sort: '2022-06-10',
+    confidence: 'ticket',
+    venue: 'San Diego Bay',
+    city: SD,
+    sets: s('Bassjackers', 'Firebeatz'),
+    review: true,
+  },
+  { id: 'sullivan-king-9pm', title: 'Sullivan King', kind: 'show', date: '2022-06-18', sort: '2022-06-18', confidence: 'confirmed', venue: NINE, city: HOU, sets: s('Sullivan King'), videos: 21 },
+  { id: 'kill-the-noise-sl', title: 'Kill the Noise: Embrace Album Tour', kind: 'show', date: '2022-07-02', sort: '2022-07-02', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Kill the Noise'), videos: 24 },
+  { id: 'trivecta-9pm', title: 'Trivecta', kind: 'show', date: '2022-07-29', sort: '2022-07-29', confidence: 'confirmed', venue: NINE, city: HOU, sets: s('Trivecta', 'Mashbit'), videos: 28 },
+  { id: 'bear-grillz-9pm', title: 'Bear Grillz', kind: 'show', date: '2022-08-20', sort: '2022-08-20', confidence: 'confirmed', venue: NINE, city: HOU, sets: s('Bear Grillz', 'Stoned Level', 'Oddprophet', 'OG Nixin'), videos: 50 },
+  { id: 'chassi-9pm', title: 'Chassi', kind: 'show', when: '2022, Houston', sort: '2022-08-25', confidence: 'approx', venue: NINE, city: HOU, sets: s('Chassi', 'Versa', 'Ruvlo') },
+  { id: 'ray-volpe-sl', title: 'Ray Volpe', kind: 'show', date: '2022-08-27', sort: '2022-08-27', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Ray Volpe', 'Soltan'), videos: 34 },
+  { id: 'yetep-sl', title: 'Yetep & Friends', kind: 'show', date: '2022-09-10', sort: '2022-09-10', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Yetep', 'Senza b2b echoD', 'Danny Olson'), videos: 16 },
+  { id: 'jason-ross-sl', title: 'Jason Ross: The Atlas Tour', kind: 'show', date: '2022-09-30', sort: '2022-09-30', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Jason Ross', 'Gem & Tauri'), videos: 15 },
+  {
+    id: 'spag-heddy-sl',
+    title: 'Spag Heddy',
+    kind: 'show',
+    date: '2022-10-15',
+    sort: '2022-10-15',
+    confidence: 'confirmed',
+    venue: SL,
+    city: HOU,
+    sets: [{ name: 'Spag Heddy' }, { name: 'Tynan b2b Hydraulix', note: 'drum & bass set' }],
+    videos: 17,
+  },
+  {
+    id: 'wooli-rise',
+    title: 'Freaky Deaky Afterparty ft. Wooli',
+    kind: 'show',
+    date: '2022-10-29',
+    sort: '2022-10-29',
+    confidence: 'ticket',
+    venue: 'RISE Rooftop',
+    city: HOU,
+    sets: s('Wooli'),
+  },
   {
     id: 'freaky-deaky-2022',
     title: 'Freaky Deaky',
@@ -215,6 +336,9 @@ export const concerts: Concert[] = [
     videos: 105,
     sources: ['https://www.jambase.com/festival/freaky-deaky-2022'],
   },
+  { id: 'inhuman-rise-2022', title: 'Halloween at RISE', kind: 'show', date: '2022-10-31', sort: '2022-10-31', confidence: 'ticket', venue: 'RISE Rooftop', city: HOU, sets: s('INHUMAN', 'OMAS', 'Xorcist'), review: true },
+  { id: 'brondo-sl', title: 'Brondo', kind: 'show', date: '2022-11-04', sort: '2022-11-04', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Brondo'), videos: 12 },
+  { id: 'elephante-nova', title: 'Elephante: Heavy Glow Tour', kind: 'show', date: '2022-11-11', sort: '2022-11-11', confidence: 'ticket', venue: 'Nova SD', city: SD, sets: s('Elephante') },
   {
     id: 'blanke-aeon-2022',
     title: 'Blanke: AEON:MODE',
@@ -249,8 +373,20 @@ export const concerts: Concert[] = [
   },
 
   // 2023.
-  { id: 'kai-wachi-sl', title: 'Kai Wachi', kind: 'show', when: '2023, Houston', sort: '2023-01-05', confidence: 'approx', venue: SL, city: HOU, sets: s('Kai Wachi', 'Hairitage') },
-  { id: 'kd-sl', title: 'k?d', kind: 'show', when: '2023, Houston', sort: '2023-01-06', confidence: 'approx', venue: SL, city: HOU, sets: s('k?d', 'Frosttop') },
+  { id: 'kai-wachi-sl', title: 'Kai Wachi: SKINS Tour', kind: 'show', date: '2023-01-14', sort: '2023-01-14', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Kai Wachi', 'Hairitage'), videos: 23 },
+  { id: 'kd-sl', title: 'k?d: Cage Script Tour', kind: 'show', date: '2023-01-27', sort: '2023-01-27', confidence: 'confirmed', venue: SL, city: HOU, sets: s('k?d', 'Frosttop', 'Chyl'), videos: 12 },
+  {
+    id: 'barely-alive-sl',
+    title: 'Barely Alive: Feel the Panic Tour',
+    kind: 'show',
+    when: 'Early 2023, Houston',
+    sort: '2023-02-01',
+    confidence: 'approx',
+    venue: SL,
+    city: HOU,
+    sets: s('Barely Alive', "Hi I'm Ghost"),
+    note: 'Ticket bought 23 Jan 2023; the show date is not on it.',
+  },
   {
     id: 'antifractal-2023',
     title: 'Subtronics: ANTIFRACTAL Tour',
@@ -265,12 +401,38 @@ export const concerts: Concert[] = [
     sources: ['https://concertful.com/event/649635'],
   },
   { id: 'emorfik-purple-hippo', title: 'Emorfik', kind: 'show', when: '2023, Houston', sort: '2023-02-20', confidence: 'approx', venue: 'Purple Hippo at NDC', city: HOU, sets: s('Emorfik', 'GorillaT') },
-  { id: 'layz-sl', title: 'LAYZ', kind: 'show', when: '2023, Houston', sort: '2023-03-01', confidence: 'approx', venue: SL, city: HOU, sets: s('LAYZ', 'Versa') },
-  { id: 'barely-alive-sl', title: 'Barely Alive', kind: 'show', when: '2023, Houston', sort: '2023-03-02', confidence: 'approx', venue: SL, city: HOU, sets: s('Barely Alive', "Hi I'm Ghost") },
-  { id: 'ghengar-sl', title: 'Ghastly: GHENGAR', kind: 'show', when: '2023, Houston', sort: '2023-03-03', confidence: 'approx', venue: SL, city: HOU, sets: [{ name: 'GHENGAR', note: 'Ghastly’s heavier project' }, { name: 'Muerte' }] },
-  { id: 'gareth-emery-sl', title: 'Gareth Emery', kind: 'show', when: '2023, Houston', sort: '2023-03-04', confidence: 'approx', venue: SL, city: HOU, sets: s('Gareth Emery') },
-  { id: 'space-laces-sl', title: 'Space Laces', kind: 'show', when: '2023, Houston', sort: '2023-03-05', confidence: 'approx', venue: SL, city: HOU, sets: s('Space Laces') },
-  { id: 'funtcase-sl', title: 'Funtcase', kind: 'show', when: '2023, Houston', sort: '2023-03-06', confidence: 'approx', venue: SL, city: HOU, sets: s('Funtcase') },
+  { id: 'layz-sl', title: 'LAYZ: Eye of the Storm', kind: 'show', date: '2023-03-18', sort: '2023-03-18', confidence: 'confirmed', venue: SL, city: HOU, sets: s('LAYZ', 'Versa'), videos: 13 },
+  { id: 'space-laces-sl', title: 'Space Laces', kind: 'show', date: '2023-04-08', sort: '2023-04-08', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Space Laces'), videos: 11 },
+  {
+    id: 'ghengar-sl',
+    title: 'Ghastly presents GHENGAR',
+    kind: 'show',
+    date: '2023-04-28',
+    sort: '2023-04-28',
+    confidence: 'confirmed',
+    venue: SL,
+    city: HOU,
+    sets: [{ name: 'GHENGAR', note: 'Ghastly’s heavier project' }, { name: 'Muerte' }],
+    videos: 12,
+  },
+  { id: 'funtcase-sl', title: 'Funtcase', kind: 'show', date: '2023-05-06', sort: '2023-05-06', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Funtcase'), videos: 2 },
+  { id: 'gareth-emery-sl', title: 'Gareth Emery', kind: 'show', date: '2023-06-02', sort: '2023-06-02', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Gareth Emery'), videos: 12 },
+  {
+    id: 'gov-ball-2023',
+    title: 'Governors Ball',
+    kind: 'festival',
+    date: '2023-06-10',
+    sort: '2023-06-10',
+    confidence: 'confirmed',
+    venue: 'Flushing Meadows Corona Park',
+    city: 'Queens, NY',
+    sets: [{ name: 'ODESZA', note: 'Saturday headliner' }],
+    note: 'A Saturday ticket, the night before Excision. The rest of the day’s sets are still to match.',
+    trip: 'new-york-2023',
+    videos: 12,
+    review: true,
+    sources: ['https://www.timeout.com/newyork/news/the-governors-ball-2023-lineup-has-been-announced-and-its-amazing-011723'],
+  },
   {
     id: 'excision-mirage-2023',
     title: 'Excision at the Brooklyn Mirage',
@@ -285,9 +447,10 @@ export const concerts: Concert[] = [
     videos: 24,
     sources: ['https://concerts50.com/show/excision-in-brooklyn-tickets-jun-11-2023'],
   },
-  { id: 'trivecta-sl', title: 'Trivecta', kind: 'show', when: '2023, Houston', sort: '2023-07-01', confidence: 'approx', venue: SL, city: HOU, sets: s('Trivecta') },
-  { id: 'atliens-nova', title: 'ATLiens', kind: 'show', when: '2023, San Diego', sort: '2023-07-02', confidence: 'approx', venue: 'Nova SD', city: SD, sets: s('ATLiens', 'Felmax') },
-  { id: 'snails-bloom', title: 'Snails', kind: 'show', when: '2023, San Diego', sort: '2023-07-03', confidence: 'approx', venue: 'Bloom', city: SD, sets: s('Snails', 'Pixel Terror') },
+  { id: 'trivecta-sl', title: 'Trivecta', kind: 'show', date: '2023-06-16', sort: '2023-06-16', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Trivecta'), videos: 16 },
+  { id: 'atliens-nova', title: 'Bassrush presents ATLiens', kind: 'show', date: '2023-07-28', sort: '2023-07-28', confidence: 'ticket', venue: 'Nova SD', city: SD, sets: s('ATLiens', 'Felmax') },
+  { id: 'cash-cash-nova-2023', title: 'Cash Cash', kind: 'show', date: '2023-07-29', sort: '2023-07-29', confidence: 'ticket', venue: 'Nova SD', city: SD, sets: s('Cash Cash'), review: true },
+  { id: 'snails-bloom', title: 'Snails', kind: 'show', when: '2023, San Diego', sort: '2023-07-30', confidence: 'approx', venue: 'Bloom', city: SD, sets: s('Snails', 'Pixel Terror') },
   {
     id: 'slander-abw-2023',
     title: 'SLANDER presents A Better World',
@@ -338,7 +501,9 @@ export const concerts: Concert[] = [
     videos: 33,
     sources: ['https://www.timeout.com/newyork/nightlife/electric-zoo', 'https://uproxx.com/music/electric-zoo-set-times-2023/'],
   },
-  { id: 'crankdat-sl', title: 'Crankdat', kind: 'show', when: 'Fall 2023, Houston', sort: '2023-10-15', confidence: 'approx', venue: SL, city: HOU, sets: s('Crankdat', 'Samplifire', 'Louisjayxx') },
+  { id: 'cheat-codes-noto-2023', title: 'Cheat Codes', kind: 'show', date: '2023-09-08', sort: '2023-09-08', confidence: 'ticket', venue: 'NOTO', city: HOU, sets: s('Cheat Codes'), review: true },
+  { id: 'atliens-sl-2023', title: 'ATLiens', kind: 'show', date: '2023-09-09', sort: '2023-09-09', confidence: 'confirmed', venue: SL, city: HOU, sets: s('ATLiens', 'YOOKiE', 'Shiverz', 'Cyclops'), videos: 5, review: true },
+  { id: 'crankdat-sl', title: 'Crankdat', kind: 'show', date: '2023-10-20', sort: '2023-10-20', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Crankdat', 'Samplifire', 'Louisjayxx'), videos: 18 },
   {
     id: 'give-thanks-2023',
     title: 'Give Thanks Festival',
@@ -354,8 +519,107 @@ export const concerts: Concert[] = [
     videos: 36,
     sources: ['https://www.edmtunes.com/?p=344019'],
   },
-  { id: 'eptic-sl', title: 'Eptic', kind: 'show', when: 'Late 2023, Houston', sort: '2023-12-05', confidence: 'approx', venue: SL, city: HOU, sets: s('Eptic', 'Eliminate') },
-  { id: 'kompany-sl', title: 'Kompany', kind: 'show', when: 'Late 2023, Houston', sort: '2023-12-06', confidence: 'approx', venue: SL, city: HOU, sets: s('Kompany', 'GorillaT') },
+  { id: 'eptic-sl', title: 'Eptic: Hell on Earth', kind: 'show', date: '2023-12-08', sort: '2023-12-08', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Eptic', 'Eliminate'), videos: 12 },
+  { id: 'kompany-sl', title: 'Kompany presents Quorum', kind: 'show', date: '2023-12-15', sort: '2023-12-15', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Kompany', 'GorillaT'), videos: 31 },
+
+  // 2024 onward: back in the Bay Area.
+  {
+    id: 'illenium-trilogy-la-2024',
+    title: 'Illenium: Trilogy Los Angeles',
+    kind: 'show',
+    date: '2024-02-03',
+    sort: '2024-02-03',
+    confidence: 'confirmed',
+    venue: 'SoFi Stadium',
+    city: 'Inglewood, CA',
+    sets: [{ name: 'Illenium', note: 'three sets, night two' }],
+    videos: 32,
+    review: true,
+    sources: ['https://www.sofistadium.com/events/detail/illenium'],
+  },
+  { id: 'blanke-emergence-2024', title: 'Blanke: Earth to the Stars, Emergence', kind: 'show', date: '2024-03-30', sort: '2024-03-30', confidence: 'confirmed', venue: MIDWAY, city: SF, sets: s('Blanke'), videos: 15, review: true },
+  { id: 'dabin-frost-2024', title: 'Dabin', kind: 'show', date: '2024-04-28', sort: '2024-04-28', confidence: 'confirmed', venue: 'Frost Amphitheater', city: 'Stanford, CA', sets: s('Dabin'), videos: 16, review: true },
+  { id: 'hedex-mhitr-2024', title: 'Bassrush: HEDEX presents MHITR', kind: 'show', date: '2024-07-26', sort: '2024-07-26', confidence: 'confirmed', venue: MIDWAY, city: SF, sets: s('HEDEX'), videos: 12, review: true },
+  { id: 'zeds-dead-regency-2024', title: 'Zeds Dead', kind: 'show', date: '2024-11-14', sort: '2024-11-14', confidence: 'confirmed', venue: 'The Regency Ballroom', city: SF, sets: s('Zeds Dead'), videos: 7, review: true },
+  {
+    id: 'volpeverse-2024',
+    title: 'Ray Volpe: VOLPEVERSE',
+    kind: 'show',
+    date: '2024-11-16',
+    sort: '2024-11-16',
+    confidence: 'ticket',
+    venue: 'The Republik',
+    city: 'Honolulu, HI',
+    sets: s('Ray Volpe'),
+    trip: 'oahu-2024',
+    review: true,
+  },
+  {
+    id: 'cyclops-desert-2025',
+    title: 'Subtronics presents Cyclops Desert',
+    kind: 'festival',
+    date: '2025-03-07',
+    to: '2025-03-08',
+    sort: '2025-03-07',
+    confidence: 'confirmed',
+    venue: 'Rawhide at Wild Horse Pass',
+    city: 'Chandler, AZ',
+    sets: [{ name: 'Subtronics', note: 'headlined both nights' }],
+    note: 'The rest of the bill is still to match.',
+    videos: 8,
+    review: true,
+    sources: ['https://housewub.org/subtronics-unveils-cyclops-desert-a-two-day-bass-event-in-arizona/'],
+  },
+  {
+    id: 'wobbleland-2025',
+    title: 'Wobbleland',
+    kind: 'festival',
+    date: '2025-07-11',
+    to: '2025-07-12',
+    sort: '2025-07-11',
+    confidence: 'confirmed',
+    venue: 'Cow Palace',
+    city: 'Daly City, CA',
+    sets: s('ATLiens', 'Crankdat', 'LAYZ', 'Skellytyn', 'YDG', 'Midnight Tyrannosaurus', 'Reaper', 'Barely Alive', 'HEYZ'),
+    note: 'Two-day pass. These are the acts on the bill; which sets I caught is still to match.',
+    videos: 71,
+    review: true,
+    sources: ['https://edmidentity.com/?p=253817'],
+  },
+  { id: 'submerged-2025', title: 'Submerged w/ WonkyWilla', kind: 'show', date: '2025-08-09', sort: '2025-08-09', confidence: 'confirmed', venue: 'Public Works', city: SF, sets: s('WonkyWilla'), videos: 6, review: true },
+  { id: 'vanic-temple-2025', title: 'Vanic', kind: 'show', date: '2025-09-12', sort: '2025-09-12', confidence: 'confirmed', venue: 'Temple', city: SF, sets: s('Vanic'), videos: 6, review: true },
+  { id: 'nikademis-f8-2025', title: 'RISE Collective presents Nikademis', kind: 'show', date: '2025-09-19', sort: '2025-09-19', confidence: 'ticket', venue: 'F8', city: SF, sets: s('Nikademis'), review: true },
+  { id: 'hostage-situation-2025', title: 'Hostage Situation', kind: 'show', date: '2025-10-11', sort: '2025-10-11', confidence: 'confirmed', venue: MIDWAY, city: SF, sets: s('Hostage Situation'), videos: 5, review: true },
+  { id: 'sportmode-f8-2026', title: 'RISE Collective presents SPORTMODE', kind: 'show', date: '2026-05-30', sort: '2026-05-30', confidence: 'ticket', venue: 'F8', city: SF, sets: s('SPORTMODE'), review: true },
+  { id: 'atliens-block-party-2026', title: 'ATLiens Block Party', kind: 'show', date: '2026-06-13', sort: '2026-06-13', confidence: 'confirmed', venue: MIDWAY, city: SF, sets: s('ATLiens'), videos: 15, review: true },
+  { id: 'zeds-dead-discovery-2026', title: 'Zeds Dead', kind: 'show', date: '2026-06-20', sort: '2026-06-20', confidence: 'ticket', venue: 'Discovery Meadow', city: 'San Jose, CA', sets: s('Zeds Dead'), review: true },
+  {
+    id: 'btsm-kai-wachi-2026',
+    title: 'Black Tiger Sex Machine & Kai Wachi Block Party',
+    kind: 'show',
+    date: '2026-09-04',
+    sort: '2026-09-04',
+    confidence: 'confirmed',
+    venue: MIDWAY,
+    city: SF,
+    sets: s('Black Tiger Sex Machine', 'Kai Wachi'),
+    videos: 3,
+    review: true,
+  },
+  {
+    id: 'give-thanks-2026',
+    title: 'Give Thanks Festival',
+    kind: 'festival',
+    date: '2026-11-25',
+    sort: '2026-11-25',
+    confidence: 'confirmed',
+    venue: 'San Jose Convention Center',
+    city: 'San Jose, CA',
+    sets: [],
+    note: 'The Wednesday night. The day’s lineup is still to match.',
+    videos: 19,
+    review: true,
+  },
 ];
 
 /** Every set of a show, festival days included. */
@@ -420,10 +684,14 @@ export function concertsOnTrip(tripId: string): Concert[] {
   return concerts.filter((c) => c.trip === tripId);
 }
 
+const BAY = new Set([SF, 'San Jose, CA', 'Stanford, CA', 'Mountain View, CA', 'Daly City, CA']);
+
 /** Which chapter a show without a trip belongs to: it has to be in that chapter's city and dates. */
 const CHAPTER_CITY: Record<string, (c: Concert) => boolean> = {
   'san-diego-years': (c) => c.city === SD,
   'houston-years': (c) => Boolean(c.city?.endsWith(', TX')),
+  'bay-area-growing-up': (c) => BAY.has(c.city ?? ''),
+  'bay-area-now': (c) => BAY.has(c.city ?? ''),
 };
 
 export function concertsInChapter(chapter: { id: string; from: string; to?: string }): Concert[] {

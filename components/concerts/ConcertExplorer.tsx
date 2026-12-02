@@ -7,7 +7,8 @@ import { artistIndex, artistKey, artistsInSet, concertYear, dateLabel, setsOf, t
 export type TripLink = { href: string; label: string };
 
 const CONFIDENCE: Record<Concert['confidence'], string> = {
-  confirmed: 'Date from the published lineup, matched to videos in my library that night',
+  confirmed: 'Date from my ticket or the published lineup, matched to videos in my library that night',
+  ticket: 'Date from my ticket',
   published: 'Date from the published lineup',
   approx: 'Date not pinned yet; placed by when it happened among dated shows',
 };
@@ -107,10 +108,18 @@ export function ConcertExplorer({ concerts, trips }: { concerts: Concert[]; trip
                             {c.kind === 'festival' ? (
                               <span className="ml-2 font-mono text-[9px] uppercase tracking-[0.16em] text-amber/70">festival</span>
                             ) : null}
+                            {c.review ? (
+                              <span
+                                title="Found in my ticket emails; not on my own list yet"
+                                className="ml-2 font-mono text-[9px] uppercase tracking-[0.16em] text-white/35"
+                              >
+                                from tickets
+                              </span>
+                            ) : null}
                           </h4>
                           <p className="m-0 mt-0.5 text-[13px] text-white/45">
                             {[c.venue, c.city].filter(Boolean).join(' · ') || 'Venue to confirm'}
-                            {c.videos ? <span className="text-white/30"> · {c.videos} videos that night</span> : null}
+                            {c.videos ? <span className="text-white/30"> · {c.videos} videos {c.to && c.to !== c.date ? 'those nights' : 'that night'}</span> : null}
                           </p>
                           {c.days ? (
                             <div className="mt-3 space-y-2">
