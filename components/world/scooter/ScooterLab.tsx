@@ -1,0 +1,192 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import {Canvas,useFrame} from "@react-three/fiber";
+import * as THREE from "three";
+import {SCOOTER as G} from "@/lib/world/scooter/geometry";
+import {LAB_COURSE,labHeight,HALF_FLAT,RAMP_RUN,RAMP_HEIGHT} from "@/lib/world/scooter/course";
+import {ScooterSimulation,neutral,type Input,type Trick,type Ride} from "@/lib/world/scooter/simulation";
+import styles from "./scooterLab.module.css";
+
+const axis=new THREE.Vector3(0,Math.cos(G.headsetTilt),-Math.sin(G.headsetTilt));
+const up=new THREE.Vector3(0,1,0);
+const pivot=new THREE.Vector3(0,G.headsetY,G.headsetZ);
+const gripY=G.barHeight-G.headsetY;
+const gripZ=-Math.tan(G.headsetTilt)*gripY;
+const metal="#b7c7cb",grip="#252a2e",teal="#467f83";
+const keysAllowed=new Set(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," ","shift","q","e","r","f"]);
+type Controls={keys:Set<string>;hop:boolean;trick:Trick|null;reset:boolean};
+function Box({position,size,color,roughness=.65}:{position:[number,number,number];size:[number,number,number];color:string;roughness?:number}){
+ return <mesh position={position} castShadow receiveShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={roughness}/></mesh>;
+}
+function Tube({a,b,r,color}:{a:[number,number,number];b:[number,number,number];r:number;color:string}){
+ const p=new THREE.Vector3(...a),q=new THREE.Vector3(...b),d=q.clone().sub(p);
+ const rotation=new THREE.Quaternion().setFromUnitVectors(up,d.clone().normalize());
+ return <mesh position={p.add(q).multiplyScalar(.5)} quaternion={rotation} castShadow><cylinderGeometry args={[r,r,d.length(),12]}/><meshStandardMaterial color={color} metalness={.45} roughness={.38}/></mesh>;
+}
+function Wheel({position,spin}:{position:[number,number,number];spin:React.RefObject<THREE.Group|null>}){
+ return <group position={position}><group ref={spin}>
+  <mesh rotation={[0,0,Math.PI/2]} castShadow><cylinderGeometry args={[G.wheelRadius,G.wheelRadius,G.wheelWidth,24]}/><meshStandardMaterial color="#24292e" roughness={.85}/></mesh>
+  {[-1,1].map(side=><group key={side} position={[side*.014,0,0]}>
+   <mesh rotation={[0,Math.PI/2,0]}><ringGeometry args={[.034,.047,24]}/><meshStandardMaterial color={metal} metalness={.7} roughness={.35} side={THREE.DoubleSide}/></mesh>
+   {Array.from({length:5},(_,i)=><mesh key={i} rotation={[i*2*Math.PI/5,0,0]}><boxGeometry args={[.005,.072,.007]}/><meshStandardMaterial color={metal} metalness={.7}/></mesh>)}
+   <mesh rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.012,.012,.006,12]}/><meshStandardMaterial color={teal}/></mesh>
+  </group>)}
+ </group></group>;
+}
+/** All dynamic bones share one reusable unit cylinder; endpoint solver is allocation-free. */
+function Rider({bones,head,body}:{bones:React.RefObject<(THREE.Mesh|null)[]>;head:React.RefObject<THREE.Group|null>;body:React.RefObject<THREE.Mesh|null>}){
+ return <group>
+  <mesh ref={body} castShadow><capsuleGeometry args={[.135,.34,4,10]}/><meshStandardMaterial color="#344b60"/></mesh>
+  <group ref={head}>
+   <mesh castShadow><sphereGeometry args={[.10,16,12]}/><meshStandardMaterial color="#b98d68"/></mesh>
+   <mesh position={[0,.035,-.015]} castShadow><sphereGeometry args={[.108,16,12,0,Math.PI*2,0,Math.PI*.55]}/><meshStandardMaterial color="#283b43"/></mesh>
+  </group>
+  {Array.from({length:8},(_,i)=><mesh key={i} ref={m=>{bones.current[i]=m;}} castShadow><cylinderGeometry args={[1,1,1,8]}/><meshStandardMaterial color={i<4?"#b98d68":"#39414b"}/></mesh>)}
+  {[0,1].map(i=><mesh key={i} ref={m=>{bones.current[8+i]=m;}} castShadow><boxGeometry args={[.077,.06,.145]}/><meshStandardMaterial color="#e3e4d8"/></mesh>)}
+ </group>;
+}
+function Course(){
+ const surface=useRef<THREE.BufferGeometry>(null);
+ useEffect(()=>{
+  const g=surface.current;if(!g)return;
+  const positions=g.getAttribute("position");
+  for(let i=0;i<positions.count;i++){
+   const x=positions.getX(i),z=-positions.getY(i);
+   positions.setXYZ(i,x,labHeight(x,z),z);
+  }
+  positions.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+ },[]);
+ return <group>
+  <mesh receiveShadow><planeGeometry ref={surface} args={[18,18,144,144]}/><meshStandardMaterial color="#aeb8b4" roughness={.91} side={THREE.DoubleSide}/></mesh>
+  <gridHelper args={[18,18,"#71837e","#8d9b96"]} position={[0,.008,0]}/>
+  {[-1,1].map(side=><group key={side}>
+   <Tube a={[side*(HALF_FLAT+RAMP_RUN),RAMP_HEIGHT+.025,-5.95]} b={[side*(HALF_FLAT+RAMP_RUN),RAMP_HEIGHT+.025,5.95]} r={.027} color={metal}/>
+   <Box position={[side*8.75,RAMP_HEIGHT+.15,0]} size={[.07,.3,11.8]} color="#536c6c"/>
+  </group>)}
+  {LAB_COURSE.rails.map(r=><group key={r.id}>
+   <Tube a={[r.a.x,r.y-.022,r.a.z]} b={[r.b.x,r.y-.022,r.b.z]} r={.022} color={metal}/>
+   {[.1,.9].map(t=><Tube key={t} a={[r.a.x,0,r.a.z+(r.b.z-r.a.z)*t]} b={[r.a.x,r.y-.022,r.a.z+(r.b.z-r.a.z)*t]} r={.022} color="#597474"/>)}
+  </group>)}
+  <Box position={[0,-.075,0]} size={[19,.12,19]} color="#74877e"/>
+ </group>;
+}
+const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+function Stage({controls,onHud}:{controls:React.RefObject<Controls>;onHud:(ride:Ride)=>void}){
+ const simulation=useRef<ScooterSimulation|null>(null);
+ if(!simulation.current)simulation.current=new ScooterSimulation(LAB_COURSE);
+ const root=useRef<THREE.Group>(null),deck=useRef<THREE.Group>(null),fork=useRef<THREE.Group>(null);
+ const front=useRef<THREE.Group>(null),rear=useRef<THREE.Group>(null);
+ const bones=useRef<(THREE.Mesh|null)[]>([]),body=useRef<THREE.Mesh>(null),head=useRef<THREE.Group>(null);
+ const scratch=useRef({a:v(),b:v(),d:v(),hand:v(),foot:v(),knee:v(),hip:v(),shoulder:v(),cam:v(),target:v(),look:v(),q:new THREE.Quaternion()});
+ const clock=useRef(0);
+ const lastFrame=useRef(0);
+ useFrame(({camera},dt)=>{
+  const sim=simulation.current,rig=root.current,deckRig=deck.current,forkRig=fork.current;
+  if(!sim||!rig||!deckRig||!forkRig)return;
+  const k=controls.current;
+  if(k.reset){sim.reset();k.reset=false;}
+  const held=(a:string,b:string)=>k.keys.has(a)||k.keys.has(b);
+  const input:Input={...neutral,kick:held("w","arrowup"),brake:held("s","arrowdown"),steer:Number(held("a","arrowleft"))-Number(held("d","arrowright")),pump:k.keys.has("shift"),grind:k.keys.has("f"),hop:k.hop,trick:k.trick};
+  k.hop=false;k.trick=null;
+  const s=sim.advance(dt,input);
+  rig.position.set(s.x,s.y,s.z);rig.rotation.set(-s.pitch,s.yaw,s.lean,"YXZ");
+  deckRig.quaternion.setFromAxisAngle(axis,s.deck);forkRig.quaternion.setFromAxisAngle(axis,s.bar+s.steer);
+  if(front.current)front.current.rotation.x=s.wheel;
+  if(rear.current)rear.current.rotation.x=s.wheel;
+  const t=scratch.current;
+  const segment=(idx:number,a:THREE.Vector3,b:THREE.Vector3,r:number)=>{
+   const m=bones.current[idx];if(!m)return;
+   t.d.subVectors(b,a);const len=t.d.length();if(len<1e-6)return;
+   m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,t.d.multiplyScalar(1/len));m.scale.set(r,len,r);
+  };
+  const hipY=.69-.22*s.crouch,shoulderY=hipY+.43;
+  if(body.current){body.current.position.set(0,hipY+.22,-.075);body.current.rotation.x=.15+.25*s.crouch;}
+  if(head.current)head.current.position.set(0,shoulderY+.16,.015);
+  const whipping=(s.trick==="whip"||s.trick==="heel")&&s.trickTime<.94;
+  for(let i=0;i<2;i++){
+   const side=i===0?-1:1;
+   t.shoulder.set(side*.155,shoulderY,-.045);
+   t.hand.set(side*(G.barWidth/2-.045),gripY,gripZ).applyQuaternion(forkRig.quaternion).add(pivot);
+   // Release one hand around a barspin rather than dragging arms through each other.
+   if(s.trick==="bar"&&s.trickTime>.12&&s.trickTime<.86&&i===1)t.hand.set(.27,shoulderY-.09,.12);
+   t.a.copy(t.shoulder).lerp(t.hand,.5);t.a.x+=side*.065;t.a.y-=.055;
+   segment(i*2,t.shoulder,t.a,.038);segment(i*2+1,t.a,t.hand,.031);
+   t.hip.set(side*.08,hipY,-.095);
+   t.foot.set(0,G.deckTop+.034,i===0?.012:-.145).sub(pivot).applyQuaternion(deckRig.quaternion).add(pivot);
+   if(whipping)t.foot.set(side*.12,.21+.16*Math.sin(Math.PI*s.trickTime),-.09);
+   if(i===1&&s.phase==="ground"&&input.kick&&s.kickPhase<.74){
+    const p=s.kickPhase/.74;t.foot.set(.15,.035+.12*Math.sin(Math.PI*p),.06-.52*p);
+   }
+   t.knee.copy(t.hip).lerp(t.foot,.49);t.knee.z+=.09+.17*s.crouch;
+   segment(4+i*2,t.hip,t.knee,.052);segment(5+i*2,t.knee,t.foot,.044);
+   const shoe=bones.current[8+i];if(shoe){shoe.position.copy(t.foot);shoe.rotation.y=i===0?.13:-.15;}
+  }
+  // Critically damped exponential camera follows travel, not a rotating trick deck.
+  const travelYaw=Math.hypot(s.vx,s.vz)>.5&&s.phase==="air"?Math.atan2(s.vx,s.vz):s.yaw+(s.speed<-.2?Math.PI:0);
+  t.cam.set(s.x-Math.sin(travelYaw)*3.8,s.y+2.25,s.z-Math.cos(travelYaw)*3.8);
+  t.cam.y=Math.max(t.cam.y,labHeight(t.cam.x,t.cam.z)+.55);
+  const a=1-Math.exp(-Math.min(dt,.1)*6);
+  if(lastFrame.current===0){camera.position.copy(t.cam);t.look.set(s.x,s.y+.72,s.z);lastFrame.current=1;}
+  else camera.position.lerp(t.cam,a);
+  t.target.set(s.x+Math.sin(travelYaw)*.7,s.y+.72,s.z+Math.cos(travelYaw)*.7);t.look.lerp(t.target,a);camera.lookAt(t.look);
+  clock.current+=dt;if(clock.current>.1){clock.current=0;onHud(s);}
+ });
+ return <>
+  <color attach="background" args={["#b8c9cf"]}/><fog attach="fog" args={["#b8c9cf",20,42]}/>
+  <hemisphereLight args={["#e3f0f3","#718477",2]}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow shadow-mapSize={[1024,1024]} shadow-camera-left={-10} shadow-camera-right={10} shadow-camera-top={10} shadow-camera-bottom={-10}/>
+  <Course/>
+  <group ref={root}>
+   <group ref={deck} position={pivot}><group position={[-pivot.x,-pivot.y,-pivot.z]}>
+    <Box position={[0,(G.deckTop+G.deckBottom)/2,-.012]} size={[G.deckWidth,G.deckTop-G.deckBottom,G.deckLength]} color={metal} roughness={.34}/>
+    <Box position={[0,G.deckTop+.003,-.025]} size={[G.deckWidth-.012,.006,G.deckLength-.045]} color={grip} roughness={1}/>
+    <Tube a={[0,G.deckTop,.17]} b={[0,G.headsetY,G.headsetZ]} r={.028} color={metal}/>
+    <Wheel position={[0,G.wheelRadius,-G.wheelbase/2]} spin={rear}/>
+   </group></group>
+   <group ref={fork} position={pivot}>
+    <Tube a={[0,0,0]} b={[0,gripY,gripZ]} r={.017} color={metal}/>
+    <Tube a={[-G.barWidth/2,gripY,gripZ]} b={[G.barWidth/2,gripY,gripZ]} r={.014} color={metal}/>
+    {[-1,1].map(side=><Tube key={side} a={[side*(G.barWidth/2-.10),gripY,gripZ]} b={[side*G.barWidth/2,gripY,gripZ]} r={.021} color={grip}/>)}
+    <Tube a={[0,-.035,.009]} b={[0,.04,-.01]} r={.024} color={teal}/>
+    {[-1,1].map(side=><Tube key={side} a={[side*.025,0,0]} b={[side*.023,G.wheelRadius-G.headsetY,G.wheelbase/2-G.headsetZ]} r={.011} color={metal}/>)}
+    <Wheel position={[0,G.wheelRadius-G.headsetY,G.wheelbase/2-G.headsetZ]} spin={front}/>
+   </group>
+   <Rider bones={bones} head={head} body={body}/>
+  </group>
+ </>;
+}
+export default function ScooterLab(){
+ const controls=useRef<Controls>({keys:new Set(),hop:false,trick:null,reset:false});
+ const host=useRef<HTMLDivElement>(null);
+ const [hud,setHud]=useState({speed:0,phase:"ground",score:0,message:"Ready"});
+ const [supported,setSupported]=useState(true);
+ useEffect(()=>{
+  const canvas=document.createElement("canvas");
+  try{const gl=canvas.getContext("webgl2");if(!gl){setSupported(false);}else gl.getExtension("WEBGL_lose_context")?.loseContext();}catch{setSupported(false);}
+  const c=controls.current;
+  const clear=()=>{c.keys.clear();c.hop=false;c.trick=null;};
+  const down=(e:KeyboardEvent)=>{
+   if(!host.current?.contains(document.activeElement)||!keysAllowed.has(e.key.toLowerCase()))return;
+   const key=e.key.toLowerCase();e.preventDefault();c.keys.add(key);
+   if(!e.repeat){if(key==="q")c.trick="whip";if(key==="e")c.trick="heel";if(key==="r")c.trick="bar";}
+  };
+  const up=(e:KeyboardEvent)=>{const key=e.key.toLowerCase();const was=c.keys.delete(key);if(key===" "&&was)c.hop=true;};
+  const visibility=()=>{if(document.hidden)clear();};
+  window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("blur",clear);document.addEventListener("visibilitychange",visibility);
+  return()=>{clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",visibility);};
+ },[]);
+ const hold=(key:string)=>({onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>{e.currentTarget.setPointerCapture(e.pointerId);controls.current.keys.add(key);},onPointerUp:()=>{if(controls.current.keys.delete(key)&&key===" ")controls.current.hop=true;},onPointerCancel:()=>{controls.current.keys.delete(key);},onLostPointerCapture:()=>{controls.current.keys.delete(key);}});
+ const buttons=[["a","Left"],["w","Kick"],["d","Right"],["s","Brake"],[" ","Hop"],["shift","Pump"],["f","Grind"]];
+ return <main className={styles.page}>
+  <header className={styles.header}><a href="/world">← Return to iLand</a><span>Experimental · not a production sport</span></header>
+  <section className={styles.intro}><p className={styles.eyebrow}>ILAND / SPORT DYNAMICS 01</p><h1>Freestyle scooter lab</h1><p>Find your line. Kick, carve the transitions, hop onto a rail and land a clean trick.</p></section>
+  <div ref={host} tabIndex={0} className={styles.stage} aria-label="Scooter practice course. Focus to ride with the keyboard." onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node)){controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;}}}>
+   {supported?<Canvas shadows dpr={[1,1.5]} camera={{fov:58,near:.05,far:60,position:[0,2,-8]}} gl={{antialias:true}}><Stage controls={controls} onHud={s=>setHud({speed:Math.abs(s.speed)*3.6,phase:s.phase,score:s.score,message:s.message})}/></Canvas>:<p className={styles.fallback}>WebGL 2 is unavailable. Return to iLand or try a supported browser.</p>}
+   <div className={styles.hud}><span>{hud.speed.toFixed(0)} <small>km/h</small></span><span>{hud.phase}</span><span>{hud.score} <small>pts</small></span></div>
+   <div className={styles.feedback} role="status">{hud.message}</div>
+   <button className={styles.reset} onClick={()=>{controls.current.reset=true;host.current?.focus();}}>Reset ride</button>
+   <div className={styles.touch} aria-label="Scooter controls">{buttons.map(([key,label])=><button key={key} {...hold(key)}>{label}</button>)}{([["whip","Whip"],["heel","Heel"],["bar","Barspin"]] as const).map(([trick,label])=><button key={trick} onClick={()=>{controls.current.trick=trick;}}>{label}</button>)}</div>
+  </div>
+  <div className={styles.guide}><div><b>Ride</b><span>W kick · S brake · A/D steer</span></div><div><b>Air</b><span>Release Space to hop · Q/E whip · R barspin · A/D spin</span></div><div><b>Flow</b><span>Shift pump · F hold to grind · Space to exit</span></div></div>
+  <p className={styles.note}>Metric qualification course; physics and rider motion are provisional. Click the course to focus. This sandbox does not modify the island or save personal data.</p>
+ </main>;
+}
