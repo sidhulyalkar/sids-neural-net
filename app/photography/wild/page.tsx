@@ -5,6 +5,7 @@ import { WildOpen, WildViewer } from '@/components/wild/WildViewer';
 import { confidenceLabel, isTaxonItalic, viewerList } from '@/components/wild/items';
 import { encountered, mediaFor } from '@/src/data/marineEncounters';
 import { animalsIn, monthYear, wildAnimals, wildGroups, wildPhotoCount, type WildAnimal } from '@/src/data/wildAnimals';
+import { storyFor } from '@/components/travel/places';
 
 export const metadata: Metadata = {
   title: 'Wild Animals',
@@ -25,8 +26,9 @@ function Card({ animal, index }: { animal: WildAnimal; index: number }) {
   const photo = animal.photos[0];
   const tag = confidenceLabel[animal.confidence];
   const more = animal.photos.length - 1;
+  const story = storyFor(photo.date);
   return (
-    <figure className="m-0">
+    <figure id={animal.id} className="m-0 scroll-mt-24">
       <WildOpen index={index} label={`${animal.commonName}: open photo`}>
         <span className="relative block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -54,6 +56,14 @@ function Card({ animal, index }: { animal: WildAnimal; index: number }) {
         <p className="mt-1.5 font-mono text-[8px] uppercase leading-4 tracking-[0.14em] text-white/30">
           {[animal.place, monthYear(photo.date), tag].filter(Boolean).join(' · ')}
         </p>
+        {story && (
+          <Link
+            href={`/travel/${story.id}`}
+            className="mt-1.5 mr-3 inline-block font-mono text-[8px] uppercase tracking-[0.14em] text-white/40 transition hover:text-cyan"
+          >
+            {story.title} →
+          </Link>
+        )}
         {animal.filmedAs && mediaFor(animal.filmedAs).length > 0 && (
           <Link
             href={`/photography/marine#${animal.filmedAs}`}
