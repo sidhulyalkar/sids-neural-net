@@ -1,7 +1,7 @@
 import {SCOOTER as G, GRAVITY as g,TICK,TAU,clamp,wrap,type Course,type Rail} from "./geometry";
 export type Phase="ground"|"air"|"grind"|"recover";
 export type Trick="whip"|"heel"|"bar";
-export type Input={kick:boolean;brake:boolean;steer:number;pump:boolean;hop:boolean;grind:boolean;trick:Trick|null};
+export type Input={kick:boolean;brake:boolean;steer:number;pump:boolean;preload?:boolean;hop:boolean;grind:boolean;trick:Trick|null};
 export const neutral:Input={kick:false,brake:false,steer:0,pump:false,hop:false,grind:false,trick:null};
 export type Contact={y:number;pitch:number;gradient:number};
 export type Ride={
@@ -9,7 +9,7 @@ export type Ride={
  speed:number;vx:number;vy:number;vz:number;phase:Phase;wheel:number;kickPhase:number;
  crouch:number;deck:number;bar:number;spin:number;trick:Trick|null;trickTime:number;
  rail:Rail|null;railT:number;railDir:number;grindStyle:"50-50"|"boardslide"|null;
- recovery:number;score:number;message:string;tick:number;
+ recovery:number;grindCredit:number;score:number;message:string;tick:number;
 };
 export function contact(course:Course,x:number,z:number,yaw:number):Contact{
  const dx=Math.sin(yaw),dz=Math.cos(yaw),h=G.wheelbase/2;
@@ -24,7 +24,7 @@ export function contact(course:Course,x:number,z:number,yaw:number):Contact{
 }
 export function createRide(course:Course,x=0,z=-4,yaw=0):Ride{
  const c=contact(course,x,z,yaw);
- return {x,y:c.y,z,yaw,pitch:c.pitch,lean:0,steer:0,speed:0,vx:0,vy:0,vz:0,phase:"ground",wheel:0,kickPhase:0,crouch:0,deck:0,bar:0,spin:0,trick:null,trickTime:0,rail:null,railT:0,railDir:1,grindStyle:null,recovery:0,score:0,message:"Ready",tick:0};
+ return {x,y:c.y,z,yaw,pitch:c.pitch,lean:0,steer:0,speed:0,vx:0,vy:0,vz:0,phase:"ground",wheel:0,kickPhase:0,crouch:0,deck:0,bar:0,spin:0,trick:null,trickTime:0,rail:null,railT:0,railDir:1,grindStyle:null,recovery:0,grindCredit:0,score:0,message:"Ready",tick:0};
 }
 const approach=(a:number,b:number,k:number)=>a+(b-a)*Math.min(1,k*TICK);
 function resetArticulation(s:Ride){s.deck=0;s.bar=0;s.spin=0;s.trick=null;s.trickTime=0;}
@@ -41,7 +41,7 @@ function railProjection(r:Rail,x:number,z:number){
  return {tx,tz,len,t,d:(x-r.a.x)*tz-(z-r.a.z)*tx};
 }
 function capture(s:Ride,course:Course,prev:Readonly<Ride>){
- if(s.vy>=0||s.trick!==null||Math.abs(s.deck)>.12||Math.abs(s.bar)>.12)return false;
+ if(s.vy>=0||Math.abs(s.pitch)>.45||s.trick!==null||Math.abs(s.deck)>.12||Math.abs(s.bar)>.12)return false;
  const oldY=prev.y+G.deckBottom,newY=s.y+G.deckBottom;
  for(const rail of course.rails){
   if(oldY<rail.y||newY>rail.y||oldY===newY)continue;
@@ -55,37 +55,42 @@ function capture(s:Ride,course:Course,prev:Readonly<Ride>){
   const parallel=Math.min(Math.abs(delta),Math.abs(Math.PI-Math.abs(delta)));
   const cross=Math.abs(Math.abs(delta)-Math.PI/2);
   if(parallel>.26&&cross>.26)continue;
-  // The rail must clear both wheels on a 50-50; crosswise deck spans it.
+  // A longitudinal grind rides the deck edge, not the wheel track. The lab
+  // rail radius is .022 m; allow a little clearance for .026 m wide wheels.
+  if(parallel<=.26&&(Math.abs(p.d)<.038||Math.abs(p.d)>.060))continue;
+  const offset=parallel<=.26?Math.sign(p.d)*.048:0;
   s.phase="grind";s.rail=rail;s.railT=p.t;s.railDir=Math.sign(along);
   s.grindStyle=parallel<=.26?"50-50":"boardslide";s.speed=Math.abs(along);
-  s.x=rail.a.x+p.t*p.tx;s.z=rail.a.z+p.t*p.tz;s.y=rail.y-G.deckBottom;
-  s.pitch=0;s.vy=0;s.message=s.grindStyle;return true;
+  s.x=rail.a.x+p.t*p.tx+offset*p.tz;s.z=rail.a.z+p.t*p.tz-offset*p.tx;s.y=rail.y-G.deckBottom;
+  s.pitch=0;s.vy=0;s.grindCredit=100;s.message=s.grindStyle;return true;
  }
  return false;
 }
 function land(s:Ride,c:Contact){
  const err=Math.abs(wrap(s.spin));
  const half=Math.abs(err-Math.PI);
- const bodyOK=Math.min(err,half)<.38;
+ const horizontal=Math.hypot(s.vx,s.vz);
+ const lateral=s.vx*Math.cos(s.yaw)-s.vz*Math.sin(s.yaw);
+ const bodyOK=horizontal>.5?Math.abs(lateral)/horizontal<.36:Math.min(err,half)<.38;
  const complete=s.trick===null||s.trickTime>=.999;
  const valid=bodyOK&&complete&&Math.abs(s.pitch-c.pitch)<.7;
  const landedTrick=s.trick;
- const degrees=Math.round(Math.abs(s.spin)/Math.PI)*180;
+ const degrees=Math.min(err,half)<.38?Math.round(Math.abs(s.spin)/Math.PI)*180:0;
  const forward=s.vx*Math.sin(s.yaw)+s.vz*Math.cos(s.yaw);
  s.y=c.y;s.pitch=c.pitch;s.vy=0;s.lean=0;
  s.speed=forward*(valid?.91:.25);
  if(valid){
   s.phase="ground";
   s.message=[degrees?degrees+"°":"",landedTrick==="whip"?"Tailwhip":landedTrick==="heel"?"Heelwhip":landedTrick==="bar"?"Barspin":""].filter(Boolean).join(" + ")||"Clean landing";
-  if(landedTrick||degrees)s.score+=(landedTrick?250:0)+degrees;
+  s.score+=(landedTrick?250:0)+degrees+s.grindCredit;
  }else{s.phase="recover";s.recovery=.45;s.message="Bail · reset stance";}
- resetArticulation(s);
+ s.grindCredit=0;resetArticulation(s);
 }
 /** One deterministic tick. Angles use +Z forward, +Y up. All tuning values are provisional. */
 export function step(s:Ride,input:Input,course:Course):Ride{
  const n={...s,tick:s.tick+1};
  const steer=clamp(Number.isFinite(input.steer)?input.steer:0,-1,1);
- n.crouch=approach(s.crouch,input.pump||input.hop?.8:s.phase==="air"?.55:0,12);
+ n.crouch=approach(s.crouch,input.pump||input.preload||input.hop?.8:s.phase==="air"?.55:0,12);
  if(n.phase==="recover"){
   n.recovery-=TICK;n.speed=0;if(n.recovery<=0)n.phase="ground";return n;
  }
@@ -95,11 +100,12 @@ export function step(s:Ride,input:Input,course:Course):Ride{
   n.speed=Math.max(0,n.speed-r.friction*g*TICK);
   n.railT+=n.speed*TICK*n.railDir;
   n.railT=clamp(n.railT,0,p.len);
-  n.x=r.a.x+n.railT*p.tx;n.z=r.a.z+n.railT*p.tz;
+  const offset=n.grindStyle==="50-50"?Math.sign(p.d)*.048:0;
+  n.x=r.a.x+n.railT*p.tx+offset*p.tz;n.z=r.a.z+n.railT*p.tz-offset*p.tx;
   n.lean=approach(n.lean,steer*.17,9);
   if(input.hop||n.railT===0||n.railT===p.len||n.speed<.25){
    n.vx=p.tx*n.speed*n.railDir;n.vz=p.tz*n.speed*n.railDir;n.vy=input.hop?2.7:0;
-   n.phase="air";n.rail=null;n.grindStyle=null;n.score+=100;n.message="Grind exit";resetArticulation(n);
+   n.phase="air";n.rail=null;n.grindStyle=null;n.message="Grind exit";resetArticulation(n);
   }
   return n;
  }

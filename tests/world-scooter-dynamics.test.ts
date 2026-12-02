@@ -34,13 +34,18 @@ test("late whip bails rather than teleporting deck",()=>{
 });
 test("rail requires descending deck crossing, intent and lateral clearance",()=>{
  const r=LAB_COURSE.rails[0];
- const s={...createRide(LAB_COURSE,r.a.x,0),phase:"air" as const,y:r.y-SCOOTER.deckBottom+.005,vy:-2,vz:3};
+ const s={...createRide(LAB_COURSE,r.a.x+.048,0),phase:"air" as const,y:r.y-SCOOTER.deckBottom+.005,vy:-2,vz:3};
  const hit=step(s,{...neutral,grind:true},LAB_COURSE);
- assert.equal(hit.phase,"grind");assert.equal(hit.grindStyle,"50-50");
+ assert.equal(hit.phase,"grind");assert.equal(hit.grindStyle,"50-50");assert.equal(hit.score,0);
+ assert.equal(step({...s,x:r.a.x},{...neutral,grind:true},LAB_COURSE).phase,"air");
+ const board=step({...s,x:r.a.x,yaw:Math.PI/2},{...neutral,grind:true},LAB_COURSE);
+ assert.equal(board.grindStyle,"boardslide");
  assert.equal(step({...s,x:s.x+.3},{...neutral,grind:true},LAB_COURSE).phase,"air");
  assert.equal(step(s,neutral,LAB_COURSE).phase,"air");
  const exit=step(hit,{...neutral,hop:true},LAB_COURSE);
- assert.equal(exit.phase,"air");assert.ok(exit.vz>0&&exit.vy>0);
+ assert.equal(exit.phase,"air");assert.ok(exit.vz>0&&exit.vy>0);assert.equal(exit.score,0);
+ let landed=exit;for(let i=0;i<150&&landed.phase==="air";i++)landed=step(landed,neutral,LAB_COURSE);
+ assert.equal(landed.phase,"ground");assert.equal(landed.score,100);
 });
 test("fixed ticks produce identical results across render cadences",()=>{
  const out=[30,60,120].map(fps=>{

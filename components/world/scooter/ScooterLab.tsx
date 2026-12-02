@@ -1,5 +1,6 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {memo,useCallback,useEffect,useRef,useState} from "react";
+import Link from "next/link";
 import {Canvas,useFrame} from "@react-three/fiber";
 import * as THREE from "three";
 import {SCOOTER as G} from "@/lib/world/scooter/geometry";
@@ -71,7 +72,7 @@ function Course(){
  </group>;
 }
 const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-function Stage({controls,onHud}:{controls:React.RefObject<Controls>;onHud:(ride:Ride)=>void}){
+const Stage=memo(function Stage({controls,onHud}:{controls:React.RefObject<Controls>;onHud:(ride:Ride)=>void}){
  const simulation=useRef<ScooterSimulation|null>(null);
  if(!simulation.current)simulation.current=new ScooterSimulation(LAB_COURSE);
  const root=useRef<THREE.Group>(null),deck=useRef<THREE.Group>(null),fork=useRef<THREE.Group>(null);
@@ -86,7 +87,7 @@ function Stage({controls,onHud}:{controls:React.RefObject<Controls>;onHud:(ride:
   const k=controls.current;
   if(k.reset){sim.reset();k.reset=false;}
   const held=(a:string,b:string)=>k.keys.has(a)||k.keys.has(b);
-  const input:Input={...neutral,kick:held("w","arrowup"),brake:held("s","arrowdown"),steer:Number(held("a","arrowleft"))-Number(held("d","arrowright")),pump:k.keys.has("shift"),grind:k.keys.has("f"),hop:k.hop,trick:k.trick};
+  const input:Input={...neutral,kick:held("w","arrowup"),brake:held("s","arrowdown"),steer:Number(held("a","arrowleft"))-Number(held("d","arrowright")),pump:k.keys.has("shift"),preload:k.keys.has(" "),grind:k.keys.has("f"),hop:k.hop,trick:k.trick};
   k.hop=false;k.trick=null;
   const s=sim.advance(dt,input);
   rig.position.set(s.x,s.y,s.z);rig.rotation.set(-s.pitch,s.yaw,s.lean,"YXZ");
@@ -153,15 +154,18 @@ function Stage({controls,onHud}:{controls:React.RefObject<Controls>;onHud:(ride:
    <Rider bones={bones} head={head} body={body}/>
   </group>
  </>;
-}
+});
 export default function ScooterLab(){
  const controls=useRef<Controls>({keys:new Set(),hop:false,trick:null,reset:false});
  const host=useRef<HTMLDivElement>(null);
  const [hud,setHud]=useState({speed:0,phase:"ground",score:0,message:"Ready"});
- const [supported,setSupported]=useState(true);
+ const [supported,setSupported]=useState<boolean|null>(null);
+ const updateHud=useCallback((s:Ride)=>setHud({speed:(s.phase==="air"?Math.hypot(s.vx,s.vz):Math.abs(s.speed))*3.6,phase:s.phase,score:s.score,message:s.message}),[]);
  useEffect(()=>{
-  const canvas=document.createElement("canvas");
-  try{const gl=canvas.getContext("webgl2");if(!gl){setSupported(false);}else gl.getExtension("WEBGL_lose_context")?.loseContext();}catch{setSupported(false);}
+  const probe=requestAnimationFrame(()=>{
+   const canvas=document.createElement("canvas");
+   try{const gl=canvas.getContext("webgl2");setSupported(!!gl);gl?.getExtension("WEBGL_lose_context")?.loseContext();}catch{setSupported(false);}
+  });
   const c=controls.current;
   const clear=()=>{c.keys.clear();c.hop=false;c.trick=null;};
   const down=(e:KeyboardEvent)=>{
@@ -172,15 +176,15 @@ export default function ScooterLab(){
   const up=(e:KeyboardEvent)=>{const key=e.key.toLowerCase();const was=c.keys.delete(key);if(key===" "&&was)c.hop=true;};
   const visibility=()=>{if(document.hidden)clear();};
   window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("blur",clear);document.addEventListener("visibilitychange",visibility);
-  return()=>{clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",visibility);};
+  return()=>{cancelAnimationFrame(probe);clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",clear);document.removeEventListener("visibilitychange",visibility);};
  },[]);
  const hold=(key:string)=>({onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>{e.currentTarget.setPointerCapture(e.pointerId);controls.current.keys.add(key);},onPointerUp:()=>{if(controls.current.keys.delete(key)&&key===" ")controls.current.hop=true;},onPointerCancel:()=>{controls.current.keys.delete(key);},onLostPointerCapture:()=>{controls.current.keys.delete(key);}});
  const buttons=[["a","Left"],["w","Kick"],["d","Right"],["s","Brake"],[" ","Hop"],["shift","Pump"],["f","Grind"]];
  return <main className={styles.page}>
-  <header className={styles.header}><a href="/world">← Return to iLand</a><span>Experimental · not a production sport</span></header>
+  <header className={styles.header}><Link href="/world">← Return to iLand</Link><span>Experimental · not a production sport</span></header>
   <section className={styles.intro}><p className={styles.eyebrow}>ILAND / SPORT DYNAMICS 01</p><h1>Freestyle scooter lab</h1><p>Find your line. Kick, carve the transitions, hop onto a rail and land a clean trick.</p></section>
-  <div ref={host} tabIndex={0} className={styles.stage} aria-label="Scooter practice course. Focus to ride with the keyboard." onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node)){controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;}}}>
-   {supported?<Canvas shadows dpr={[1,1.5]} camera={{fov:58,near:.05,far:60,position:[0,2,-8]}} gl={{antialias:true}}><Stage controls={controls} onHud={s=>setHud({speed:Math.abs(s.speed)*3.6,phase:s.phase,score:s.score,message:s.message})}/></Canvas>:<p className={styles.fallback}>WebGL 2 is unavailable. Return to iLand or try a supported browser.</p>}
+  <div ref={host} tabIndex={0} data-testid="scooter-stage" data-phase={hud.phase} data-speed={hud.speed} data-score={hud.score} className={styles.stage} aria-label="Scooter practice course. Focus to ride with the keyboard." onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node)){controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;}}}>
+   {supported?<Canvas shadows dpr={[1,1.5]} camera={{fov:58,near:.05,far:60,position:[0,2,-8]}} gl={{antialias:true}}><Stage controls={controls} onHud={updateHud}/></Canvas>:<p className={styles.fallback}>{supported===null?"Loading practice course…":"WebGL 2 is unavailable. Return to iLand or try a supported browser."}</p>}
    <div className={styles.hud}><span>{hud.speed.toFixed(0)} <small>km/h</small></span><span>{hud.phase}</span><span>{hud.score} <small>pts</small></span></div>
    <div className={styles.feedback} role="status">{hud.message}</div>
    <button className={styles.reset} onClick={()=>{controls.current.reset=true;host.current?.focus();}}>Reset ride</button>
