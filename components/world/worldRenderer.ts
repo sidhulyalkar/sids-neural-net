@@ -10,7 +10,7 @@ import type {Trick} from "@/lib/world/scooter/simulation";
 import { SkiSimulation, neutral as neutralSkiInput } from "@/lib/world/ski/simulation";
 import {initialClassicSkiSpin,beginClassicSkiAir,queueClassicSkiSpin,
   advanceClassicSkiSpin,classicSkiDisplayYaw,
-  type ClassicSkiSpinCommand} from "@/lib/world/ski/classicAerial";
+  SKI_TRICK_HOP_SPEED, type ClassicSkiSpinCommand} from "@/lib/world/ski/classicAerial";
 import { renderedSnowHeight } from "@/lib/world/ski/renderedSnow";
 import { SnowTracks } from "./skiSnowTracks";
 import {createSkiContact,fitSkiContact,skiFollowYaw,constrainSkiCamera} from "./worldSkiContact";
@@ -4024,10 +4024,10 @@ export function createWorld(
       // One press invokes the existing hop. The authored Ski Jump still
       // requires a real approach and an explicitly armed jump session.
       if(bigAir.phase!=="idle")return;
-      performAction();
+      performAction(true);
     }
     if(grind||!(airHeight>.035||verticalSpeed>.1||bigAir.phase==="flying"))return;
-    if(airHeight<.85)return;
+    // Queue intent immediately; the aerial integrator gates actual rotation.
     classicSkiSpin=queueClassicSkiSpin(beginClassicSkiAir(classicSkiSpin),degrees);
   }
   function onKey(e: KeyboardEvent) {
@@ -4136,7 +4136,7 @@ export function createWorld(
     if (key === "shift") keys.add(key);
     if (key === " " && !e.repeat && aquatic === "land") {
       e.preventDefault();
-      performAction();
+      performAction(state.activity==="ski"&&e.shiftKey);
     }
     if (key === "v" && !e.repeat && aquatic !== "land") {
       e.preventDefault();
@@ -4272,7 +4272,7 @@ export function createWorld(
       skateAssistAttempts++;
     }
   }
-  function performAction() {
+  function performAction(skiTrickHop=false) {
     if(nativeScooter&&scooterAllowed()){nativeScooter.queueHop();return;}
     if(state.scooterRequested&&scooterAllowed())return;
     if(skateLoopRide||skateRailGapRide)return;
@@ -4347,7 +4347,7 @@ export function createWorld(
         return;
       }
     }
-    verticalSpeed = state.activity === "boulder" ? 7 : 5;
+    verticalSpeed = state.activity === "boulder" ? 7 : state.activity==="ski"&&skiTrickHop&&bigAir.phase==="idle" ? SKI_TRICK_HOP_SPEED : 5;
   }
   function clearInput() {
     nativeScooter?.cancelInput();

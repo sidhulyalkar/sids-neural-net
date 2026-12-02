@@ -96,19 +96,35 @@ try{
   assert.equal(mode.skiRide,"","Experimental Ski V3 must stay disabled");
   await page.getByRole("group",{name:"Ski aerial tricks"}).waitFor({state:"visible"});
   if(!viewport.mobile){
-   // Space launches the normal hop. Hold A until a half-turn is observed.
+   await page.locator("canvas").focus();
+   await page.locator("canvas").evaluate(c=>{
+    c.__lowHop={peak:0,rotation:0,air:false,landed:false};
+    const observer=new MutationObserver(()=>{const t=c.__lowHop;
+     t.peak=Math.max(t.peak,Number(c.dataset.rideAirHeight||0));
+     t.rotation=Math.max(t.rotation,Math.abs(Number(c.dataset.classicSkiSpinAngle||0)));
+     if(c.dataset.classicSkiSpinAir==="true")t.air=true;
+     if(t.air&&c.dataset.classicSkiSpinAir==="false"){t.landed=true;observer.disconnect();}
+    });observer.observe(c,{attributes:true,attributeFilter:["data-ride-air-height","data-classic-ski-spin-air","data-classic-ski-spin-angle"]});
+   });
+   await page.keyboard.press("Space");await page.keyboard.down("a");
+   try{await page.waitForFunction(()=>document.querySelector("canvas")?.__lowHop?.landed,null,{timeout:60000});}finally{await page.keyboard.up("a");}
+   const low=await page.locator("canvas").evaluate(c=>c.__lowHop);
+   assert.ok(low.peak<.85&&low.rotation===0,"ordinary hop must not rotate: "+JSON.stringify(low));
+   assert.equal((await read(page)).serial,"0");report.push({name:"ordinary-hop-clearance",...low});
+   // Ordinary hops must not rotate. Deliberate Shift+Space launches a freestyle hop.
+   // Release A early enough for the existing exponential deceleration.
    await page.locator("canvas").focus();
    await shot(page,1,"desktop-keyboard-left-180",180,async()=>{
     await page.locator("canvas").evaluate(c=>{
      const observer=new MutationObserver(()=>{
-      if(Number(c.dataset.classicSkiSpinAngle)<=-175){
+      if(Number(c.dataset.classicSkiSpinAngle)<=-140){
        c.dispatchEvent(new KeyboardEvent("keyup",{key:"a",bubbles:true}));
        observer.disconnect();
       }
      });
      observer.observe(c,{attributes:true,attributeFilter:["data-classic-ski-spin-angle"]});
     });
-    await page.keyboard.press("Space");
+    await page.keyboard.press("Shift+Space");
     await page.keyboard.down("a");
    });
    await page.keyboard.up("a");

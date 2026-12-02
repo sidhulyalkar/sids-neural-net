@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   advanceClassicSkiSpin,beginClassicSkiAir,classicSkiDisplayYaw,
-  initialClassicSkiSpin,queueClassicSkiSpin,
+  initialClassicSkiSpin,queueClassicSkiSpin,SKI_TRICK_HOP_SPEED,SKI_ROTATION_CLEARANCE,
 } from "../lib/world/ski/classicAerial";
+import {stepAirborne} from "../lib/world/activities";
 
 const simulate=(degrees:-360|-180|180|360,frames=20)=>{
  let state=queueClassicSkiSpin(beginClassicSkiAir(initialClassicSkiSpin()),degrees);
@@ -139,4 +140,21 @@ test("low hops do not rotate or score, and clearance hysteresis avoids threshold
  assert.ok(s.spinVelocity<before);
  s=advanceClassicSkiSpin(s,.01,false);
  assert.equal(s.spinVelocity,0);assert.equal(s.flipVelocity,0);
+});
+
+test("ordinary hop stays below clearance; explicit trick hop can complete a queued 360 at supported frame rates",()=>{
+ for(const hz of [20,30,60,120]){
+  for(const impulse of [5,SKI_TRICK_HOP_SPEED]){
+   const dt=1/hz;let y=0,vy=impulse,peak=0;
+   let s=impulse===5?initialClassicSkiSpin():queueClassicSkiSpin(beginClassicSkiAir(initialClassicSkiSpin()),360);
+   for(let i=0;i<3*hz;i++){
+    const flight=stepAirborne(y,vy,0,dt);y=flight.y;vy=flight.verticalSpeed;peak=Math.max(peak,y);
+    const input=impulse===5?{spin:1,flip:0}:{spin:0,flip:0};
+    s=advanceClassicSkiSpin(s,dt,y>.035||vy>.1,true,input,y);
+    if(!y&&vy===0)break;
+   }
+   if(impulse===5){assert.ok(peak<SKI_ROTATION_CLEARANCE);assert.equal(s.serial,0);assert.equal(s.rotationDegrees,0);}
+   else{assert.equal(s.serial,1);assert.equal(s.landing,"clean");assert.equal(s.stance,0);}
+  }
+ }
 });

@@ -57,7 +57,7 @@ export const ACTIVITIES = [
     acceleration: 7,
     braking: 4,
     action: "Hop",
-    hint: "WASD ski · Space jump · Q/E 180° · Shift+Q/E 360°",
+    hint: "WASD ski · Space hop · Shift+Space trick hop · A/D spin · W/S flip",
   },
   {
     id: "boulder",

@@ -42,6 +42,10 @@ export function queueClassicSkiSpin(
   return {...s,targetDegrees:requested};
 }
 export const SKI_ROTATION_CLEARANCE=.85;
+/** Explicit freestyle hop only; ordinary hop and scored ski jump unchanged.
+ * At world gravity 14 this leaves enough time above clearance for a 360.
+ * Authored world units, not a measured real-world standing jump. */
+export const SKI_TRICK_HOP_SPEED=9.2;
 const SPIN_RATE=420; // Deliberate held rotations with a 100 ms acceleration ramp.
 function normalizeStance(v:number):0|180{
   const degrees=((Math.round(v/180)*180)%360+360)%360;

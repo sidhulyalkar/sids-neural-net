@@ -10,3 +10,6 @@ This draft combines exact scooter V1.6 e33885e7e33a65f1736b11232380a11483fbbad8,
 - Hardware performance and native island rail capture remain outstanding. Scooter remains experimental opt-in.
 
 This branch is separate from PR #215, so its in-flight qualification is not cancelled. It is a combined full-site review candidate, not authorization to merge all accumulated changes into production.
+
+## V1.8 aerial regression remediation
+Integrated 7494746 passed 20/21 reported checks including production gate (1291 passed/0 failed/3 skipped), scooter 27/27, full-world actual 97 draw calls (<100), current FRONTIER and all other sports suites. Aerial failure artifact showed zero rotation/serial: ordinary impulse 5 under gravity 14 never reaches .85 clearance, and the button dropped intent on takeoff. Preserve low-hop gate; explicit Shift+Space or trick button uses authored 9.2 impulse, and queue intent before clearance while integrator still gates actual rotation. Added actual ballistic integration tests at 20/30/60/120 Hz and browser low-hop check; held-input test releases earlier to account for damping. This is a deliberate stylized freestyle hop, not a calibrated biological jump. Exact-head CI still required; no production promotion.
