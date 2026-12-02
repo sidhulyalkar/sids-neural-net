@@ -1,3 +1,5 @@
+import {onGroveHalfpipe} from "@/lib/world/groveHalfpipe";
+import {halfpipeSkateContact,advanceHalfpipeStance} from "./halfpipeSkateContact";
 import {createGroveHalfpipe} from "./worldGroveHalfpipe";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
 import {worldFrameDelta} from "@/lib/world/frameTiming";
@@ -3436,6 +3438,8 @@ export function createWorld(
     try{window.localStorage.setItem(skateBestKey,String(next.best));}
     catch{/* Gameplay keeps its in-memory best. */}
   }
+  let halfpipeCrouch=0;
+  let halfpipeFacing:THREE.Vector3|null=null;
   let skateHasBeenAirborne=false,skatePadPushHeld=false,skateCarveLean=0;
   let skateAssistAttempts=0,skateResultAt=-Infinity,skateResultLabel="";
   let skateResultSerial=0,skateResultPoints=0;
@@ -5139,7 +5143,7 @@ export function createWorld(
       if(isRideMode(watchedRideMode)&&caveLayer==="surface"&&
          aquatic==="land"&&!jetSki&&!jetChoosing&&
          discGolf.phase==="off"&&skimHeat.phase==="off"){
-        const controlled=!!ride||!!grind||!!climb||!!skateLoopRide||
+        const controlled=(watchedRideMode==="skate"&&onGroveHalfpipe(player))||!!ride||!!grind||!!climb||!!skateLoopRide||
           !!skateTunnelRide||!!skateRailGapRide||
           bigAir.phase==="armed"||bigAir.phase==="flying";
         const grounded=airHeight<=.03&&Math.abs(verticalSpeed)<.15;
@@ -5405,7 +5409,7 @@ export function createWorld(
         // visually lift the avatar even when the collision solver stayed below.
         const rigSupport=(p:Point)=>galleryPhase==="inside"?
           SHRINE_GALLERY.floorY:
-          caveLayer==="surface"?
+          caveLayer==="surface"&&!(mode==="skate"&&airHeight<=.001&&onGroveHalfpipe(player))?
           airborneSupportHeight(playerY,supportHeight(p),
             terrainHeight(p.x,p.z)):supportHeight(p);
         const bikeContact = mode==="bike"&&airHeight<=.001&&!climb&&!grind
@@ -5418,7 +5422,19 @@ export function createWorld(
               ? { length: 1.35, width: 0.46 }
               : { length: 0.25, width: 0.2 };
         const contact = terrainContact(player, travel.heading, footprint.length, footprint.width, rigSupport);
-        const skateContact=mode==="skate"&&airHeight<=.001&&!climb&&!grind&&
+        const pipeContact=mode==="skate"&&airHeight<=.001&&!climb&&!grind&&
+          !skateLoopRide&&!skateTunnelRide&&!skateRailGapRide?halfpipeSkateContact(player,travel.heading):null;
+        if(pipeContact){
+          // A slow rollback travels fakie; it must not spin the rider 180°.
+          if(halfpipeFacing && pipeContact.forward.dot(halfpipeFacing)<0){
+            const reverse=halfpipeSkateContact(player,{x:-travel.heading.x,z:-travel.heading.z})!;
+            pipeContact.rotation.copy(reverse.rotation);pipeContact.forward.copy(reverse.forward);
+          }
+          halfpipeFacing=pipeContact.forward.clone();
+        }else halfpipeFacing=null;
+        halfpipeCrouch=advanceHalfpipeStance(halfpipeCrouch,
+          pipeContact?player:{x:1e6,z:1e6},travel.heading,travel.speed,dt);
+        const skateContact=!pipeContact&&mode==="skate"&&airHeight<=.001&&!climb&&!grind&&
           !skateLoopRide&&!skateTunnelRide&&!skateRailGapRide
           ? wheelTerrainPose(player,travel.heading,rigSupport,
             {radius:.1111,axleY:-.02,halfWheelbase:.63,halfTrack:.33,
@@ -5504,6 +5520,29 @@ export function createWorld(
           const pose=skateTunnelSample(skateTunnelRide,groundHeight),lift=.1311+(skateTunnelRide.air?0:pose.wheelLift);
           explorer.position.set(pose.point.x+pose.up[0]*lift,pose.y+pose.up[1]*lift,pose.point.z+pose.up[2]*lift);
         }
+        if(pipeContact){
+          explorer.position.copy(pipeContact.position);
+          explorer.quaternion.copy(pipeContact.rotation);
+        }
+        if(mode==="skate"&&airHeight<=.001&&!grind&&(pipeContact||halfpipeCrouch>.001)){
+          bodyRoot.position.y=.15-halfpipeCrouch;
+          // Sideways skateboard stance: forward lean is about the body's Z.
+          bodyRoot.rotation.set(0,Math.PI/2,-Math.max(-.16,Math.min(.16,(pipeContact?.slope??0)*.025)));
+          explorer.updateMatrixWorld(true);
+          skiKnees.forEach(k=>{k.visible=true;});
+          for(let i=0;i<2;i++){
+            const hip=new THREE.Vector3(i===0?-.16:.16,.73,0);
+            const ankle=bodyRoot.worldToLocal(explorer.localToWorld(
+              new THREE.Vector3(0,.03,i===0?.43:-.43)));
+            const knee=hip.clone().lerp(ankle,.5);knee.z+=.12+halfpipeCrouch*.65;
+            for(const [bone,a,b] of [[legs[i],hip,knee],[skiKnees[i],knee,ankle]] as const){
+              bone.position.copy(a).lerp(b,.5);bone.scale.set(.19,a.distanceTo(b),.23);
+              bone.quaternion.setFromUnitVectors(UP,new THREE.Vector3().subVectors(b,a).normalize());
+            }
+          }
+        }
+        canvas.dataset.halfpipeContact=String(!!pipeContact);
+        canvas.dataset.halfpipeCrouch=halfpipeCrouch.toFixed(4);
         if(bikeContact)canvas.dataset.bikeContactError=bikeContact.error.toFixed(4);
         let minSkiClearance=Infinity,maxSkiClearance=-Infinity;
         let minSkiVisual=Infinity,maxSkiVisual=-Infinity,maxSkiBend=0;
