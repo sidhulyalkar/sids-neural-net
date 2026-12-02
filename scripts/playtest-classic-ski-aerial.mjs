@@ -103,7 +103,7 @@ try{
      t.peak=Math.max(t.peak,Number(c.dataset.rideAirHeight||0));
      t.rotation=Math.max(t.rotation,Math.abs(Number(c.dataset.classicSkiSpinAngle||0)));
      if(c.dataset.classicSkiSpinAir==="true")t.air=true;
-     if(t.air&&c.dataset.classicSkiSpinAir==="false"){t.landed=true;observer.disconnect();}
+     if(t.air&&c.dataset.classicSkiSpinAir==="false"){t.landed=true;c.dispatchEvent(new KeyboardEvent("keyup",{key:"a",bubbles:true}));observer.disconnect();}
     });observer.observe(c,{attributes:true,attributeFilter:["data-ride-air-height","data-classic-ski-spin-air","data-classic-ski-spin-angle"]});
    });
    await page.keyboard.press("Space");await page.keyboard.down("a");

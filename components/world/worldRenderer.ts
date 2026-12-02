@@ -10,7 +10,7 @@ import type {Trick} from "@/lib/world/scooter/simulation";
 import { SkiSimulation, neutral as neutralSkiInput } from "@/lib/world/ski/simulation";
 import {initialClassicSkiSpin,beginClassicSkiAir,queueClassicSkiSpin,
   advanceClassicSkiSpin,classicSkiDisplayYaw,
-  SKI_TRICK_HOP_SPEED, type ClassicSkiSpinCommand} from "@/lib/world/ski/classicAerial";
+  SKI_TRICK_HOP_SPEED, SKI_ORDINARY_HOP_SPEED, type ClassicSkiSpinCommand} from "@/lib/world/ski/classicAerial";
 import { renderedSnowHeight } from "@/lib/world/ski/renderedSnow";
 import { SnowTracks } from "./skiSnowTracks";
 import {createSkiContact,fitSkiContact,skiFollowYaw,constrainSkiCamera} from "./worldSkiContact";
@@ -4347,7 +4347,8 @@ export function createWorld(
         return;
       }
     }
-    verticalSpeed = state.activity === "boulder" ? 7 : state.activity==="ski"&&skiTrickHop&&bigAir.phase==="idle" ? SKI_TRICK_HOP_SPEED : 5;
+    verticalSpeed = state.activity === "boulder" ? 7 : state.activity==="ski"
+      ? (skiTrickHop&&bigAir.phase==="idle"?SKI_TRICK_HOP_SPEED:SKI_ORDINARY_HOP_SPEED) : 5;
   }
   function clearInput() {
     nativeScooter?.cancelInput();
