@@ -40,14 +40,14 @@ test("all original mountain timber kickers have visible, physical, playable supp
   assert.equal(mountainHalfpipeApproachClearance({x:0,z:0}),false);
 });
 
-test("classic ski arrival and responsive arcade steering no longer depend on halfpipe", () => {
+test("classic ski arrival and smoothed steering no longer depend on halfpipe", () => {
   const landing = activityLanding("ski");
   assert.deepEqual(landing,{x:8,z:-54});
   assert.ok(landing && onSnow(landing));
   const current:Travel={point:{x:8,z:-54},speed:2,heading:{x:0,z:1}};
   const next=stepTravel(current,{x:1,z:0},1/60,"ski",[],false,null,0,()=>0);
-  assert.ok(Math.abs(next.heading.x-1)<1e-9,"WASD steering is direct");
-  assert.ok(Math.abs(next.heading.z)<1e-9);
+  assert.ok(next.heading.x>0&&next.heading.x<.04,"WASD turns gradually toward input");
+  assert.ok(next.heading.z>.99);
   assert.ok(next.speed>=0);
 });
 

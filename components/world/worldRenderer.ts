@@ -1,5 +1,6 @@
-import {GROVE_HALFPIPE,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall,onGroveHalfpipe} from "@/lib/world/groveHalfpipe";
-import {halfpipeSkateContact,advanceHalfpipeStance} from "./halfpipeSkateContact";
+import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shastaRamp";
+import {GROVE_HALFPIPE,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall} from "@/lib/world/groveHalfpipe";
+import {halfpipeStallPose,skateSurfaceContact,onSkateTransition,advanceHalfpipeStance} from "./halfpipeSkateContact";
 import {createGroveHalfpipe} from "./worldGroveHalfpipe";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
 import {worldFrameDelta} from "@/lib/world/frameTiming";
@@ -3466,6 +3467,37 @@ export function createWorld(
   }
   let halfpipeStall:HalfpipeStall|null=null;
   let halfpipeStallCooldown=0;
+  let stallVisual:{position:THREE.Vector3;rotation:THREE.Quaternion}|null=null;
+  const stallControls=document.createElement("div");
+  stallControls.setAttribute("aria-label","Halfpipe stall actions");
+  stallControls.style.cssText="display:none;position:absolute;bottom:88px;left:50%;transform:translateX(-50%);z-index:12;gap:6px;padding:6px;border-radius:12px;background:#163d40e8;flex-wrap:wrap;justify-content:center;width:max-content;max-width:90%";
+  host.appendChild(stallControls);
+  function toggleStallEnd(){
+    if(!halfpipeStall)return;
+    halfpipeStall.kind=halfpipeStall.kind==="tail"?"nose":"tail";
+    commitSkateTrick({...skateTrick,lastLabel:halfpipeStall.kind==="tail"?
+      "Tail stall · Space for fakie":"Nose stall · Space to drop in"});
+  }
+  function stallGrind(style:"boardslide"|"fifty-fifty"){
+    if(!halfpipeStall||state.paused||!state.entered)return;
+    const rail=SKATE_PARK_RAILS.find(r=>r.id===`halfpipe-coping-${halfpipeStall!.side}`)!;
+    grind={log:rail,t:THREE.MathUtils.clamp((player.z-rail.a.z)/(rail.b.z-rail.a.z),.15,.85),direction:1,style,mode:"skate",covered:0};
+    halfpipeStall=null;halfpipeStallCooldown=elapsed+1.2;
+    travel.speed=3.8;airHeight=verticalSpeed=0;
+  }
+  for(const [label,action] of [
+    ["Tail / nose · N",toggleStallEnd],
+    ["Boardslide · B",()=>stallGrind("boardslide")],
+    ["Grind · G",()=>stallGrind("fifty-fifty")],
+    ["Drop in",()=>popHalfpipeStall()],
+  ] as const){
+    const button=document.createElement("button");button.textContent=label;button.type="button";
+    button.style.cssText="padding:8px;color:#fff;background:transparent;border:1px solid #ffffff55;border-radius:8px;cursor:pointer";
+    button.onpointerdown=e=>e.stopPropagation();
+    button.onclick=e=>{e.stopPropagation();if(state.paused)return;action();canvas.focus();};stallControls.appendChild(button);
+  }
+
+  let shastaRampSliding=false,shastaBellyBlend=0;
   let halfpipeCrouch=0;
   let halfpipeFacing:THREE.Vector3|null=null;
   let skateHasBeenAirborne=false,skatePadPushHeld=false,skateCarveLean=0;
@@ -3995,6 +4027,7 @@ export function createWorld(
       performAction();
     }
     if(grind||!(airHeight>.035||verticalSpeed>.1||bigAir.phase==="flying"))return;
+    if(airHeight<.85)return;
     classicSkiSpin=queueClassicSkiSpin(beginClassicSkiAir(classicSkiSpin),degrees);
   }
   function onKey(e: KeyboardEvent) {
@@ -4067,6 +4100,12 @@ export function createWorld(
       return;
     }
     if(state.activity==="skate"&&!jetSki&&aquatic==="land"&&!e.repeat){
+      if(halfpipeStall&&["n","g","b"].includes(key)){
+        e.preventDefault();
+        if(key==="n")toggleStallEnd();
+        else stallGrind(key==="b"?"boardslide":"fifty-fifty");
+        return;
+      }
       if(key==="arrowdown"){
         skateWindupAt=elapsed;e.preventDefault();return;
       }
@@ -4177,13 +4216,17 @@ export function createWorld(
     }
   }
   function popHalfpipeStall(){
-    if(!halfpipeStall)return false;
+    if(!halfpipeStall||state.activity!=="skate"||!state.entered||state.paused)return false;
+    const nose=halfpipeStall.kind==="nose";
     const release=releaseHalfpipeStall(halfpipeStall);
-    travel={point:release.point,heading:release.heading,speed:release.speed};
-    player=release.point;verticalSpeed=release.verticalSpeed;airHeight=.04;
-    halfpipeFacing=new THREE.Vector3(halfpipeStall.side,0,0);
+    const pose=stallVisual??halfpipeStallPose(halfpipeStall);
+    player={x:pose.position.x,z:pose.position.z};
+    travel={point:player,heading:release.heading,speed:release.speed};
+    playerY=pose.position.y-.1311;verticalSpeed=release.verticalSpeed;
+    airHeight=Math.max(.04,playerY-supportHeight(player));
+    halfpipeFacing=new THREE.Vector3(halfpipeStall.side*(nose?-1:1),0,0);
     halfpipeStall=null;halfpipeStallCooldown=elapsed+1.2;destination=null;
-    commitSkateTrick({...skateTrick,stance:"fakie",lastLabel:"Tail stall → fakie"});
+    commitSkateTrick({...skateTrick,stance:nose?"regular":"fakie",lastLabel:nose?"Nose stall → drop in":"Tail stall → fakie"});
     return true;
   }
   function launchSkateTrick(name:SkateTrickName,assisted=false){
@@ -5127,7 +5170,7 @@ export function createWorld(
           // elevated beam / boulder lid. Retain natural terrain support there
           // until the avatar physically reaches the elevated top from above.
           // Otherwise frame N lands correctly and frame N+1 snaps upward.
-          const groundY=caveLayer==="surface"&&!(state.activity==="skate"&&airHeight<=.001&&onGroveHalfpipe(player))?
+          const groundY=caveLayer==="surface"&&!(state.activity==="skate"&&airHeight<=.001&&onSkateTransition(player))?
             airborneSupportHeight(previousY,supportY,
               terrainHeight(player.x,player.z)):supportY;
           const timberLip=state.activity==="ski" && caveLayer==="surface" &&
@@ -5253,7 +5296,7 @@ export function createWorld(
       if(isRideMode(watchedRideMode)&&caveLayer==="surface"&&
          aquatic==="land"&&!jetSki&&!jetChoosing&&
          discGolf.phase==="off"&&skimHeat.phase==="off"){
-        const controlled=(watchedRideMode==="skate"&&onGroveHalfpipe(player))||!!ride||!!grind||!!climb||!!skateLoopRide||
+        const controlled=(watchedRideMode==="skate"&&onSkateTransition(player))||!!ride||!!grind||!!climb||!!skateLoopRide||
           !!skateTunnelRide||!!skateRailGapRide||
           bigAir.phase==="armed"||bigAir.phase==="flying";
         const grounded=airHeight<=.03&&Math.abs(verticalSpeed)<.15;
@@ -5323,7 +5366,7 @@ export function createWorld(
         classicSkiSpin=advanceClassicSkiSpin(classicSkiSpin,dt,
           classicAirborne,bigAir.phase!=="missed",{
             spin:right,flip:forward,
-          });
+          },airHeight);
         if(classicSkiSpin.serial!==previousSpinSerial&&classicSkiSpin.latestName){
           skiTrickNotice.textContent=classicSkiSpin.latestName+" · "+
             (classicSkiSpin.landing==="clean"?"clean landing":
@@ -5520,7 +5563,7 @@ export function createWorld(
         // visually lift the avatar even when the collision solver stayed below.
         const rigSupport=(p:Point)=>galleryPhase==="inside"?
           SHRINE_GALLERY.floorY:
-          caveLayer==="surface"&&!(mode==="skate"&&airHeight<=.001&&onGroveHalfpipe(player))?
+          caveLayer==="surface"&&!(mode==="skate"&&airHeight<=.001&&onSkateTransition(player))?
           airborneSupportHeight(playerY,supportHeight(p),
             terrainHeight(p.x,p.z)):supportHeight(p);
         const bikeContact = mode==="bike"&&airHeight<=.001&&!climb&&!grind
@@ -5534,15 +5577,15 @@ export function createWorld(
               : { length: 0.25, width: 0.2 };
         const contact = terrainContact(player, travel.heading, footprint.length, footprint.width, rigSupport);
         const pipeContact=mode==="skate"&&airHeight<=.001&&!climb&&!grind&&
-          !skateLoopRide&&!skateTunnelRide&&!skateRailGapRide?halfpipeSkateContact(player,travel.heading):null;
+          !skateLoopRide&&!skateTunnelRide&&!skateRailGapRide?skateSurfaceContact(player,travel.heading):null;
         if(pipeContact){
           // A slow rollback travels fakie; it must not spin the rider 180°.
           if(halfpipeFacing && pipeContact.forward.dot(halfpipeFacing)<0){
-            const reverse=halfpipeSkateContact(player,{x:-travel.heading.x,z:-travel.heading.z})!;
+            const reverse=skateSurfaceContact(player,{x:-travel.heading.x,z:-travel.heading.z})!;
             pipeContact.rotation.copy(reverse.rotation);pipeContact.forward.copy(reverse.forward);
           }
           halfpipeFacing=pipeContact.forward.clone();
-        }else if(!onGroveHalfpipe(player)||state.activity!=="skate")halfpipeFacing=null;
+        }else if(!onSkateTransition(player)||state.activity!=="skate")halfpipeFacing=null;
         halfpipeCrouch=advanceHalfpipeStance(halfpipeCrouch,
           pipeContact?player:{x:1e6,z:1e6},travel.heading,travel.speed,dt);
         const skateContact=!pipeContact&&mode==="skate"&&airHeight<=.001&&!climb&&!grind&&
@@ -5636,14 +5679,20 @@ export function createWorld(
           explorer.quaternion.copy(pipeContact.rotation);
         }
         if(halfpipeStall&&mode==="skate"){
-          explorer.position.set(player.x,GROVE_HALFPIPE.baseY+GROVE_HALFPIPE.height+.42,player.z);
-          explorer.quaternion.setFromAxisAngle(UP,halfpipeStall.side*Math.PI/2);
-          explorer.rotateX(-.45);
-        }
+          const stallPose=halfpipeStallPose(halfpipeStall);
+          if(!stallVisual)stallVisual={position:explorer.position.clone(),rotation:explorer.quaternion.clone()};
+          const blend=1-Math.exp(-12*dt);
+          stallVisual.position.lerp(stallPose.position,blend);
+          stallVisual.rotation.slerp(stallPose.rotation,blend);
+          explorer.position.copy(stallVisual.position);
+          explorer.quaternion.copy(stallVisual.rotation);
+        }else stallVisual=null;
         if(mode==="skate"&&airHeight<=.001&&!grind&&(pipeContact||halfpipeCrouch>.001)){
-          bodyRoot.position.y=.15-halfpipeCrouch;
+          bodyRoot.position.y=.15-(halfpipeStall?.kind==="nose"?.22:halfpipeStall?.kind==="tail"?.18:halfpipeCrouch);
           // Sideways skateboard stance: forward lean is about the body's Z.
           bodyRoot.rotation.set(0,Math.PI/2,-Math.max(-.16,Math.min(.16,(pipeContact?.slope??0)*.025)));
+          if(halfpipeStall)bodyRoot.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(1,0,0),halfpipeStall.kind==="tail"?.65:-.65));
           explorer.updateMatrixWorld(true);
           skiKnees.forEach(k=>{k.visible=true;});
           for(let i=0;i<2;i++){
@@ -5657,7 +5706,8 @@ export function createWorld(
             }
           }
         }
-        canvas.dataset.halfpipeStall=String(!!halfpipeStall);
+        stallControls.style.display=halfpipeStall&&!state.paused&&mode==="skate"?"flex":"none";
+        canvas.dataset.halfpipeStall=halfpipeStall?.kind??"none";
         canvas.dataset.halfpipeContact=String(!!pipeContact);
         canvas.dataset.halfpipeCrouch=halfpipeCrouch.toFixed(4);
         if(bikeContact)canvas.dataset.bikeContactError=bikeContact.error.toFixed(4);
@@ -7088,7 +7138,7 @@ export function createWorld(
       dogSmoothedTarget={...waypoint};
     }else{
       if(fetchRunRoute.goal!==null)fetchRunRoute=idleFetchRunRoute();
-      const dogSteeringTarget=shastaDetour(dog,dogTarget,dogLocalObstacles,1);
+      const dogSteeringTarget=shastaDetour(dog,shastaRampWaypoint(dog,dogTarget),dogLocalObstacles,1);
       dogSmoothedTarget=smoothPoint(dogSmoothedTarget,
         discGolfSurfaceIsWater(dogSteeringTarget)?dogTarget:dogSteeringTarget,dogMotionDt);
       dogVelocity=steerShastaVelocity(dogVelocity,dog,
@@ -7149,6 +7199,12 @@ export function createWorld(
         remaining-=step;
       }
     }
+    if(!activelyFetching&&aquatic==="land"){
+      const ramp=stepShastaRamp(dogBefore,dog,shastaRampSliding,dogMotionDt);
+      dog=ramp.point;shastaRampSliding=ramp.sliding;
+      if(ramp.sliding)dogVelocity={x:dog.x>GROVE_HALFPIPE.center.x?-2.8:2.8,z:0};
+    }else shastaRampSliding=false;
+    shastaBellyBlend+=(Number(shastaRampSliding)-shastaBellyBlend)*smoothingAlpha(dogMotionDt,7);
     const dogStep = distance(dogBefore, dog);
     // Monotone motion evidence for browser QA; the gait *phase* intentionally
     // wraps every cycle and must not be used as a cumulative distance proxy.
@@ -7186,7 +7242,7 @@ export function createWorld(
       dogPitch*=1-poseAlpha;
       dogRoll*=1-poseAlpha;
     }else{
-      const contact=terrainContact(dog,dogHeading,.58,.22);
+      const contact=terrainContact(dog,dogHeading,.58,.22,shastaSupport);
       dogPitch+=(contact.pitch-dogPitch)*poseAlpha;
       dogRoll+=(contact.roll-dogRoll)*poseAlpha;
     }
@@ -7199,15 +7255,18 @@ export function createWorld(
       (targetMoveBlend - dogMoveBlend) * smoothingAlpha(dogMotionDt, 10.5);
     dogMaxMoveBlend = Math.max(dogMaxMoveBlend, dogMoveBlend);
 
-    const targetDogY = discGolfSurfaceHeight(dog);
+    const targetDogY = shastaSupport(dog);
     dogGroundY +=
       (targetDogY - dogGroundY) * smoothingAlpha(dogMotionDt, 6.5);
+    if(onSkateTransition(dog))dogGroundY=targetDogY;
+    else dogGroundY=Math.max(targetDogY,dogGroundY);
     // Use a low-amplitude diagonal trot on the fetch, avoiding the
     // very rapid walk->trot->canter pose changes seen in the screenshots.
     const dogGait=shastaGaitPose(
       activelyFetching?Math.min(7.4,dogAnimSpeed):dogAnimSpeed,
       dogGaitPhase,dogMoveBlend);
-    const dogBob=activelyFetching?0:dogGait.bodyBob;
+    if(shastaBellyBlend>.01)for(const foot of dogGait.feet){foot.y+=shastaBellyBlend*.3;foot.z*=1-shastaBellyBlend*.25;}
+    const dogBob=activelyFetching?0:dogGait.bodyBob*(1-shastaBellyBlend);
     const dogRenderY=dogGroundY+dogBob;
     dogMaxYStep = Math.max(dogMaxYStep, Math.abs(dogRenderY - lastDogRenderY));
     lastDogRenderY = dogRenderY;
@@ -7223,7 +7282,8 @@ export function createWorld(
     shastaPose.rotation.z=snowPose.roll;
     shastaPose.rotation.x=snowPose.crouch*.33;
     shastaPose.position.y=.79-.37*Math.sin(snowPose.roll*.5)**2-
-      snowPose.crouch*.19;
+      snowPose.crouch*.19-shastaBellyBlend*.3;
+    canvas.dataset.dogRampSlide=String(shastaRampSliding);
     canvas.dataset.dogGait=dogGait.gait;
     canvas.dataset.dogFootLiftMax=Math.max(
       ...dogGait.feet.map(p=>p.y-.055)).toFixed(3);
@@ -7248,7 +7308,7 @@ export function createWorld(
       aquatic === "land" ? supportHeight(player) + 0.04 : SEA_SURFACE,
       explorer.position.z,
     );
-    dogContact.position.set(dog.x, discGolfSurfaceHeight(dog) + 0.04, dog.z);
+    dogContact.position.set(dog.x, shastaSupport(dog) + 0.04, dog.z);
 
     // Simple straight legs, deliberately no inverse kinematics or knee
     // articulation. Each paw follows its own lightly filtered terrain
@@ -7262,7 +7322,7 @@ export function createWorld(
       const worldX=dog.x+leg.x*cosYaw+foot.z*sinYaw;
       const worldZ=dog.z+foot.z*cosYaw-leg.x*sinYaw;
       const groundDelta=THREE.MathUtils.clamp(
-        discGolfSurfaceHeight({x:worldX,z:worldZ})-dogGroundY,-.075,.075);
+        shastaSupport({x:worldX,z:worldZ})-dogGroundY,-.075,.075);
       dogFootGround[i]+=(groundDelta-dogFootGround[i])*
         smoothingAlpha(dogMotionDt,7);
       const pose=shastaStraightLeg(
@@ -8058,6 +8118,7 @@ export function createWorld(
       const requestedAction = next.actionSerial !== lastAction;
       const requestedWaterAction = next.waterActionSerial !== lastWaterAction;
       if (changedActivity) {
+        halfpipeStall=null;stallControls.style.display="none";
         classicSkiSpin=initialClassicSkiSpin();
         skiTrickNotice.style.display="none";skiTrickNoticeUntil=0;
         // Do not turn a midair ski exit into an instant unsupported landing.
@@ -8479,6 +8540,7 @@ export function createWorld(
         }
       }
       if (state.paused) {
+        stallControls.style.display="none";
         mobileJoysticks.setVisible(false);
         clearInput();
         resetRideBoost();
@@ -8494,6 +8556,7 @@ export function createWorld(
       arcadeGraffiti.dispose();
       mysticElectricity.dispose();
       mysticForest.dispose();
+      stallControls.remove();
       skateGrove.dispose();groveHalfpipe.dispose();
       mobileJoysticks.dispose();
 
