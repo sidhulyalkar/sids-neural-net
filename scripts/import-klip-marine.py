@@ -11,6 +11,7 @@ blue whale) are left alone; entries this script made before are replaced.
 
     python3 scripts/import-klip-marine.py --showcase "$R/highlight-library-v1/showcase"
     python3 scripts/import-klip-marine.py --showcase ... --height 720        # lighter files
+    python3 scripts/import-klip-marine.py --showcase ... --sequences         # also full sequences
     python3 scripts/import-klip-marine.py --showcase ... --min-stars 4       # only 4-5 stars
     python3 scripts/import-klip-marine.py --showcase ... \\
         --media-out ~/marine-media --media-base https://media.example.com/marine
@@ -120,14 +121,14 @@ def has_location(path: Path) -> bool:
 def place(src: Path, dest: Path, height: int | None, cache: dict) -> None:
     """Copy (or, for a video with --height, re-encode) src to dest unless dest already came
     from the same source with the same settings."""
-    key = f"{sha(src)}:{height or 'copy'}"
+    key = f"{sha(src)}:{f'h{height}-v2' if height else 'copy'}"
     if dest.is_file() and cache.get(dest.name) == key:
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
     if height and src.suffix == ".mp4":
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-map_metadata", "-1",
                         "-vf", f"scale=-2:'min({height},ih)'", "-c:v", "libx264", "-preset", "slow",
-                        "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an",
+                        "-crf", "23", "-maxrate", f"{max(1, height // 300)}M", "-bufsize", f"{2 * max(1, height // 300)}M", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an",
                         str(dest)], check=True)
     else:
         shutil.copyfile(src, dest)
@@ -139,7 +140,9 @@ def main(argv=None) -> int:
     ap.add_argument("--showcase", type=Path, required=True, help="Klip showcase folder")
     ap.add_argument("--per-species", type=int, default=0, help="clips per animal (default 0: all)")
     ap.add_argument("--min-stars", type=float, help="drop rated clips below this (a starred best stays)")
-    ap.add_argument("--height", type=int, help="re-encode videos to at most this height, e.g. 720")
+    ap.add_argument("--height", type=int, help="re-encode videos to at most this height (720: about 2 Mbit/s)")
+    ap.add_argument("--sequences", action="store_true",
+                    help="also bring Klip's full sequences (long and heavy; off by default)")
     ap.add_argument("--media-out", type=Path, help="where files go (default: public/marine)")
     ap.add_argument("--media-base", default="/marine", help="URL the page uses for that folder")
     ap.add_argument("--prune", action="store_true", help="delete klip-* files the page no longer uses")
@@ -174,7 +177,7 @@ def main(argv=None) -> int:
             missing.append(h["id"])
             continue
         seq_src = None
-        if h.get("sequence"):
+        if h.get("sequence") and args.sequences:
             seq_src = media_file(folder, Path(h["sequence"]["video"]).stem, ".mp4")
         rows.append({**h, "_video": video, "_poster": poster, "_seq": seq_src})
 
@@ -234,12 +237,16 @@ def main(argv=None) -> int:
         tmp.write_text(json.dumps(media, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         tmp.replace(MEDIA_JSON)
 
-    placed = sum((out_dir / n).stat().st_size for n in used if (out_dir / n).is_file())
+    sizes = {n: (out_dir / n).stat().st_size for n in used if (out_dir / n).is_file()}
+    placed = sum(sizes.values())
+    mb = lambda n: round(n / 2 ** 20, 1)  # noqa: E731
     summary = {
         # per animal: clip count and Sid's stars, best first ("-" = unrated)
-        "imported": {s: f'{len(r)} clips: ' + " ".join(str(x.get("stars") or "-") for x in r)
-                     for s, r in picked.items()},
-        "filesPlaced": len(used), "megabytes": round(placed / 2 ** 20, 1),
+        "imported": {s: f'{len(r)} clip{"s" if len(r) != 1 else ""}: '
+                     + " ".join(f'{x["stars"]:g}' if x.get("stars") else "-" for x in r) for s, r in picked.items()},
+        "filesPlaced": len(used), "megabytes": mb(placed),
+        "sequenceMegabytes": mb(sum(v for n, v in sizes.items() if n.startswith(f"{PREFIX}seq"))),
+        "largestFiles": {n: mb(v) for n, v in sorted(sizes.items(), key=lambda kv: -kv[1])[:5]},
         "skippedAnimals": skipped, "missingMedia": missing,
         ("pruned" if args.prune else "unusedFiles"): unused, "dryRun": args.dry_run,
         "next": "npm run dev, open /photography/marine, then commit public/marine and src/data/marineMedia.json",
@@ -247,8 +254,9 @@ def main(argv=None) -> int:
     if missing:
         summary["fix"] = "rerun Klip export, then showcase, for the missing clips"
     if placed > 150 * 2 ** 20 and not args.media_out:
-        summary["warning"] = (f"{placed / 2 ** 20:.0f} MB in public/marine is a lot for git: try --height 720, "
-                              "or --media-out/--media-base to host the files elsewhere")
+        tips = ([] if args.height else ["--height 720"]) + (["leave out --sequences"] if args.sequences else []) + [
+            "--min-stars 4", "--media-out/--media-base to host the files elsewhere"]
+        summary["warning"] = f"{placed / 2 ** 20:.0f} MB in public/marine is a lot for git; try " + ", ".join(tips)
     print(json.dumps(summary, indent=2))
     return 0
 

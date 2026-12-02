@@ -41,7 +41,8 @@ place, the behaviour he confirmed, and "full sequence" where Klip linked moments
   ```
 
   Options: `--min-stars 4` (only 4–5★, a starred best always stays), `--per-species N`,
-  `--height 720` (smaller files), `--media-out DIR --media-base URL` (host the files elsewhere),
+  `--height 720` (720p at about 2 Mbit/s), `--sequences` (also Klip's full sequences: long
+  and heavy, so off by default), `--media-out DIR --media-base URL` (host the files elsewhere),
   `--prune` (delete `klip-*` files no longer used; without it they are only listed),
   `--dry-run`. Files are named `klip-<moment id>`, so a clip showing two animals is copied once.
   The import refuses any clip still carrying location metadata, checks every file before

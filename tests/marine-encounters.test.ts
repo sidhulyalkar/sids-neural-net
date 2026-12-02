@@ -181,7 +181,7 @@ test('the import brings every kept clip of each animal, best first, each file on
           { encoding: 'utf8' },
         ),
       );
-    const summary = run();
+    const summary = run('--sequences');
     const media = JSON.parse(readFileSync(mediaJson, 'utf8'));
     const shark = media.species.shark.map((m: { klipId: string }) => m.klipId);
     assert.deepEqual(shark, ['s5', 's4', 'both', 's3', 'su']); // best, stars, Klip order, unrated last; no cap
@@ -191,6 +191,8 @@ test('the import brings every kept clip of each animal, best first, each file on
     assert.equal(media.species.blue_whale.length, 2); // hand-cut whale clips kept
     assert.deepEqual(summary.skippedAnimals, { whale: 1 });
     assert.equal(summary.filesPlaced, 13); // 6 clips and posters, one sequence; "both" copied once, whale skipped
+    const plain = run();
+    assert.equal(plain.filesPlaced, 12); // no sequence without --sequences
     const floor = run('--min-stars', '4');
     assert.equal(floor.imported.shark, '3 clips: 5 4 4');
     const refused = (...extra: string[]) =>
