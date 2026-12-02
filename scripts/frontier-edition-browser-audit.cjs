@@ -33,6 +33,11 @@ async function audit(width,height) {
     assert((await cards.count()) >= 2, 'The default Frontier must show multiple independently navigable stories');
     assert.equal(await page.locator('canvas').count(),0, 'Cold edition cannot start WebGL');
     assert.equal(requests.length,0, 'Cold navigation cannot start a live feed search');
+    if(await edition.getAttribute('data-frontier-archived')==='true'){
+      assert.equal(await page.getByText(/Archived edition ·/).count(),1,'Archived stories must be visibly dated');
+      const snapshot=await page.request.get(new URL('/api/frontier/feed',TARGET).href);
+      assert.equal((await snapshot.json()).items.length,0,'Current feed must retain strict freshness');
+    }
     const links = page.locator('#frontier-stories article h2 a');
     assert((await links.count()) >= 2,'Every story must have its own original source');
     for (const url of await links.evaluateAll(nodes => nodes.slice(0,5).map(n => n.getAttribute('href')))) {

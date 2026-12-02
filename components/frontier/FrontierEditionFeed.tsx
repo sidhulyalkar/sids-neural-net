@@ -216,8 +216,8 @@ function EditionArticle({ item, ordinal, lead, swarmActive, compact }: {
   );
 }
 
-export function FrontierEditionFeed({ initialItems, generatedAt }: {
-  initialItems: FrontierItem[]; generatedAt: string;
+export function FrontierEditionFeed({ initialItems, generatedAt, archived=false }: {
+  initialItems: FrontierItem[]; generatedAt: string; archived?:boolean;
 }) {
   const [pool, setPool] = useState(initialItems);
   const [items, setItems] = useState(() => editionOrder(initialItems));
@@ -225,6 +225,7 @@ export function FrontierEditionFeed({ initialItems, generatedAt }: {
   const [query, setQuery] = useState('');
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [editionAt, setEditionAt] = useState(generatedAt);
+  const [isArchived,setIsArchived]=useState(archived);
   const [checking, setChecking] = useState(false);
   const [status, setStatus] = useState('');
   const didPersonalize = useRef(false);
@@ -339,7 +340,7 @@ export function FrontierEditionFeed({ initialItems, generatedAt }: {
       if (!next.length) { setStatus('No admitted stories in the new snapshot.'); return; }
       setPool(payload.items);
       setItems(next);
-      setEditionAt(payload.generatedAt);
+      setEditionAt(payload.generatedAt);setIsArchived(false);
       setVisible(PAGE_SIZE);
       setStatus('New edition loaded.');
     } catch {
@@ -350,7 +351,7 @@ export function FrontierEditionFeed({ initialItems, generatedAt }: {
   };
 
   return (
-    <div className={styles.page} data-frontier-edition="multi-article">
+    <div className={styles.page} data-frontier-edition="multi-article" data-frontier-archived={String(isArchived)}>
       <FrontierLightningCursor showAimReticle={aimReticleEnabled}/>
       <header className={styles.masthead}>
         <Link href="/" className={styles.brand}>FRONTIER<span>.</span></Link>
@@ -397,9 +398,10 @@ export function FrontierEditionFeed({ initialItems, generatedAt }: {
       </div>
       <div className={styles.editionMeta}>
         <span className={styles.signalCount}><i className={styles.liveDot} aria-hidden="true"/>
-          {String(filtered.length).padStart(2, '0')} SIGNALS</span>
+          {String(filtered.length).padStart(2, '0')} {isArchived?'ARCHIVED SIGNALS':'SIGNALS'}</span>
         <time dateTime={editionAt}>{dateLabel(editionAt)}</time>
       </div>
+      {isArchived&&<p className={styles.status} role="status">Archived edition · {dateLabel(editionAt)}. Check for a newer verified edition when available.</p>}
       {status ? <p role="status" className={styles.status}>{status}</p> : null}
       {filtered.length ? (
         <>
