@@ -149,7 +149,7 @@ export function step(s:Ride,input:Input,course:Course):Ride{
   if(input.hop){launch(n,3.15+.65*clamp(s.crouch,0,.8));return n;}
   const oldX=n.x,oldZ=n.z,dx=Math.sin(n.yaw)*n.speed*Math.cos(c.pitch)*TICK,dz=Math.cos(n.yaw)*n.speed*Math.cos(c.pitch)*TICK;
   n.x+=dx;n.z+=dz;
-  if(Math.abs(n.x)>course.limit||Math.abs(n.z)>course.limit||Math.abs(n.z)>5.75&&Math.abs(n.x)>3){
+  if(Math.abs(n.x)>course.limit||Math.abs(n.z)>course.limit||course.allowsMove?.({x:oldX,z:oldZ},n,n.y,false)===false){
    n.x=oldX;n.z=oldZ;n.speed=0;n.message="Course edge";return n;
   }
   const next=contact(course,n.x,n.z,n.yaw);
@@ -166,7 +166,6 @@ export function step(s:Ride,input:Input,course:Course):Ride{
  const turn=steer*4.9*TICK;n.yaw+=turn;n.spin+=turn;
  n.lean=approach(n.lean,0,7);n.steer=approach(n.steer,0,10);
  n.wheel+=Math.hypot(n.vx,n.vz)*TICK/G.wheelRadius;
- const target=contact(course,n.x,n.z,n.yaw);
  n.pitch=approach(n.pitch,clamp(Math.atan2(n.vy,Math.max(.5,Math.hypot(n.vx,n.vz)))*.45,-.45,.45),5);
  if(input.trick&&!n.trick){n.trick=input.trick;n.trickTime=0;}
  if(n.trick){
@@ -176,11 +175,10 @@ export function step(s:Ride,input:Input,course:Course):Ride{
   n.deck=n.trick==="whip"?angle:n.trick==="heel"?-angle:0;
   n.bar=n.trick==="bar"?angle:0;
  }
- if(input.grind&&capture(n,course,s))return n;
- if(Math.abs(n.x)>course.limit||Math.abs(n.z)>course.limit){
-  n.x=clamp(n.x,-course.limit,course.limit);n.z=clamp(n.z,-course.limit,course.limit);
-  n.vx=0;n.vz=0;
- }
+ if(Math.abs(n.x)>course.limit||Math.abs(n.z)>course.limit||course.allowsMove?.(s,n,n.y,true)===false){
+  n.x=s.x;n.z=s.z;n.vx=0;n.vz=0;
+ }else if(input.grind&&capture(n,course,s))return n;
+ const target=contact(course,n.x,n.z,n.yaw);
  if(n.vy<=0&&n.y<=target.y)land(n,target);
  return n;
 }

@@ -14,4 +14,6 @@ export function labHeight(x:number,z:number):number {
  const d=Math.max(0,Math.abs(x)-HALF_FLAT);
  return d>=RAMP_RUN ? RAMP_HEIGHT : RAMP_RADIUS-Math.sqrt(RAMP_RADIUS**2-d**2);
 }
-export const LAB_COURSE: Course = {height:labHeight, rails:RAILS,limit:9};
+export const LAB_COURSE: Course = {height:labHeight, rails:RAILS,limit:9,
+ allowsMove:(_from,to)=>!(Math.abs(to.z)>5.75&&Math.abs(to.x)>3),
+};

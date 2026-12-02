@@ -12,4 +12,6 @@ export const clamp = (v:number, lo:number, hi:number) => Math.max(lo, Math.min(h
 export const wrap = (v:number) => Math.atan2(Math.sin(v),Math.cos(v));
 export type Point = {x:number;z:number};
 export type Rail = {id:string; a:Point; b:Point; y:number; friction:number};
-export type Course = {height:(x:number,z:number)=>number; rails:readonly Rail[]; limit:number};
+export type Course = {height:(x:number,z:number)=>number; rails:readonly Rail[]; limit:number;
+  allowsMove?:(from:Point,to:Point,y:number,airborne:boolean)=>boolean;
+};

@@ -1,0 +1,31 @@
+import {groundHeight} from "../activities";
+import {constrainHalfpipeMove} from "../groveHalfpipe";
+import {constrainMove,isWater, type Obstacle} from "../model";
+import type {Course,Point} from "./geometry";
+/**
+ * Adapter for qualification against existing island surfaces, not a registered sport.
+ * Local coordinates are relative to an explicit world origin; height stays in world Y.
+ * The existing world uses authored world units. Scale defaults to 1 for the metric
+ * halfpipe fixture, not a claim that all avatar/terrain geometry is physically scaled.
+ * Rail capture is intentionally disabled until shared mesh-contact surfaces are verified.
+ */
+export function createIslandScooterCourse(origin:Point,options:{
+ support?:(p:Point)=>number;obstacles?:Obstacle[];scale?:number;limit?:number;
+}={}):Course{
+ const scale=options.scale??1;
+ if(!Number.isFinite(scale)||scale<=0)throw new RangeError("Invalid scooter world scale");
+ const support=options.support??groundHeight;
+ const obstacles=options.obstacles??[];
+ const world=(p:Point)=>({x:origin.x+p.x*scale,z:origin.z+p.z*scale});
+ return {
+  limit:options.limit??100,rails:[],
+  height:(x,z)=>support(world({x,z}))/scale,
+  allowsMove:(from,to,y,airborne)=>{
+   const a=world(from),b=world(to),worldY=y*scale;
+   if(isWater(b))return false;
+   const solids=airborne?obstacles.filter(o=>o.topY===undefined||worldY<=o.topY+.45):obstacles;
+   const constrained=constrainHalfpipeMove(a,constrainMove(a,b,solids),worldY);
+   return Math.hypot(constrained.x-b.x,constrained.z-b.z)<1e-5;
+  },
+ };
+}

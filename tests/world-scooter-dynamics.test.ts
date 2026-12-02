@@ -105,3 +105,12 @@ test("clearing input cancels queued hop on a substep",()=>{
  sim.advance(TICK/2,{...neutral,hop:true});sim.clearInput();sim.advance(TICK/2,neutral);
  assert.equal(sim.state.phase,"ground");
 });
+
+test("course boundary hook applies to ground and airborne travel without moving through a blocked edge",()=>{
+ const guarded:Course={...flat,allowsMove:(_from,to)=>to.z<=0};
+ const s=createRide(guarded,0,-.002,0);s.speed=3;
+ const blocked=step(s,neutral,guarded);
+ assert.equal(blocked.z,s.z);assert.equal(blocked.speed,0);
+ const airborne=step({...s,phase:"air",y:.5,vy:0,vz:3},neutral,guarded);
+ assert.equal(airborne.z,s.z);assert.equal(airborne.vz,0);assert.equal(airborne.phase,"air");
+});
