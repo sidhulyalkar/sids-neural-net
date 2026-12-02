@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/photography/marine',
     '/photography/wild',
     '/travel',
+    '/concerts',
     '/ideas',
     '/physiology',
     '/timeline',
