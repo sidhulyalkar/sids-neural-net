@@ -1,10 +1,11 @@
 "use client";
-import {memo,useCallback,useEffect,useRef,useState} from "react";
+import {memo,useCallback,useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
 import {Canvas,useFrame} from "@react-three/fiber";
 import * as THREE from "three";
 import {SCOOTER as G,railHeight} from "@/lib/world/scooter/geometry";
-import {LAB_COURSE,labHeight,HALF_FLAT,RAMP_RUN,RAMP_HEIGHT} from "@/lib/world/scooter/course";
+import {HALF_FLAT,RAMP_RUN,RAMP_HEIGHT} from "@/lib/world/scooter/course";
+import {createPractice,halfpipeVisual,practiceIds,type Practice,type PracticeId} from "@/lib/world/scooter/practice";
 import {ScooterSimulation,neutral,type Input,type Trick,type Ride} from "@/lib/world/scooter/simulation";
 import styles from "./scooterLab.module.css";
 import {solveLimb} from "@/lib/world/scooter/pose";
@@ -48,33 +49,36 @@ function Rider({bones,head,body}:{bones:React.RefObject<(THREE.Mesh|null)[]>;hea
   {[0,1].map(i=><mesh key={i} ref={m=>{bones.current[8+i]=m;}} castShadow><boxGeometry args={[.077,.06,.145]}/><meshStandardMaterial color="#e3e4d8"/></mesh>)}
  </group>;
 }
-function Course(){
+function Course({practice}:{practice:Practice}){
  const surface=useRef<THREE.BufferGeometry>(null);
  useEffect(()=>{
   const g=surface.current;if(!g)return;
   const positions=g.getAttribute("position");
   for(let i=0;i<positions.count;i++){
    const x=positions.getX(i),z=-positions.getY(i);
-   positions.setXYZ(i,x,labHeight(x,z),z);
+   positions.setXYZ(i,x,practice.course.height(x,z),z);
   }
   positions.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
- },[]);
+ },[practice]);
  return <group>
-  <mesh receiveShadow><planeGeometry ref={surface} args={[18,18,144,144]}/><meshStandardMaterial color="#aeb8b4" roughness={.91} side={THREE.DoubleSide}/></mesh>
+  <mesh receiveShadow><planeGeometry ref={surface} args={[practice.size,practice.size,144,144]}/><meshStandardMaterial color={practice.id==="lab"?"#aeb8b4":"#b69672"} roughness={.91} side={THREE.DoubleSide}/></mesh>
+  {practice.id==="halfpipe"&&[-1,1].map(side=><Tube key={side} a={[side*halfpipeVisual.lip,practice.course.height(side*halfpipeVisual.lip,0)+.055,-halfpipeVisual.width]} b={[side*halfpipeVisual.lip,practice.course.height(side*halfpipeVisual.lip,0)+.055,halfpipeVisual.width]} r={.055} color={metal}/>)}
+  {practice.id==="lab"&&<>
   <gridHelper args={[18,18,"#71837e","#8d9b96"]} position={[0,.008,0]}/>
   {[-1,1].map(side=><group key={side}>
    <Tube a={[side*(HALF_FLAT+RAMP_RUN),RAMP_HEIGHT+.025,-5.95]} b={[side*(HALF_FLAT+RAMP_RUN),RAMP_HEIGHT+.025,5.95]} r={.027} color={metal}/>
    <Box position={[side*8.75,RAMP_HEIGHT+.15,0]} size={[.07,.3,11.8]} color="#536c6c"/>
   </group>)}
-  {LAB_COURSE.rails.map(r=><group key={r.id}>
+  {practice.course.rails.map(r=><group key={r.id}>
    <Tube a={[r.a.x,r.y-.022,r.a.z]} b={[r.b.x,railHeight(r,1)-.022,r.b.z]} r={.022} color={metal}/>
    {[.1,.9].map(t=><Tube key={t} a={[r.a.x+(r.b.x-r.a.x)*t,0,r.a.z+(r.b.z-r.a.z)*t]} b={[r.a.x+(r.b.x-r.a.x)*t,railHeight(r,t)-.022,r.a.z+(r.b.z-r.a.z)*t]} r={.022} color="#597474"/>)}
   </group>)}
   <Box position={[0,-.075,0]} size={[19,.12,19]} color="#74877e"/>
+  </>}
  </group>;
 }
 const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-const Stage=memo(function Stage({readControls,onHud}:{readControls:()=>FrameInput;onHud:(ride:Ride)=>void}){
+const Stage=memo(function Stage({practice,readControls,onHud}:{practice:Practice;readControls:()=>FrameInput;onHud:(ride:Ride)=>void}){
  const simulation=useRef<ScooterSimulation|null>(null);
  const root=useRef<THREE.Group>(null),deck=useRef<THREE.Group>(null),fork=useRef<THREE.Group>(null);
  const front=useRef<THREE.Group>(null),rear=useRef<THREE.Group>(null);
@@ -85,7 +89,7 @@ const Stage=memo(function Stage({readControls,onHud}:{readControls:()=>FrameInpu
  useFrame(({camera},dt)=>{
   const rig=root.current,deckRig=deck.current,forkRig=fork.current;
   if(!rig||!deckRig||!forkRig)return;
-  const sim=simulation.current ?? (simulation.current=new ScooterSimulation(LAB_COURSE));
+  const sim=simulation.current ?? (simulation.current=new ScooterSimulation(practice.course,practice.spawn.x,practice.spawn.z,practice.spawn.yaw));
   const {input,reset,cancel}=readControls();
   if(cancel)sim.clearInput();
   if(reset){sim.reset();lastFrame.current=0;}
@@ -127,7 +131,7 @@ const Stage=memo(function Stage({readControls,onHud}:{readControls:()=>FrameInpu
   // Critically damped exponential camera follows travel, not a rotating trick deck.
   const travelYaw=s.phase==="grind"&&s.rail?Math.atan2((s.rail.b.x-s.rail.a.x)*s.railDir,(s.rail.b.z-s.rail.a.z)*s.railDir):Math.hypot(s.vx,s.vz)>.5&&s.phase==="air"?Math.atan2(s.vx,s.vz):s.yaw+(s.speed<-.2?Math.PI:0);
   t.cam.set(s.x-Math.sin(travelYaw)*3.8,s.y+2.25,s.z-Math.cos(travelYaw)*3.8);
-  t.cam.y=Math.max(t.cam.y,labHeight(t.cam.x,t.cam.z)+.55);
+  t.cam.y=Math.max(t.cam.y,practice.course.height(t.cam.x,t.cam.z)+.55);
   const a=1-Math.exp(-Math.min(dt,.1)*6);
   if(lastFrame.current===0){camera.position.copy(t.cam);t.look.set(s.x,s.y+.72,s.z);lastFrame.current=1;}
   else camera.position.lerp(t.cam,a);
@@ -137,7 +141,7 @@ const Stage=memo(function Stage({readControls,onHud}:{readControls:()=>FrameInpu
  return <>
   <color attach="background" args={["#b8c9cf"]}/><fog attach="fog" args={["#b8c9cf",20,42]}/>
   <hemisphereLight args={["#e3f0f3","#718477",2]}/><directionalLight position={[4,9,5]} intensity={2.4} castShadow shadow-mapSize={[1024,1024]} shadow-camera-left={-10} shadow-camera-right={10} shadow-camera-top={10} shadow-camera-bottom={-10}/>
-  <Course/>
+  <Course practice={practice}/>
   <group ref={root}>
    <group ref={deck} position={pivot}><group position={[-pivot.x,-pivot.y,-pivot.z]}>
     <Box position={[0,(G.deckTop+G.deckBottom)/2,-.012]} size={[G.deckWidth,G.deckTop-G.deckBottom,G.deckLength]} color={metal} roughness={.34}/>
@@ -160,14 +164,17 @@ const Stage=memo(function Stage({readControls,onHud}:{readControls:()=>FrameInpu
 export default function ScooterLab(){
  const controls=useRef<Controls>({keys:new Set(),hop:false,trick:null,reset:false,cancel:false});
  const host=useRef<HTMLDivElement>(null);
- const [hud,setHud]=useState({speed:0,phase:"ground",score:0,message:"Ready"});
+ const [hud,setHud]=useState({speed:0,phase:"ground",score:0,message:"Ready",x:0,z:-4,y:0});
+ const [practiceId,setPracticeId]=useState<PracticeId>("lab");
+ const practice=useMemo(()=>createPractice(practiceId),[practiceId]);
+ const changePractice=(id:PracticeId)=>{controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;controls.current.cancel=true;controls.current.reset=false;setPracticeId(id);setHud({speed:0,phase:"ground",score:0,message:"Ready",x:0,z:0,y:0});};
  const [supported,setSupported]=useState<boolean|null>(null);
  const readControls=useCallback(():FrameInput=>{
   const k=controls.current,held=(a:string,b:string)=>k.keys.has(a)||k.keys.has(b);
   const result={reset:k.reset,cancel:k.cancel,input:{...neutral,kick:held("w","arrowup"),brake:held("s","arrowdown"),steer:Number(held("a","arrowleft"))-Number(held("d","arrowright")),pump:k.keys.has("shift"),preload:k.keys.has(" "),grind:k.keys.has("f"),hop:k.hop,trick:k.trick}};
   k.reset=false;k.cancel=false;k.hop=false;k.trick=null;return result;
  },[]);
- const updateHud=useCallback((s:Ride)=>setHud({speed:(s.phase==="air"?Math.hypot(s.vx,s.vz):Math.abs(s.speed))*3.6,phase:s.phase,score:s.score,message:s.message}),[]);
+ const updateHud=useCallback((s:Ride)=>setHud({speed:(s.phase==="air"?Math.hypot(s.vx,s.vz):Math.abs(s.speed))*3.6,phase:s.phase,score:s.score,message:s.message,x:s.x,z:s.z,y:s.y}),[]);
  useEffect(()=>{
   const probe=requestAnimationFrame(()=>{
    const canvas=document.createElement("canvas");
@@ -190,14 +197,16 @@ export default function ScooterLab(){
  return <main className={styles.page}>
   <header className={styles.header}><Link href="/world">← Return to iLand</Link><span>Experimental · not a production sport</span></header>
   <section className={styles.intro}><p className={styles.eyebrow}>ILAND / SPORT DYNAMICS 01</p><h1>Freestyle scooter lab</h1><p>Find your line. Kick, carve the transitions, hop onto a rail and land a clean trick.</p></section>
-  <div ref={host} tabIndex={0} data-testid="scooter-stage" data-phase={hud.phase} data-speed={hud.speed} data-score={hud.score} className={styles.stage} aria-label="Scooter practice course. Focus to ride with the keyboard." onPointerDown={e=>{if(!(e.target instanceof HTMLElement&&e.target.closest("button")))host.current?.focus({preventScroll:true});}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node)){controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;controls.current.cancel=true;}}}>
-   {supported?<Canvas shadows dpr={[1,1.5]} camera={{fov:58,near:.05,far:60,position:[0,2,-8]}} gl={{antialias:true}}><Stage readControls={readControls} onHud={updateHud}/></Canvas>:<p className={styles.fallback}>{supported===null?"Loading practice course…":"WebGL 2 is unavailable. Return to iLand or try a supported browser."}</p>}
+  <div className={styles.locations} role="group" aria-label="Practice location">{practiceIds.map(id=><button key={id} aria-pressed={practiceId===id} onClick={()=>changePractice(id)}>{id==="lab"?"Practice park":id==="halfpipe"?"Grove halfpipe":"Grove spine"}</button>)}</div>
+  <p className={styles.note}>{practice.description}</p>
+  <div ref={host} tabIndex={0} data-testid="scooter-stage" data-course={practiceId} data-x={hud.x} data-z={hud.z} data-y={hud.y} data-phase={hud.phase} data-speed={hud.speed} data-score={hud.score} className={styles.stage} aria-label="Scooter practice course. Focus to ride with the keyboard." onPointerDown={e=>{if(!(e.target instanceof HTMLElement&&e.target.closest("button")))host.current?.focus({preventScroll:true});}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node)){controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;controls.current.cancel=true;}}}>
+   {supported?<Canvas shadows dpr={[1,1.5]} camera={{fov:58,near:.05,far:60,position:[0,2,-8]}} gl={{antialias:true}}><Stage key={practiceId} practice={practice} readControls={readControls} onHud={updateHud}/></Canvas>:<p className={styles.fallback}>{supported===null?"Loading practice course…":"WebGL 2 is unavailable. Return to iLand or try a supported browser."}</p>}
    <div className={styles.hud}><span>{hud.speed.toFixed(0)} <small>km/h</small></span><span>{hud.phase}</span><span>{hud.score} <small>pts</small></span></div>
    <div className={styles.feedback} role="status">{hud.message}</div>
    <button className={styles.reset} onClick={()=>{controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;controls.current.reset=true;controls.current.cancel=true;host.current?.focus();}}>Reset ride</button>
    <div className={styles.touch} aria-label="Scooter controls">{buttons.map(([key,label])=><button key={key} {...hold(key)}>{label}</button>)}{([["whip","Whip"],["heel","Heel"],["bar","Barspin"]] as const).map(([trick,label])=><button key={trick} onClick={()=>{controls.current.trick=trick;}}>{label}</button>)}</div>
   </div>
   <div className={styles.guide}><div><b>Ride</b><span>W kick · S brake · A/D steer</span></div><div><b>Air</b><span>Release Space to hop · Q/E whip · R barspin · A/D spin</span></div><div><b>Flow</b><span>Shift pump · F hold to grind · Space to exit</span></div></div>
-  <p className={styles.note}>Metric qualification course; physics and rider motion are provisional. Click the course to focus. This sandbox does not modify the island or save personal data.</p>
+  <p className={styles.note}>Practice park and sampled island-surface qualification views; physics and rider motion are provisional. Click the course to focus. This sandbox does not modify the island or save personal data.</p>
  </main>;
 }

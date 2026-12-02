@@ -31,6 +31,15 @@ try{
  await page.waitForFunction(()=>document.querySelector('[data-testid="scooter-stage"]').dataset.phase==="ground",{},{timeout:15000});
  results.push("hop and landing");
  await page.screenshot({path:out+"/desktop.png"});
+ await page.getByRole("button",{name:"Grove halfpipe",exact:true}).click();
+ await page.waitForFunction(()=>{const s=document.querySelector('[data-testid="scooter-stage"]');return s.dataset.course==="halfpipe"&&Number(s.dataset.y)>1;},{},{timeout:20000});
+ await stage.focus();await page.keyboard.down("w");
+ try{await page.waitForFunction(()=>Number(document.querySelector('[data-testid="scooter-stage"]').dataset.x)>.2,{},{timeout:25000});}finally{await page.keyboard.up("w");}
+ await page.screenshot({path:out+"/grove-halfpipe.png"});
+ await page.getByRole("button",{name:"Grove spine",exact:true}).click();
+ await page.waitForFunction(()=>{const s=document.querySelector('[data-testid="scooter-stage"]');return s.dataset.course==="spine"&&Number(s.dataset.z)<-3;},{},{timeout:20000});
+ await page.screenshot({path:out+"/grove-spine.png"});
+ results.push("authored island surface selection and halfpipe traversal start");
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  mobile.on("pageerror",error=>errors.push(error.message));
  await mobile.goto(base+"/world/scooter-lab");

@@ -194,8 +194,9 @@ export class ScooterSimulation{
  private remainder=0;
  private pendingHop=false;
  private pendingTrick:Trick|null=null;
- constructor(readonly course:Course,x=0,z=-4,yaw=0){this.state=createRide(course,x,z,yaw);}
- reset(){this.state=createRide(this.course);this.remainder=0;this.pendingHop=false;this.pendingTrick=null;}
+ private spawn:{x:number;z:number;yaw:number};
+ constructor(readonly course:Course,x=0,z=-4,yaw=0){this.spawn={x,z,yaw};this.state=createRide(course,x,z,yaw);}
+ reset(){this.state=createRide(this.course,this.spawn.x,this.spawn.z,this.spawn.yaw);this.remainder=0;this.pendingHop=false;this.pendingTrick=null;}
  clearInput(){this.pendingHop=false;this.pendingTrick=null;}
  advance(seconds:number,input:Input){
   this.pendingHop ||= input.hop;this.pendingTrick=input.trick??this.pendingTrick;
