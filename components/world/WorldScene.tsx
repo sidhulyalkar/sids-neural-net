@@ -5,6 +5,7 @@ import { createWorld, type WorldRuntime } from "./worldRenderer";
 import type { RegionId, WorldCommand } from "@/lib/world/model";
 import styles from "./world.module.css";
 
+import type {Trick} from "@/lib/world/scooter/simulation";
 import type { Activity, AquaticMode } from "@/lib/world/activities";
 import type { TrialState } from "@/lib/world/trials";
 import type { BigAirState } from "@/lib/world/bigAir";
@@ -16,6 +17,9 @@ import type { GalleryPhase } from "@/lib/world/hiddenShrineGallery";
 
 type Props = {
   activity: Activity;
+  scooterRequested?:boolean;
+  scooterTrick?:{serial:number;trick:Trick};
+  onScooterExit?:()=>void;
   actionSerial: number;
   challengeSerial: number;
   bigAirSerial:number;
@@ -69,6 +73,7 @@ export default function WorldScene(props: Props) {
       try {
         runtime.current = createWorld(host.current, {
           onReady: () => callbacks.current.onReady(),
+          onScooterExit:()=>callbacks.current.onScooterExit?.(),
           onError: () => callbacks.current.onError(),
           onAquatic: (mode) => callbacks.current.onAquatic(mode),
           onGalleryPhase: (phase) => callbacks.current.onGalleryPhase(phase),

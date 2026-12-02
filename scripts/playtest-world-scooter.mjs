@@ -52,6 +52,24 @@ try{
  finally{await mobile.mouse.up();}
  results.push("mobile-sized pointer control");
  await mobile.screenshot({path:out+"/mobile.png"});
+ await mobile.close();await page.close();
+ const native=await browser.newPage({viewport:{width:1280,height:800}});
+ native.on("pageerror",error=>errors.push(error.message));
+ await native.goto(base+"/world");
+ await native.getByRole("button",{name:"Explore world",exact:true}).click();
+ await native.locator("canvas").waitFor({timeout:45000});
+ assert.equal(await native.getByRole("button",{name:"Scootering (experimental)"}).count(),0);
+ await native.goto(base+"/world?scooter=1");
+ await native.getByRole("button",{name:"Explore world",exact:true}).click();
+ const mount=native.getByRole("button",{name:"Scootering (experimental)"});
+ await mount.click({timeout:60000});
+ await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="true",{},{timeout:60000});
+ await native.keyboard.down("w");
+ try{await native.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.speed)>.3,{},{timeout:60000});}finally{await native.keyboard.up("w");}
+ await native.screenshot({path:out+"/native-scooter.png"});
+ await native.getByRole("button",{name:"Dismount",exact:true}).click();
+ await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="false",{},{timeout:60000});
+ results.push("native opt-in mount, kick and dismount; default URL hidden");await native.close();
  assert.deepEqual(errors,[]);
 }finally{
  await writeFile(out+"/result.json",JSON.stringify({results,errors},null,2));

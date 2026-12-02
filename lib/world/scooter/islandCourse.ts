@@ -23,6 +23,7 @@ export function createIslandScooterCourse(origin:Point,options:{
   allowsMove:(from,to,y,airborne)=>{
    const a=world(from),b=world(to),worldY=y*scale;
    if(isWater(b))return false;
+   if(!airborne&&support(b)>worldY+.35*scale)return false;
    const solids=airborne?obstacles.filter(o=>o.topY===undefined||worldY<=o.topY+.45):obstacles;
    const constrained=constrainHalfpipeMove(a,constrainMove(a,b,solids),worldY);
    return Math.hypot(constrained.x-b.x,constrained.z-b.z)<1e-5;
