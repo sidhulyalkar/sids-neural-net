@@ -3,28 +3,50 @@ export type Phase="ground"|"air"|"grind"|"recover";
 export type Trick="whip"|"heel"|"bar";
 export type Input={kick:boolean;brake:boolean;steer:number;pump:boolean;preload?:boolean;hop:boolean;grind:boolean;trick:Trick|null};
 export const neutral:Input={kick:false,brake:false,steer:0,pump:false,hop:false,grind:false,trick:null};
-export type Contact={y:number;pitch:number;gradient:number};
+export type Contact={y:number;pitch:number;gradient:number;frontError:number;rearError:number};
 export type Ride={
  x:number;y:number;z:number;yaw:number;pitch:number;lean:number;steer:number;
  speed:number;vx:number;vy:number;vz:number;phase:Phase;wheel:number;kickPhase:number;
  crouch:number;deck:number;bar:number;spin:number;trick:Trick|null;trickTime:number;
  rail:Rail|null;railT:number;railDir:number;grindStyle:"50-50"|"boardslide"|null;
- recovery:number;grindCredit:number;score:number;message:string;tick:number;
+ recovery:number;balance:number;grindCredit:number;score:number;message:string;tick:number;
 };
-export function contact(course:Course,x:number,z:number,yaw:number):Contact{
- const dx=Math.sin(yaw),dz=Math.cos(yaw),h=G.wheelbase/2;
- // Iterate horizontal projection of the rigid wheelbase onto the local incline.
- let pitch=0, front=0,rear=0;
- for(let i=0;i<5;i++){
-  const d=h*Math.cos(pitch);
-  front=course.height(x+dx*d,z+dz*d);rear=course.height(x-dx*d,z-dz*d);
-  pitch=Math.atan2(front-rear,Math.max(.015,2*d));
+/** Vertical support of a wheel circle against the height field in its rolling plane.
+ * Sampling includes the actual circle surface, not merely the terrain under its axle.
+ * The height field still cannot represent overhangs or finite-width wheel sidewalls. */
+function wheelSupport(course:Course,x:number,z:number,dx:number,dz:number){
+ let top=-Infinity;
+ for(let i=-8;i<=8;i++){
+  const a=i*Math.PI/16,offset=G.wheelRadius*Math.sin(a);
+  top=Math.max(top,course.height(x+dx*offset,z+dz*offset)+G.wheelRadius*Math.cos(a));
  }
- return {y:(front+rear)/2+G.wheelRadius*(1-Math.cos(pitch)),pitch,gradient:Math.sin(pitch)};
+ return top;
+}
+export function contact(course:Course,x:number,z:number,yaw:number):Contact{
+ const dx=Math.sin(yaw),dz=Math.cos(yaw),h=G.wheelbase/2,r=G.wheelRadius;
+ let lo=-1.48,hi=1.48,pitch=0,front=0,rear=0;
+ const sample=(angle:number)=>{
+  const c=Math.cos(angle),s=Math.sin(angle),shift=-r*s;
+  front=wheelSupport(course,x+dx*(shift+h*c),z+dz*(shift+h*c),dx,dz);
+  rear=wheelSupport(course,x+dx*(shift-h*c),z+dz*(shift-h*c),dx,dz);
+  return front-rear-2*h*s;
+ };
+ // On flat ground or symmetric transitions, avoid the iterative solve.
+ if(Math.abs(sample(0))>1e-7){
+  for(let i=0;i<14;i++){
+   pitch=(lo+hi)/2;
+   if(sample(pitch)>0)lo=pitch;else hi=pitch;
+  }
+  pitch=(lo+hi)/2;sample(pitch);
+ }
+ const f=front-r*Math.cos(pitch)-h*Math.sin(pitch);
+ const b=rear-r*Math.cos(pitch)+h*Math.sin(pitch);
+ const y=Math.max(f,b);
+ return {y,pitch,gradient:Math.sin(pitch),frontError:y-f,rearError:y-b};
 }
 export function createRide(course:Course,x=0,z=-4,yaw=0):Ride{
  const c=contact(course,x,z,yaw);
- return {x,y:c.y,z,yaw,pitch:c.pitch,lean:0,steer:0,speed:0,vx:0,vy:0,vz:0,phase:"ground",wheel:0,kickPhase:0,crouch:0,deck:0,bar:0,spin:0,trick:null,trickTime:0,rail:null,railT:0,railDir:1,grindStyle:null,recovery:0,grindCredit:0,score:0,message:"Ready",tick:0};
+ return {x,y:c.y,z,yaw,pitch:c.pitch,lean:0,steer:0,speed:0,vx:0,vy:0,vz:0,phase:"ground",wheel:0,kickPhase:0,crouch:0,deck:0,bar:0,spin:0,trick:null,trickTime:0,rail:null,railT:0,railDir:1,grindStyle:null,recovery:0,balance:0,grindCredit:0,score:0,message:"Ready",tick:0};
 }
 const approach=(a:number,b:number,k:number)=>a+(b-a)*Math.min(1,k*TICK);
 function resetArticulation(s:Ride){s.deck=0;s.bar=0;s.spin=0;s.trick=null;s.trickTime=0;}
@@ -62,7 +84,7 @@ function capture(s:Ride,course:Course,prev:Readonly<Ride>){
   s.phase="grind";s.rail=rail;s.railT=p.t;s.railDir=Math.sign(along);
   s.grindStyle=parallel<=.26?"50-50":"boardslide";s.speed=Math.abs(along);
   s.x=rail.a.x+p.t*p.tx+offset*p.tz;s.z=rail.a.z+p.t*p.tz-offset*p.tx;s.y=rail.y-G.deckBottom;
-  s.pitch=0;s.vy=0;s.grindCredit=100;s.message=s.grindStyle;return true;
+  s.pitch=0;s.vy=0;s.balance=0;s.grindCredit=100;s.message=s.grindStyle;return true;
  }
  return false;
 }
@@ -92,7 +114,7 @@ export function step(s:Ride,input:Input,course:Course):Ride{
  const steer=clamp(Number.isFinite(input.steer)?input.steer:0,-1,1);
  n.crouch=approach(s.crouch,input.pump||input.preload||input.hop?.8:s.phase==="air"?.55:0,12);
  if(n.phase==="recover"){
-  n.recovery-=TICK;n.speed=0;if(n.recovery<=0)n.phase="ground";return n;
+  n.recovery-=TICK;n.speed=0;if(n.recovery<=0){n.phase="ground";n.message="Ready";}return n;
  }
  if(n.phase==="grind"&&n.rail){
   const r=n.rail,p=railProjection(r,n.x,n.z);
@@ -102,7 +124,9 @@ export function step(s:Ride,input:Input,course:Course):Ride{
   n.railT=clamp(n.railT,0,p.len);
   const offset=n.grindStyle==="50-50"?Math.sign(p.d)*.048:0;
   n.x=r.a.x+n.railT*p.tx+offset*p.tz;n.z=r.a.z+n.railT*p.tz-offset*p.tx;
-  n.lean=approach(n.lean,steer*.17,9);
+  n.balance=clamp(n.balance+(steer*.9-n.balance*.65)*TICK,-1,1);
+  n.lean=approach(n.lean,n.balance*.35,9);
+  if(Math.abs(n.balance)>.82){n.grindCredit=0;n.phase="air";n.rail=null;n.grindStyle=null;n.vx=p.tx*n.speed*n.railDir;n.vz=p.tz*n.speed*n.railDir;n.vy=0;n.message="Lost rail balance";return n;}
   if(input.hop||n.railT===0||n.railT===p.len||n.speed<.25){
    n.vx=p.tx*n.speed*n.railDir;n.vz=p.tz*n.speed*n.railDir;n.vy=input.hop?2.7:0;
    n.phase="air";n.rail=null;n.grindStyle=null;n.message="Grind exit";resetArticulation(n);
@@ -122,7 +146,7 @@ export function step(s:Ride,input:Input,course:Course):Ride{
   let v=n.speed+force*TICK;
   const resistance=(.22+.035*v*v+(input.brake?5.8:0))*TICK;
   v=Math.sign(v)*Math.max(0,Math.abs(v)-resistance);n.speed=clamp(v,-9,11);
-  if(input.hop){launch(n,3.15);return n;}
+  if(input.hop){launch(n,3.15+.65*clamp(s.crouch,0,.8));return n;}
   const oldX=n.x,oldZ=n.z,dx=Math.sin(n.yaw)*n.speed*Math.cos(c.pitch)*TICK,dz=Math.cos(n.yaw)*n.speed*Math.cos(c.pitch)*TICK;
   n.x+=dx;n.z+=dz;
   if(Math.abs(n.x)>course.limit||Math.abs(n.z)>course.limit||Math.abs(n.z)>5.75&&Math.abs(n.x)>3){
@@ -141,6 +165,7 @@ export function step(s:Ride,input:Input,course:Course):Ride{
  n.vy-=g*TICK;n.x+=n.vx*TICK;n.z+=n.vz*TICK;n.y+=s.vy*TICK-.5*g*TICK*TICK;
  const turn=steer*4.9*TICK;n.yaw+=turn;n.spin+=turn;
  n.lean=approach(n.lean,0,7);n.steer=approach(n.steer,0,10);
+ n.wheel+=Math.hypot(n.vx,n.vz)*TICK/G.wheelRadius;
  const target=contact(course,n.x,n.z,n.yaw);
  n.pitch=approach(n.pitch,clamp(Math.atan2(n.vy,Math.max(.5,Math.hypot(n.vx,n.vz)))*.45,-.45,.45),5);
  if(input.trick&&!n.trick){n.trick=input.trick;n.trickTime=0;}

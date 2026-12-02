@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {SCOOTER,TICK,type Course} from "../lib/world/scooter/geometry";
 import {LAB_COURSE,labHeight,HALF_FLAT} from "../lib/world/scooter/course";
 import {contact,createRide,neutral,step,ScooterSimulation} from "../lib/world/scooter/simulation";
+import {solveLimb} from "../lib/world/scooter/pose";
 const flat:Course={height:()=>0,rails:[],limit:100};
 test("metric geometry and flat contact",()=>{
  assert.equal(SCOOTER.wheelRadius,.06);assert.equal(contact(flat,0,0,0).y,0);
@@ -69,4 +70,38 @@ test("seeded stress stays finite",()=>{
   assert.ok([sim.state.x,sim.state.y,sim.state.z,sim.state.speed,sim.state.yaw].every(Number.isFinite));
   assert.ok(Math.abs(sim.state.x)<=LAB_COURSE.limit&&Math.abs(sim.state.z)<=LAB_COURSE.limit);
  }
+});
+
+test("wheel circle support remains tangent on inclines and curved transitions",()=>{
+ for(const grade of [-1,-.45,.3,1]){
+  const course:Course={height:(_x,z)=>grade*z,rails:[],limit:100};
+  const c=contact(course,0,0,0);
+  assert.ok(Math.abs(c.pitch-Math.atan(grade))<.001);
+  assert.ok(c.frontError<.001&&c.rearError<.001);
+  assert.ok(Math.abs(c.y)<.001);
+ }
+ for(let x=3;x<5.9;x+=.1){
+  const c=contact(LAB_COURSE,x,0,Math.PI/2);
+  assert.ok(c.frontError<.001&&c.rearError<.001);
+ }
+});
+test("preload increases takeoff impulse without changing horizontal momentum",()=>{
+ const s=createRide(flat);s.speed=3;s.crouch=.8;
+ const a=step(s,{...neutral,hop:true},flat);
+ const b=step({...s,crouch:0},{...neutral,hop:true},flat);
+ assert.ok(a.vy>b.vy);assert.equal(a.vz,b.vz);
+});
+test("analytic limb solver preserves upper and lower lengths and reports unreachable grips",()=>{
+ const a={x:0,y:0,z:0},target={x:0,y:.3,z:.3},pole={x:1,y:0,z:0};
+ const r=solveLimb(a,target,pole,.25,.25);
+ assert.ok(Math.abs(Math.hypot(r.joint.x,r.joint.y,r.joint.z)-.25)<1e-8);
+ assert.ok(Math.abs(Math.hypot(r.end.x-r.joint.x,r.end.y-r.joint.y,r.end.z-r.joint.z)-.25)<1e-8);
+ assert.ok(r.reachError<1e-8);
+ const long=solveLimb(a,{x:1,y:0,z:0},pole,.25,.25);
+ assert.ok(long.reachError>.49&&Number.isFinite(long.joint.y));
+});
+test("clearing input cancels queued hop on a substep",()=>{
+ const sim=new ScooterSimulation(flat);
+ sim.advance(TICK/2,{...neutral,hop:true});sim.clearInput();sim.advance(TICK/2,neutral);
+ assert.equal(sim.state.phase,"ground");
 });

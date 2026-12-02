@@ -15,3 +15,6 @@ Tracks #214. Parent 7cf436f3ad47ecc939c3d5a98ba1f1e8374a02fc (latest observed in
 - Report exact candidate SHA, screenshots, bundle budget and hardware timing. No production promotion.
 
 Browser gate: CI now includes /world and /world/scooter-lab HTTP smoke plus a dedicated Chromium lab journey (kick, hop/landing, reset and mobile-sized pointer). Full existing world playtest, real-device touch and visual acceptance remain separately required. Grind credit is awarded only after landing; longitudinal capture uses an offset deck edge to clear wheels.
+
+## V1.1 qualification update
+Previous head had clean typecheck and several existing activity browser checks, but strict lint flagged render-time ref initialization and mutable controls props. Input consumption now belongs to the owner callback, the simulation is initialized inside the frame loop, and blur cancels buffered edges. Added a wheel-circle support envelope and bounded pitch solve, preload-dependent takeoff, fixed-length two-bone limb solver, and grind balance. These are still 2D wheel-plane approximations; roll/steering support and 3D terrain integration remain open. Production audit also found inherited cross-spawn 7.0.6 GHSA-ghv9-86vm-4v8m; patched release 7.1.0 must be resolved via npm and committed with a verified lockfile. No security exceptions. Local npm DNS unavailable.

@@ -7,6 +7,7 @@ import {SCOOTER as G} from "@/lib/world/scooter/geometry";
 import {LAB_COURSE,labHeight,HALF_FLAT,RAMP_RUN,RAMP_HEIGHT} from "@/lib/world/scooter/course";
 import {ScooterSimulation,neutral,type Input,type Trick,type Ride} from "@/lib/world/scooter/simulation";
 import styles from "./scooterLab.module.css";
+import {solveLimb} from "@/lib/world/scooter/pose";
 
 const axis=new THREE.Vector3(0,Math.cos(G.headsetTilt),-Math.sin(G.headsetTilt));
 const up=new THREE.Vector3(0,1,0);
@@ -15,7 +16,8 @@ const gripY=G.barHeight-G.headsetY;
 const gripZ=-Math.tan(G.headsetTilt)*gripY;
 const metal="#b7c7cb",grip="#252a2e",teal="#467f83";
 const keysAllowed=new Set(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," ","shift","q","e","r","f"]);
-type Controls={keys:Set<string>;hop:boolean;trick:Trick|null;reset:boolean};
+type Controls={keys:Set<string>;hop:boolean;trick:Trick|null;reset:boolean;cancel:boolean};
+type FrameInput={input:Input;reset:boolean;cancel:boolean};
 function Box({position,size,color,roughness=.65}:{position:[number,number,number];size:[number,number,number];color:string;roughness?:number}){
  return <mesh position={position} castShadow receiveShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={roughness}/></mesh>;
 }
@@ -72,9 +74,8 @@ function Course(){
  </group>;
 }
 const v=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-const Stage=memo(function Stage({controls,onHud}:{controls:React.RefObject<Controls>;onHud:(ride:Ride)=>void}){
+const Stage=memo(function Stage({readControls,onHud}:{readControls:()=>FrameInput;onHud:(ride:Ride)=>void}){
  const simulation=useRef<ScooterSimulation|null>(null);
- if(!simulation.current)simulation.current=new ScooterSimulation(LAB_COURSE);
  const root=useRef<THREE.Group>(null),deck=useRef<THREE.Group>(null),fork=useRef<THREE.Group>(null);
  const front=useRef<THREE.Group>(null),rear=useRef<THREE.Group>(null);
  const bones=useRef<(THREE.Mesh|null)[]>([]),body=useRef<THREE.Mesh>(null),head=useRef<THREE.Group>(null);
@@ -82,13 +83,12 @@ const Stage=memo(function Stage({controls,onHud}:{controls:React.RefObject<Contr
  const clock=useRef(0);
  const lastFrame=useRef(0);
  useFrame(({camera},dt)=>{
-  const sim=simulation.current,rig=root.current,deckRig=deck.current,forkRig=fork.current;
-  if(!sim||!rig||!deckRig||!forkRig)return;
-  const k=controls.current;
-  if(k.reset){sim.reset();k.reset=false;}
-  const held=(a:string,b:string)=>k.keys.has(a)||k.keys.has(b);
-  const input:Input={...neutral,kick:held("w","arrowup"),brake:held("s","arrowdown"),steer:Number(held("a","arrowleft"))-Number(held("d","arrowright")),pump:k.keys.has("shift"),preload:k.keys.has(" "),grind:k.keys.has("f"),hop:k.hop,trick:k.trick};
-  k.hop=false;k.trick=null;
+  const rig=root.current,deckRig=deck.current,forkRig=fork.current;
+  if(!rig||!deckRig||!forkRig)return;
+  const sim=simulation.current ?? (simulation.current=new ScooterSimulation(LAB_COURSE));
+  const {input,reset,cancel}=readControls();
+  if(cancel)sim.clearInput();
+  if(reset){sim.reset();lastFrame.current=0;}
   const s=sim.advance(dt,input);
   rig.position.set(s.x,s.y,s.z);rig.rotation.set(-s.pitch,s.yaw,s.lean,"YXZ");
   deckRig.quaternion.setFromAxisAngle(axis,s.deck);forkRig.quaternion.setFromAxisAngle(axis,s.bar+s.steer);
@@ -100,7 +100,7 @@ const Stage=memo(function Stage({controls,onHud}:{controls:React.RefObject<Contr
    t.d.subVectors(b,a);const len=t.d.length();if(len<1e-6)return;
    m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,t.d.multiplyScalar(1/len));m.scale.set(r,len,r);
   };
-  const hipY=.69-.22*s.crouch,shoulderY=hipY+.43;
+  const hipY=.64-.22*s.crouch,shoulderY=hipY+.40;
   if(body.current){body.current.position.set(0,hipY+.22,-.075);body.current.rotation.x=.15+.25*s.crouch;}
   if(head.current)head.current.position.set(0,shoulderY+.16,.015);
   const whipping=(s.trick==="whip"||s.trick==="heel")&&s.trickTime<.94;
@@ -110,7 +110,8 @@ const Stage=memo(function Stage({controls,onHud}:{controls:React.RefObject<Contr
    t.hand.set(side*(G.barWidth/2-.045),gripY,gripZ).applyQuaternion(forkRig.quaternion).add(pivot);
    // Release one hand around a barspin rather than dragging arms through each other.
    if(s.trick==="bar"&&s.trickTime>.12&&s.trickTime<.86&&i===1)t.hand.set(.27,shoulderY-.09,.12);
-   t.a.copy(t.shoulder).lerp(t.hand,.5);t.a.x+=side*.065;t.a.y-=.055;
+   const arm=solveLimb(t.shoulder,t.hand,{x:side*.7,y:-1,z:.1},.25,.25);
+   t.a.copy(arm.joint);t.hand.copy(arm.end);
    segment(i*2,t.shoulder,t.a,.038);segment(i*2+1,t.a,t.hand,.031);
    t.hip.set(side*.08,hipY,-.095);
    t.foot.set(0,G.deckTop+.034,i===0?.012:-.145).sub(pivot).applyQuaternion(deckRig.quaternion).add(pivot);
@@ -118,7 +119,8 @@ const Stage=memo(function Stage({controls,onHud}:{controls:React.RefObject<Contr
    if(i===1&&s.phase==="ground"&&input.kick&&s.kickPhase<.74){
     const p=s.kickPhase/.74;t.foot.set(.15,.035+.12*Math.sin(Math.PI*p),.06-.52*p);
    }
-   t.knee.copy(t.hip).lerp(t.foot,.49);t.knee.z+=.09+.17*s.crouch;
+   const leg=solveLimb(t.hip,t.foot,{x:side*.15,y:0,z:1},.30,.30);
+   t.knee.copy(leg.joint);t.foot.copy(leg.end);
    segment(4+i*2,t.hip,t.knee,.052);segment(5+i*2,t.knee,t.foot,.044);
    const shoe=bones.current[8+i];if(shoe){shoe.position.copy(t.foot);shoe.rotation.y=i===0?.13:-.15;}
   }
@@ -156,10 +158,15 @@ const Stage=memo(function Stage({controls,onHud}:{controls:React.RefObject<Contr
  </>;
 });
 export default function ScooterLab(){
- const controls=useRef<Controls>({keys:new Set(),hop:false,trick:null,reset:false});
+ const controls=useRef<Controls>({keys:new Set(),hop:false,trick:null,reset:false,cancel:false});
  const host=useRef<HTMLDivElement>(null);
  const [hud,setHud]=useState({speed:0,phase:"ground",score:0,message:"Ready"});
  const [supported,setSupported]=useState<boolean|null>(null);
+ const readControls=useCallback(():FrameInput=>{
+  const k=controls.current,held=(a:string,b:string)=>k.keys.has(a)||k.keys.has(b);
+  const result={reset:k.reset,cancel:k.cancel,input:{...neutral,kick:held("w","arrowup"),brake:held("s","arrowdown"),steer:Number(held("a","arrowleft"))-Number(held("d","arrowright")),pump:k.keys.has("shift"),preload:k.keys.has(" "),grind:k.keys.has("f"),hop:k.hop,trick:k.trick}};
+  k.reset=false;k.cancel=false;k.hop=false;k.trick=null;return result;
+ },[]);
  const updateHud=useCallback((s:Ride)=>setHud({speed:(s.phase==="air"?Math.hypot(s.vx,s.vz):Math.abs(s.speed))*3.6,phase:s.phase,score:s.score,message:s.message}),[]);
  useEffect(()=>{
   const probe=requestAnimationFrame(()=>{
@@ -167,9 +174,9 @@ export default function ScooterLab(){
    try{const gl=canvas.getContext("webgl2");setSupported(!!gl);gl?.getExtension("WEBGL_lose_context")?.loseContext();}catch{setSupported(false);}
   });
   const c=controls.current;
-  const clear=()=>{c.keys.clear();c.hop=false;c.trick=null;};
+  const clear=()=>{c.keys.clear();c.hop=false;c.trick=null;c.cancel=true;};
   const down=(e:KeyboardEvent)=>{
-   if(!host.current?.contains(document.activeElement)||!keysAllowed.has(e.key.toLowerCase()))return;
+   if(document.activeElement!==host.current||!keysAllowed.has(e.key.toLowerCase()))return;
    const key=e.key.toLowerCase();e.preventDefault();c.keys.add(key);
    if(!e.repeat){if(key==="q")c.trick="whip";if(key==="e")c.trick="heel";if(key==="r")c.trick="bar";}
   };
@@ -183,11 +190,11 @@ export default function ScooterLab(){
  return <main className={styles.page}>
   <header className={styles.header}><Link href="/world">← Return to iLand</Link><span>Experimental · not a production sport</span></header>
   <section className={styles.intro}><p className={styles.eyebrow}>ILAND / SPORT DYNAMICS 01</p><h1>Freestyle scooter lab</h1><p>Find your line. Kick, carve the transitions, hop onto a rail and land a clean trick.</p></section>
-  <div ref={host} tabIndex={0} data-testid="scooter-stage" data-phase={hud.phase} data-speed={hud.speed} data-score={hud.score} className={styles.stage} aria-label="Scooter practice course. Focus to ride with the keyboard." onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node)){controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;}}}>
-   {supported?<Canvas shadows dpr={[1,1.5]} camera={{fov:58,near:.05,far:60,position:[0,2,-8]}} gl={{antialias:true}}><Stage controls={controls} onHud={updateHud}/></Canvas>:<p className={styles.fallback}>{supported===null?"Loading practice course…":"WebGL 2 is unavailable. Return to iLand or try a supported browser."}</p>}
+  <div ref={host} tabIndex={0} data-testid="scooter-stage" data-phase={hud.phase} data-speed={hud.speed} data-score={hud.score} className={styles.stage} aria-label="Scooter practice course. Focus to ride with the keyboard." onPointerDown={e=>{if(!(e.target instanceof HTMLElement&&e.target.closest("button")))host.current?.focus({preventScroll:true});}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node)){controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;controls.current.cancel=true;}}}>
+   {supported?<Canvas shadows dpr={[1,1.5]} camera={{fov:58,near:.05,far:60,position:[0,2,-8]}} gl={{antialias:true}}><Stage readControls={readControls} onHud={updateHud}/></Canvas>:<p className={styles.fallback}>{supported===null?"Loading practice course…":"WebGL 2 is unavailable. Return to iLand or try a supported browser."}</p>}
    <div className={styles.hud}><span>{hud.speed.toFixed(0)} <small>km/h</small></span><span>{hud.phase}</span><span>{hud.score} <small>pts</small></span></div>
    <div className={styles.feedback} role="status">{hud.message}</div>
-   <button className={styles.reset} onClick={()=>{controls.current.reset=true;host.current?.focus();}}>Reset ride</button>
+   <button className={styles.reset} onClick={()=>{controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;controls.current.reset=true;controls.current.cancel=true;host.current?.focus();}}>Reset ride</button>
    <div className={styles.touch} aria-label="Scooter controls">{buttons.map(([key,label])=><button key={key} {...hold(key)}>{label}</button>)}{([["whip","Whip"],["heel","Heel"],["bar","Barspin"]] as const).map(([trick,label])=><button key={trick} onClick={()=>{controls.current.trick=trick;}}>{label}</button>)}</div>
   </div>
   <div className={styles.guide}><div><b>Ride</b><span>W kick · S brake · A/D steer</span></div><div><b>Air</b><span>Release Space to hop · Q/E whip · R barspin · A/D spin</span></div><div><b>Flow</b><span>Shift pump · F hold to grind · Space to exit</span></div></div>
