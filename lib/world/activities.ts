@@ -1,3 +1,4 @@
+import {groveSpineSurface,groveSpineClearance} from "./groveSpine";
 import { desertTrackClearance, desertTrackGroundRoute, DESERT_JUMPS } from "./desertTrack";
 import {insideMeadowConnector,insideSkatePark,skateParkSurface,skateParkLipCrossing,redwoodBowlCarveHeading,SKATE_PARK_RAILS,SKATE_GROVE_FLOW,type SkateRail} from "./skatepark";
 import {skateRollingSpeed} from "./skateDynamics";
@@ -271,10 +272,6 @@ function timberSupport(p:Point) {
 }
 
 export const RIDE_RAMPS = [
-  {id:"sequoia-return-kicker",point:{x:-7.1,z:57},radius:1.25,
-   heading:{x:0,z:-1},lift:2.2,modes:["skate","bike"] as Activity[]},
-  {id:"grove-home-kicker",point:{x:-6.8,z:53.3},radius:1.1,
-   heading:{x:.1,z:-1},lift:2,modes:["skate","bike"] as Activity[]},
   {
     id: "skate-ramp",
     point: { x: -3, z: 13 },
@@ -371,7 +368,7 @@ export function groundHeight(p: Point) {
   for (const ramp of RIDE_RAMPS){
     height = Math.max(height, rampSurface(ramp, p) ?? -Infinity);
   }
-  height = Math.max(height, skateParkSurface(p) ?? -Infinity);
+  height = Math.max(height, skateParkSurface(p) ?? -Infinity, groveSpineSurface(p) ?? -Infinity);
   const beam = beamSupportHeight(p, terrainHeight(p.x,p.z));
   if (beam !== null) height = Math.max(height, beam);
   for (const hold of BOULDER_HOLDS) {
@@ -726,7 +723,7 @@ export function sportClearance(p: Point) {
     return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
   };
   return (
-    insideSkatePark(p,2) || insideMeadowConnector(p,2) ||
+    groveSpineClearance(p) || insideSkatePark(p,2) || insideMeadowConnector(p,2) ||
     desertTrackClearance(p) ||
     technicalFeatureClearance(p) ||
     bigAirClearance(p) ||

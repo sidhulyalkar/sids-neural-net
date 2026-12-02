@@ -5323,7 +5323,7 @@ export function createWorld(
         slingGeometry.attributes.position.needsUpdate=true;
       }
       if(discGolfHeading)travel={...travel,speed:0,heading:discGolfHeading};
-      const skiGrounded=skiPresentation&&mode==="ski"&&aquatic==="land"&&caveLayer==="surface"&&
+      const skiGrounded=mode==="ski"&&aquatic==="land"&&caveLayer==="surface"&&
         galleryPhase==="outside"&&airHeight<=.001&&!grind&&!climb&&bigAir.phase==="idle";
       const skiAirPose=skiPresentation&&mode==="ski"&&aquatic==="land"&&airHeight>.001&&
         bigAir.phase==="idle"&&skiPoseReady;
@@ -5508,7 +5508,13 @@ export function createWorld(
         let maxRigidSameGrid=-Infinity;
         if(skiGrounded){
           const contacts=ride?.soles ?? skiContacts;
-          if(!ride)for(let i=0;i<2;i++)fitSkiContact(player,travel.heading,i===0?-1:1,rigSupport,contacts[i]);
+          // Contact fitting is independent of the retired V3 simulation/camera.
+          if(!rideSnow)rideSnow=renderedSnowHeight(terrain,worldFloorHeight);
+          const skiSupport=(p:Point)=>onSnow(p)?Math.max(rideSnow!(p.x,p.z),
+            rigSupport(p)>worldFloorHeight(p.x,p.z)+.08?rigSupport(p):-Infinity):rigSupport(p);
+          const yaw=classicSkiDisplayYaw(classicSkiSpin),c=Math.cos(yaw),s=Math.sin(yaw);
+          const skiHeading={x:travel.heading.x*c+travel.heading.z*s,z:travel.heading.z*c-travel.heading.x*s};
+          if(!ride)for(let i=0;i<2;i++)fitSkiContact(player,skiHeading,i===0?-1:1,skiSupport,contacts[i],true);
           explorer.position.copy(contacts[0].position).lerp(contacts[1].position,.5);
           explorer.quaternion.copy(contacts[0].rotation).slerp(contacts[1].rotation,.5);
           const crouch = ride ? Math.min(.24,ride.charge*.32 + (skiInput.tuck?.1:0) + (ride.phase==="stumble"?.12:0)) : 0;
@@ -5548,7 +5554,7 @@ export function createWorld(
             for(let j=0;j<=16;j++)for(const w of [-.095,0,.095]){
               skiProbe.set(w,-.0125,-1.275+2.55*j/16);
               plank.localToWorld(skiProbe);
-              const clearance=skiProbe.y-(ride && rideSnow ? rideSnow(skiProbe.x,skiProbe.z) : rigSupport(skiProbe));
+              const clearance=skiProbe.y-(ride && rideSnow ? rideSnow(skiProbe.x,skiProbe.z) : skiSupport(skiProbe));
               soleMin=Math.min(soleMin,clearance);soleMax=Math.max(soleMax,clearance);sum+=clearance;
               minSkiClearance=Math.min(minSkiClearance,clearance);
               maxSkiClearance=Math.max(maxSkiClearance,clearance);

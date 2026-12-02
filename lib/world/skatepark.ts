@@ -1,3 +1,4 @@
+import {GROVE_SPINE} from "./groveSpine";
 import {terrainHeight,isWater,type Point} from "./model";
 
 /**
@@ -276,6 +277,8 @@ export const CANYON_RAIL_CHAINS:readonly RailChain[]=[
   heights:[.56,.63,.67],radius:.085,wood:true},
 ] as const;
 export const SKATE_PARK_RAILS:readonly SkateRail[]=[
+ {id:"grove-spine-coping",a:{x:GROVE_SPINE.center.x-2,z:GROVE_SPINE.center.z},
+  b:{x:GROVE_SPINE.center.x+2,z:GROVE_SPINE.center.z},role:"sport",radius:.06,lift:.08},
  {id:"park-flat-bar",a:{x:5,z:36},b:{x:5,z:44},role:"sport",radius:.075,lift:.54},
  {id:"park-down-rail",a:{x:-2,z:34.3},b:{x:0,z:38.2},role:"sport",radius:.08,lift:.52},
  {id:"park-bowl-coping",a:{x:-17,z:39},b:{x:-17,z:43},role:"sport",radius:.065,lift:.35},

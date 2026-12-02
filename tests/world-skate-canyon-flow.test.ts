@@ -93,7 +93,7 @@ test("ten rail lines have matching endpoints, polished rises and safe placement"
  assert.ok(nearest&&"chainId" in nearest.log);
  assert.equal(nearest.log.chainId,"canyon-snake");
  assert.equal(skateParkZone({x:17,z:39.4}),"canyon-flow");
- assert.equal(SKATE_PARK_RAILS.filter(r=>!r.chainId).length,3,
+ assert.equal(SKATE_PARK_RAILS.filter(r=>!r.chainId && r.id!=="grove-spine-coping").length,3,
   "all legacy rail targets must be retained");
 });
 

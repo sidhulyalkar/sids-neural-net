@@ -169,8 +169,7 @@ test("classic ski landing again uses the original Granite Ridge timber kicker", 
   assert.ok(groundHeight(landing)>groundHeight(kicker.point));
   assert.equal(rampImpulseAt(kicker.point,kicker.heading,"ski",8)?.id,kicker.id);
   assert.equal(rampImpulseAt(kicker.point,kicker.heading,"bike",8)?.id,kicker.id);
-  const other=RIDE_RAMPS.find(r=>r.id==="grove-home-kicker")!;
-  assert.equal(rampImpulseAt(other.point,other.heading,"bike",8)?.id,other.id);
+  assert.ok(!RIDE_RAMPS.some(r=>String(r.id)==="grove-home-kicker"));
 });
 
 

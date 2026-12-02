@@ -1,3 +1,4 @@
+import {GROVE_SPINE,groveSpineSurface} from "@/lib/world/groveSpine";
 import * as THREE from "three/src/Three.Core.js";
 import {
   insideSkatePark,SKATE_PARK, SKATE_PARK_RAILS, REDWOOD_BOWL, STUMP_PADS,
@@ -59,6 +60,28 @@ export function createWorldSkateGrove(scene:THREE.Scene,support:(p:Point)=>numbe
  }
  const ride=(p:Point)=>skateParkSurface(p)??terrainHeight(p.x,p.z);
  const onRide=(p:Point,offset=.06)=>new THREE.Vector3(p.x,ride(p)+offset,p.z);
+
+ // Relocated timber: two continuous concave transitions share one grindable crest.
+ const spinePositions:number[]=[],spineIndices:number[]=[],spineSeams:Part[]=[];
+ const nx=52,nz=72;
+ for(let iz=0;iz<=nz;iz++)for(let ix=0;ix<=nx;ix++){
+  const x=GROVE_SPINE.center.x-GROVE_SPINE.halfWidth+ix*2*GROVE_SPINE.halfWidth/nx;
+  const z=GROVE_SPINE.center.z-GROVE_SPINE.halfRun+iz*2*GROVE_SPINE.halfRun/nz;
+  spinePositions.push(x,(groveSpineSurface({x,z})??terrainHeight(x,z))+.015,z);
+  if(ix<nx&&iz<nz){const a=iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;spineIndices.push(a,c,b,b,c,d);}
+ }
+ const spineGeo=geometry(new THREE.BufferGeometry());
+ spineGeo.setAttribute("position",new THREE.Float32BufferAttribute(spinePositions,3));
+ spineGeo.setIndex(spineIndices);spineGeo.computeVertexNormals();
+ const spineMesh=new THREE.Mesh(spineGeo,grain);spineMesh.name="grove-timber-spine";
+ spineMesh.receiveShadow=true;group.add(spineMesh);
+ for(let z=GROVE_SPINE.center.z-GROVE_SPINE.halfRun+.3;z<GROVE_SPINE.center.z+GROVE_SPINE.halfRun;z+=.4)
+  for(let x=GROVE_SPINE.center.x-GROVE_SPINE.halfWidth;x<GROVE_SPINE.center.x+GROVE_SPINE.halfWidth-.01;x+=.1){
+   const q=Math.min(x+.1,GROVE_SPINE.center.x+GROVE_SPINE.halfWidth);
+   spineSeams.push(beam(new THREE.Vector3(x,(groveSpineSurface({x,z})??terrainHeight(x,z))+.025,z),
+    new THREE.Vector3(q,(groveSpineSurface({x:q,z})??terrainHeight(q,z))+.025,z),.008));
+  }
+ pooled("grove-spine-plank-seams",spineSeams,darkTimber);
 
  // Primary satin-polished cedar and earth surface. Same sampled mesh geometry
  // as the world support profile, with color regions rather than box patches.

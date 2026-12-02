@@ -11,7 +11,7 @@ import {
 test("Redwood Skate Grove has readable, geographically distinct features",()=>{
  assert.ok(SKATE_PARK_RAILS.length>=18,
   "preserve the original three while adding connected rail variation");
- assert.deepEqual(SKATE_PARK_RAILS.filter(rail=>!rail.chainId).map(rail=>rail.id),[
+ assert.deepEqual(SKATE_PARK_RAILS.filter(rail=>!rail.chainId && rail.id!=="grove-spine-coping").map(rail=>rail.id),[
   "park-flat-bar","park-down-rail","park-bowl-coping",
  ]);
  assert.equal(skateParkZone(REDWOOD_BOWL.center),"redwood-bowl");

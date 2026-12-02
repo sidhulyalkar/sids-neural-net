@@ -102,3 +102,22 @@ test("support bounds distinguish a tail ridge from support beneath the boot",()=
   ({z})=>.4*Math.exp(-((z+.8)**2)/.006),flat,true);
  assert.ok(ridge.supportStart<-.65&&ridge.supportEnd<-.65);
 });
+
+test("classic stance and switch keep independent soles touching on steep traverses",()=>{
+ const h=({x,z}:{x:number;z:number})=>terrainHeight(x,z);
+ for(const point of [{x:8,z:-54},{x:14,z:-45},{x:-12,z:-60}])
+ for(const yaw of [0,.7,Math.PI,Math.PI+1.2])for(const side of [-1,1]){
+  const pose=fitSkiContact(point,{x:Math.sin(yaw),z:Math.cos(yaw)},side,h,undefined,true);
+  const root=new THREE.Group(),plank=new THREE.Group();root.add(plank);
+  root.position.copy(pose.position);root.quaternion.copy(pose.rotation);root.updateMatrixWorld(true);
+  plank.position.copy(pose.position);root.worldToLocal(plank.position);
+  plank.quaternion.copy(root.quaternion).invert().multiply(pose.rotation);
+  plank.updateWorldMatrix(true,false);
+  let min=Infinity;
+  for(let j=0;j<=32;j++)for(const width of [-.095,0,.095]){
+   const sole=plank.localToWorld(new THREE.Vector3(width,-.0125,-1.275+2.55*j/32));
+   min=Math.min(min,sole.y-h(sole));
+  }
+  assert.ok(Math.abs(min-.008)<1e-6,'grounded ski sole touches with only render clearance');
+ }
+});

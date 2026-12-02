@@ -19,7 +19,7 @@ test("authored wood geometry is static, named, low-draw and disposable",()=>{
   "open-trunk-end-grain","halfpipe-braced-timber-knees",
   "split-stump-grain-checks","park-edge-fern-fronds",
  ])assert.ok(grove.root.getObjectByName(name),"missing "+name);
- assert.ok(grove.root.children.length<=22,
+ assert.ok(grove.root.children.length<=24,
   "park should use pooled meshes, not hundreds of objects");
  assert.equal(grove.root.getObjectByName("hollow-redwood-bark-shell"),undefined,
   "coincident bark mesh would cut through the actual bowl on steep slopes");
@@ -58,7 +58,7 @@ test("giant bark sculpture and elliptical hollow log are static, open and dispos
   assert.ok(mouth.geometry.index&&mouth.geometry.index.count>200);
   assert.ok(shell.geometry.index&&shell.geometry.index.count>4000);
   assert.equal(grove.root.getObjectByName("sequoia-tunnel-and-timber-loop")?.parent,grove.root);
-  assert.ok(grove.root.children.length<=22,"landmarks must share one pooled root");
+  assert.ok(grove.root.children.length<=24,"landmarks must share one pooled root");
  }finally{grove.dispose();}
 });
 
@@ -175,6 +175,6 @@ test("Moss Canyon terrain ribbon and kinked rail art share physics heights",()=>
   assert.ok(railLiftAt(rail!,1)>.5);
   // Every instance is pooled; the scene root must not balloon with single
   // segment objects or reduce frame rate in the forest.
-  assert.ok(grove.root.children.length<=22);
+  assert.ok(grove.root.children.length<=24);
  }finally{grove.dispose();}
 });
