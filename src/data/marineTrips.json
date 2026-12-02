@@ -1,6 +1,6 @@
 {
   "version": "marine-trips-v1",
-  "note": "Where each trip was, by date. Read by src/data/marineEncounters.ts and scripts/import-klip-marine.py. `species` re-files an animal for that trip when the owner knows the exact species (e.g. the turtles in French Polynesia were hawksbills).",
+  "note": "Where each trip was, by date. Read by src/data/marineEncounters.ts and scripts/import-klip-marine.py. `species` re-files an animal for that trip when the owner knows the exact species (e.g. the turtles in French Polynesia were hawksbills). `places` are the trip's islands or towns, with coordinates for Google Earth links; `region` names the chapter.",
   "trips": [
     {
       "id": "french-polynesia-2024",
@@ -8,7 +8,22 @@
       "short": "Bora Bora & Mo'orea",
       "from": "2024-12-01",
       "to": "2024-12-31",
-      "species": { "sea_turtle": "hawksbill_turtle" }
+      "species": {
+        "sea_turtle": "hawksbill_turtle"
+      },
+      "places": [
+        {
+          "name": "Bora Bora",
+          "lat": -16.5004,
+          "lon": -151.7415
+        },
+        {
+          "name": "Mo'orea",
+          "lat": -17.5388,
+          "lon": -149.8295
+        }
+      ],
+      "region": "French Polynesia"
     },
     {
       "id": "los-cabos-2025",
@@ -16,7 +31,15 @@
       "short": "Los Cabos",
       "from": "2025-12-01",
       "to": "2025-12-31",
-      "species": {}
+      "species": {},
+      "places": [
+        {
+          "name": "Los Cabos",
+          "lat": 22.8905,
+          "lon": -109.9167
+        }
+      ],
+      "region": "Baja California Sur"
     }
   ]
 }

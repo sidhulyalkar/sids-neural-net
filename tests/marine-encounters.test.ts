@@ -8,6 +8,9 @@ import { tmpdir } from 'node:os';
 import {
   bestOfEach,
   clipKey,
+  earthUrl,
+  journal,
+  journalClips,
   notYetShown,
   encountered,
   localFacts,
@@ -68,6 +71,31 @@ test('the reel has one best clip per filmed animal and the theatre has every cli
     shown.reduce((n, s) => n + s.media.length, 0),
   );
   for (const s of shown) assert.equal(reel.find((r) => r.speciesId === s.id)?.video, s.media[0].video);
+  assert.equal(journalClips().length, playlist().length);
+});
+
+test('the journal: trips as chapters, animals by the day first filmed, each place in Google Earth', () => {
+  const chapters = journal();
+  assert.deepEqual(chapters.map((c) => c.trip.id), ['french-polynesia-2024', 'los-cabos-2025']);
+  for (const c of chapters) {
+    const dates = c.entries.map((e) => e.date);
+    assert.deepEqual(dates, [...dates].sort());
+    for (const e of c.entries) for (const clip of e.clips) assert.equal(tripFor(clip.date)?.id, c.trip.id);
+    for (const p of c.trip.places) assert.match(earthUrl(p), /^https:\/\/earth\.google\.com\/web\/@-?\d/);
+  }
+  const anchors = chapters.flatMap((c) => c.entries.map((e) => e.anchor));
+  assert.equal(new Set(anchors).size, anchors.length);
+  // an animal met on two trips gets its facts once, the first time
+  const fish = chapters.flatMap((c) => c.entries).filter((e) => e.species.id === 'fish');
+  assert.deepEqual(fish.map((e) => e.first), [true, false]);
+});
+
+test('every filmed animal links to where its facts come from, and every fact has its question', () => {
+  for (const s of encountered()) {
+    assert.ok(s.sources?.length, `${s.id} has no source`);
+    for (const src of s.sources!) assert.match(src.href, /^https:\/\//);
+    assert.ok(!s.asks || s.asks.length === s.remarkable.length, `${s.id}: ${s.asks?.length} questions for ${s.remarkable.length} facts`);
+  }
 });
 
 test('a clip is placed by its date, and a species by the trips its clips come from', () => {

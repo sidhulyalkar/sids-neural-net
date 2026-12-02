@@ -4,20 +4,27 @@ A field-notes page for the marine animals Sid has met first-hand, linked from th
 studies section of the Visual Cortex (`/photography`). It follows the rest of the site: mono
 eyebrows, light headings, hairline borders, the cyan accent, nothing decorative.
 
-## Layout
+## Layout: an adventure journal
 
-1. **Opening reel:** Sid's best clip of each animal, story-style (tap the edges to skip,
-   "watch" for full screen).
-2. **Intro and counts:** animals filmed, clips, places.
-3. **Index:** every filmed animal with its clip count.
-4. **One plate per animal:** the best clip playing, beside the name, place and month, one
-   observation, three facts, and a collapsed "field notes" block (recognising it, behaviour,
-   life stage, diet, range, more facts, facts about where it was met). Below it, **every other
-   kept clip** of that animal in an even grid, best first, each opening the viewer.
-5. Animals met but not yet on film, in one line; then how the clips were found.
+1. **Opening reel:** the best clip of each animal (by Sid's own rating, which the page never
+   shows), whale first. Each card says only the animal, the day and the place.
+2. **Contents:** one line of intro, then the trips as chapters, each listing its animals by the
+   day they were first filmed.
+3. **Chapters** (`journal()` in `marineEncounters.ts`): one per trip in `marineTrips.json`. The
+   chapter header names the region, and each island or town opens in Google Earth.
+4. **Entries:** one per animal per trip, by date. The date stands in the margin, beside:
+   * the best clip of that trip;
+   * `seen` (or `seenIn[trip]`): what the footage itself shows, written from the clips;
+   * the facts as questions and answers (`asks` lines up with `remarkable`);
+   * how to spot one, facts specific to that place, and a collapsed "more notes";
+   * "check the facts": links to FishBase, GBIF, OBIS, NOAA Fisheries or the Manta Trust
+     (`sources`; the scientific name links to the first);
+   * the rest of that trip's clips as a strip of stills, captioned with the day.
+   An animal met again on a later trip (reef fish in Los Cabos) gets that trip's clips, its own
+   `seenIn` note and a link back to where it was first met, not the facts again.
+5. **Colophon:** how the clips were found (Klip) and where the natural history comes from.
 
-Every clip opens in one full-screen viewer (← → / swipe / Esc) with Sid's rating, date and
-place, the behaviour he confirmed, and "full sequence" where Klip linked moments.
+No stars, picks, durations or counts are shown: ratings only order the clips.
 
 ## Footage
 
