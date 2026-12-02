@@ -67,9 +67,19 @@ try{
  await native.keyboard.down("w");
  try{await native.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.speed)>.3,{},{timeout:60000});}finally{await native.keyboard.up("w");}
  await native.screenshot({path:out+"/native-scooter.png"});
+ await native.locator("canvas").focus();await native.keyboard.down("Space");await native.keyboard.up("Space");
+ await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterPhase==="air",{},{timeout:60000});
+ await native.waitForFunction(()=>["ground","recover"].includes(document.querySelector("canvas")?.dataset.scooterPhase),{},{timeout:60000});
+ results.push("native hop and touchdown");
  await native.getByRole("button",{name:"Dismount",exact:true}).click();
  await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="false",{},{timeout:60000});
- results.push("native opt-in mount, kick and dismount; default URL hidden");await native.close();
+ assert.equal(await native.getByLabel("Scooter ride status").count(),0);
+ await mount.click();await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="true",{},{timeout:60000});
+ assert.equal(await native.getByLabel("Scooter ride status").count(),1);
+ await native.getByRole("button",{name:"Trail running",exact:true}).click();
+ await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="false",{},{timeout:60000});
+ assert.equal(await native.getByLabel("Scooter ride status").count(),0);
+ results.push("native opt-in mount, kick and repeated dismount; default URL hidden");await native.close();
  assert.deepEqual(errors,[]);
 }finally{
  await writeFile(out+"/result.json",JSON.stringify({results,errors},null,2));

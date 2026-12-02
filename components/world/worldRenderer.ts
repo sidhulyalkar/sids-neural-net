@@ -4361,6 +4361,20 @@ export function createWorld(
       raf = requestAnimationFrame(frame);
     }
   }
+  // QA-only attribution of actual rendered submissions, not visible-object estimates.
+  const renderAudit=new URLSearchParams(window.location.search).get("world-render-audit")==="1";
+  const renderSubmissions=new Map<string,number>();let renderAuditFrame=0;
+  function installRenderAudit(){
+    if(!renderAudit)return;
+    scene.traverse(object=>{
+      if(!(object instanceof THREE.Mesh||object instanceof THREE.Line||object instanceof THREE.Points))return;
+      const original=object.onAfterRender;
+      let group:THREE.Object3D|null=object;
+      while(group&&!group.name)group=group.parent;
+      const label=group?.name||`${object.type}/${object.geometry.type}`;
+      object.onAfterRender=function(...args){original.apply(this,args);renderSubmissions.set(label,(renderSubmissions.get(label)??0)+1);};
+    });
+  }
   function frame(now: number) {
     raf = 0;
     if (disposed || document.hidden || state.paused) return;
@@ -6359,8 +6373,8 @@ export function createWorld(
         // never the player's actual collision or equipment states.
         const cameraInsideAvatar=caveInside&&
           camera.position.distanceTo(explorer.position)<2.55;
-        explorer.visible=!nativeScooter&&!jetChoosing&&!cameraInsideAvatar&&galleryPhase!=="inside"&&
-          !(caveLayer==="paper"&&paperCaveInside(player));
+        explorer.visible=!jetChoosing&&!cameraInsideAvatar&&galleryPhase!=="inside"&&
+          !(caveLayer==="paper"&&paperCaveInside(player))&&!nativeScooter;
         jetskiVisual.activeSki.visible=jetChoosing;
         if(jetChoosing){
           jetskiVisual.activeSki.position.set(JET_SKI_DOCK.x+.25,SEA_SURFACE+.2,JET_SKI_PIER.centerZ-.15);
@@ -7965,7 +7979,13 @@ export function createWorld(
     hiddenShrineGallery.updatePhotoTransitions(rawDelta);
     canvas.dataset.hiddenGalleryHdFade=hiddenShrineGallery.transitionOpacity(focusedPhotoId).toFixed(2);
     hiddenShrineGallery.interior.visible=galleryPhase!=="outside";
+    if(renderAudit)renderSubmissions.clear();
     renderer.render(scene, camera);
+    if(renderAudit){
+      canvas.dataset.renderAuditFrame=String(++renderAuditFrame);
+      canvas.dataset.renderAuditCalls=String(renderer.info.render.calls);
+      canvas.dataset.renderAuditGroups=JSON.stringify([...renderSubmissions.entries()].sort((a,b)=>b[1]-a[1]).slice(0,20));
+    }
     // This per-mode diagnostic is sampled from the *current underwater
     // render*, not a stale land-mode FPS window.
     if(underwater){
@@ -8019,6 +8039,7 @@ export function createWorld(
   });
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
+  installRenderAudit();
   renderer.render(scene, camera);
   callbacks.onAquatic("land");
   callbacks.onSkim(skimHeat);
