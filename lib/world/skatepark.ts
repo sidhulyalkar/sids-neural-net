@@ -1,3 +1,4 @@
+import {GROVE_HALFPIPE,HALFPIPE_LIP} from "./groveHalfpipe";
 import {GROVE_SPINE} from "./groveSpine";
 import {terrainHeight,isWater,type Point} from "./model";
 
@@ -277,6 +278,7 @@ export const CANYON_RAIL_CHAINS:readonly RailChain[]=[
   heights:[.56,.63,.67],radius:.085,wood:true},
 ] as const;
 export const SKATE_PARK_RAILS:readonly SkateRail[]=[
+ ...([-1,1] as const).map(side=>({id:`halfpipe-coping-${side}`,a:{x:GROVE_HALFPIPE.center.x+side*HALFPIPE_LIP,z:GROVE_HALFPIPE.center.z-GROVE_HALFPIPE.halfWidth},b:{x:GROVE_HALFPIPE.center.x+side*HALFPIPE_LIP,z:GROVE_HALFPIPE.center.z+GROVE_HALFPIPE.halfWidth},role:"sport" as const,radius:.055,lift:.055,chainId:`halfpipe-${side}`,segment:0})),
  {id:"grove-spine-coping",a:{x:GROVE_SPINE.center.x-2,z:GROVE_SPINE.center.z},
   b:{x:GROVE_SPINE.center.x+2,z:GROVE_SPINE.center.z},role:"sport",radius:.06,lift:.08},
  {id:"park-flat-bar",a:{x:5,z:36},b:{x:5,z:44},role:"sport",radius:.075,lift:.54},

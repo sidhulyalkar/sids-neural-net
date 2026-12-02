@@ -1,3 +1,4 @@
+import {groveHalfpipeSurface,groveHalfpipeClearance,halfpipeTravelScale,halfpipeRollback} from "./groveHalfpipe";
 import {groveSpineSurface,groveSpineClearance} from "./groveSpine";
 import { desertTrackClearance, desertTrackGroundRoute, DESERT_JUMPS } from "./desertTrack";
 import {insideMeadowConnector,insideSkatePark,skateParkSurface,skateParkLipCrossing,redwoodBowlCarveHeading,SKATE_PARK_RAILS,SKATE_GROVE_FLOW,type SkateRail} from "./skatepark";
@@ -368,7 +369,7 @@ export function groundHeight(p: Point) {
   for (const ramp of RIDE_RAMPS){
     height = Math.max(height, rampSurface(ramp, p) ?? -Infinity);
   }
-  height = Math.max(height, skateParkSurface(p) ?? -Infinity, groveSpineSurface(p) ?? -Infinity);
+  height = Math.max(height, skateParkSurface(p) ?? -Infinity, groveSpineSurface(p) ?? -Infinity, groveHalfpipeSurface(p) ?? -Infinity);
   const beam = beamSupportHeight(p, terrainHeight(p.x,p.z));
   if (beam !== null) height = Math.max(height, beam);
   for (const hold of BOULDER_HOLDS) {
@@ -423,7 +424,7 @@ export function stepTravel(
   const norm = Math.hypot(blended.x,blended.z) || 1;
   const unbanked={x:blended.x/norm,z:blended.z/norm};
   const heading=mode==="skate"?
-    redwoodBowlCarveHeading(current.point,unbanked,current.speed,dt):unbanked;
+    halfpipeRollback(current.point,redwoodBowlCarveHeading(current.point,unbanked,current.speed,dt),current.speed,moving):unbanked;
   // A ski jump can be exited into Run in midair. Airborne contact must
   // remain geometrically consistent across that activity transition.
   const aboveShortProp=airborne>.2&&Number.isFinite(riderY);
@@ -457,7 +458,7 @@ export function stepTravel(
       current.speed+config.acceleration*dt*(boostEligible?2.35:1))
     : Math.max(0,current.speed-config.braking*dt);
   const step = Math.min(
-    speed * dt,
+    speed * dt * ((mode==="skate"||mode==="bike")&&airborne<=.001?halfpipeTravelScale(current.point,heading):1),
     destination ? distance(current.point, destination) : Infinity,
   );
   // Finite trunks/rocks are solid near ground yet legitimately passable
@@ -723,7 +724,7 @@ export function sportClearance(p: Point) {
     return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
   };
   return (
-    groveSpineClearance(p) || insideSkatePark(p,2) || insideMeadowConnector(p,2) ||
+    groveHalfpipeClearance(p) || groveSpineClearance(p) || insideSkatePark(p,2) || insideMeadowConnector(p,2) ||
     desertTrackClearance(p) ||
     technicalFeatureClearance(p) ||
     bigAirClearance(p) ||

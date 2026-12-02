@@ -1,3 +1,4 @@
+import {createGroveHalfpipe} from "./worldGroveHalfpipe";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
 import {worldFrameDelta} from "@/lib/world/frameTiming";
 import { SkiSimulation, neutral as neutralSkiInput } from "@/lib/world/ski/simulation";
@@ -1165,6 +1166,7 @@ export function createWorld(
   // Natural redwood skate grove: single authoritative riding heightfield.
   // Static procedural wood art is isolated and fully disposable.
   const skateGrove=createWorldSkateGrove(scene,groundHeight);
+  const groveHalfpipe=createGroveHalfpipe(scene);
   canvas.dataset.mountainHalfpipe="absent";
   canvas.dataset.glacierCave="absent";
   canvas.dataset.mountainHalfpipeTriangles="0";
@@ -8315,7 +8317,7 @@ export function createWorld(
       arcadeGraffiti.dispose();
       mysticElectricity.dispose();
       mysticForest.dispose();
-      skateGrove.dispose();
+      skateGrove.dispose();groveHalfpipe.dispose();
       mobileJoysticks.dispose();
 
       shoreLife.dispose();

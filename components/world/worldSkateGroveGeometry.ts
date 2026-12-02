@@ -687,6 +687,7 @@ export function createWorldSkateGrove(scene:THREE.Scene,support:(p:Point)=>numbe
  // Natural polished log/bar rails keep the old grind physics exactly.
  const logRails:Part[]=[],hybridRails:Part[]=[],railCaps:Part[]=[],railPosts:Part[]=[];
  for(const rail of SKATE_PARK_RAILS){
+  if(rail.id.startsWith("halfpipe-coping-"))continue;
   const a=new THREE.Vector3(rail.a.x,support(rail.a)+rail.lift,rail.a.z);
   const b=new THREE.Vector3(rail.b.x,support(rail.b)+railLiftAt(rail,1),rail.b.z);
   const log=rail.id==="park-flat-bar"||rail.id.startsWith("root-")||rail.id.startsWith("canyon-root-");
