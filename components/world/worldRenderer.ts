@@ -1,4 +1,4 @@
-import {onGroveHalfpipe} from "@/lib/world/groveHalfpipe";
+import {GROVE_HALFPIPE,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall,onGroveHalfpipe} from "@/lib/world/groveHalfpipe";
 import {halfpipeSkateContact,advanceHalfpipeStance} from "./halfpipeSkateContact";
 import {createGroveHalfpipe} from "./worldGroveHalfpipe";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
@@ -3438,6 +3438,8 @@ export function createWorld(
     try{window.localStorage.setItem(skateBestKey,String(next.best));}
     catch{/* Gameplay keeps its in-memory best. */}
   }
+  let halfpipeStall:HalfpipeStall|null=null;
+  let halfpipeStallCooldown=0;
   let halfpipeCrouch=0;
   let halfpipeFacing:THREE.Vector3|null=null;
   let skateHasBeenAirborne=false,skatePadPushHeld=false,skateCarveLean=0;
@@ -4142,13 +4144,28 @@ export function createWorld(
       targetDepth = 0;
     }
   }
+  function popHalfpipeStall(){
+    if(!halfpipeStall)return false;
+    const release=releaseHalfpipeStall(halfpipeStall);
+    travel={point:release.point,heading:release.heading,speed:release.speed};
+    player=release.point;verticalSpeed=release.verticalSpeed;airHeight=.04;
+    halfpipeFacing=new THREE.Vector3(halfpipeStall.side,0,0);
+    halfpipeStall=null;halfpipeStallCooldown=elapsed+1.2;destination=null;
+    commitSkateTrick({...skateTrick,stance:"fakie",lastLabel:"Tail stall → fakie"});
+    return true;
+  }
   function launchSkateTrick(name:SkateTrickName,assisted=false){
     if(state.activity!=="skate"||!state.entered||state.paused||document.hidden||
       aquatic!=="land"||jetSki||jetChoosing||discGolf.phase!=="off"||
       trial.phase==="armed"||trial.phase==="running"||
       bigAir.phase==="flying"||bigAir.phase==="armed"||climb||skateLoopRide||skateRailGapRide||
       (airHeight>.08&&verticalSpeed<=0)||skateTrick.phase==="air")return;
+    if(popHalfpipeStall())return;
     const naturalFlight=airHeight>.025&&verticalSpeed>0;
+    if(grind?.log.id.startsWith("halfpipe-coping")){
+      travel.heading={x:player.x>GROVE_HALFPIPE.center.x?-1:1,z:0};
+      halfpipeStallCooldown=elapsed+1.2;
+    }
     if(grind)grind=null; // pop off a rail instead of locking the player on it
     const next=startSkateTrick(skateTrick,name,elapsed,travel.speed,assisted);
     if(next===skateTrick)return;
@@ -4192,6 +4209,7 @@ export function createWorld(
       bigAir.phase==="flying"||
       climb||(grind&&state.activity!=="skate"&&!backsideLogs.some(log=>log.id===grind?.log.id))||
       (airHeight>0.01&&!(state.activity==="skate"&&verticalSpeed>0.1)))return;
+    if(state.activity==="skate"&&popHalfpipeStall())return;
     if(onSkiFace()){tapTicks=18;return;}
     if(grind&&state.activity==="ski"){
       grind=null;verticalSpeed=5.5;airHeight=.04;lastRampAt=elapsed;return;
@@ -4200,7 +4218,8 @@ export function createWorld(
     if(grind&&state.activity==="skate"){launchAssistedSkateTrick();return;}
     if ((state.activity === "skate" || state.activity === "ski") && travel.speed > 2.2) {
       const candidate = nearestGrind(player,state.activity==="skate"?.92:1.45);
-      if (candidate) {
+      if (candidate && (!candidate.log.id.startsWith("halfpipe-coping") ||
+        (Math.abs(travel.heading.z)>.65&&Math.abs(playerY-(GROVE_HALFPIPE.baseY+GROVE_HALFPIPE.height))<.5))) {
         const dx = candidate.log.b.x - candidate.log.a.x;
         const dz = candidate.log.b.z - candidate.log.a.z;
         const lengthSquared = dx * dx + dz * dz;
@@ -4696,6 +4715,10 @@ export function createWorld(
               elapsed,advanced.ride.speed));
           }
         }
+      } else if (halfpipeStall && state.activity==="skate" && distance(player,halfpipeStall.point)<1) {
+        player={...halfpipeStall.point};travel={point:player,heading:{x:halfpipeStall.side,z:0},speed:0};
+        playerY=GROVE_HALFPIPE.baseY+GROVE_HALFPIPE.height;
+        airHeight=verticalSpeed=0;destination=null;
       } else if (grind) {
         // Smooth, beginner-friendly timber lines retain enough momentum to
         // cross their authored air gaps even after several curved segments.
@@ -4713,12 +4736,16 @@ export function createWorld(
           grind.t=next.t;
           grind.covered+=next.covered;
           finished=next.finished;
+          if(original.id.startsWith("halfpipe-coping")&&(grind.t<=.14||grind.t>=.86)){
+            grind.t=THREE.MathUtils.clamp(grind.t,.14,.86);finished=true;
+          }
         }else{
           const length=Math.hypot(original.b.x-original.a.x,
             original.b.z-original.a.z)||1;
           const nextT=grind.t+grind.direction*grindSpeed*dt/length;
-          finished=nextT<=0||nextT>=1;
-          const clippedT=THREE.MathUtils.clamp(nextT,0,1);
+          const copingEnd=grind.log.id.startsWith("halfpipe-coping");
+          finished=copingEnd?(nextT<=.14||nextT>=.86):(nextT<=0||nextT>=1);
+          const clippedT=THREE.MathUtils.clamp(nextT,copingEnd?.14:0,copingEnd?.86:1);
           grind.covered+=Math.abs(clippedT-grind.t)*length;
           grind.t=clippedT;
         }
@@ -4755,7 +4782,13 @@ export function createWorld(
           } else if(gap){
             skateRailGapRide=gap;skateRailGapEntries++;
             lastRampAt=elapsed;airHeight=.04;verticalSpeed=0;
-          }else{airHeight=.08;verticalSpeed=2.5;}
+          }else{
+            if(segment.id.startsWith("halfpipe-coping")){
+              travel.heading={x:player.x>GROVE_HALFPIPE.center.x?-1:1,z:0};
+              travel.speed=Math.max(3.8,travel.speed);halfpipeStallCooldown=elapsed+1.2;
+            }
+            airHeight=.08;verticalSpeed=2.5;
+          }
         }
       } else if (bigAir.phase==="flying") {
         // Physics can advance in bounded steps at low render FPS. Running only
@@ -4959,6 +4992,14 @@ export function createWorld(
           airHeight = verticalSpeed = 0;
         }
         player = travel.point;
+        if(state.activity!=="skate")halfpipeStall=null;
+        if(state.activity==="skate"&&airHeight<=.001&&!grind&&elapsed>halfpipeStallCooldown){
+          halfpipeStall=captureHalfpipeStall(previousPoint,player,travel.heading);
+          if(halfpipeStall){
+            player={...halfpipeStall.point};travel={...travel,point:player,speed:0};
+            commitSkateTrick({...skateTrick,lastLabel:"Tail stall · Space to re-enter fakie"});
+          }
+        }
         if(state.activity==="skate"&&caveLayer==="surface"&&
           aquatic==="land"&&!skateLoopRide&&!skateTunnelRide&&!skateRailGapRide&&!grind&&airHeight<=.001&&
           skateTrick.phase==="ground"&&skateTrick.manual==="none"&&
@@ -5017,7 +5058,7 @@ export function createWorld(
           // elevated beam / boulder lid. Retain natural terrain support there
           // until the avatar physically reaches the elevated top from above.
           // Otherwise frame N lands correctly and frame N+1 snaps upward.
-          const groundY=caveLayer==="surface"?
+          const groundY=caveLayer==="surface"&&!(state.activity==="skate"&&airHeight<=.001&&onGroveHalfpipe(player))?
             airborneSupportHeight(previousY,supportY,
               terrainHeight(player.x,player.z)):supportY;
           const timberLip=state.activity==="ski" && caveLayer==="surface" &&
@@ -5270,6 +5311,7 @@ export function createWorld(
       const surfing=skimHeat.phase==="riding";
       const skimEquipped=skimHeat.phase!=="off"&&skimHeat.phase!=="finished";
       board.visible = !skimEquipped && !swimming && mode === "skate";
+      if(halfpipeStall&&(state.activity!=="skate"||distance(player,halfpipeStall.point)>1))halfpipeStall=null;
       const trickPose=skateTrickPose(skateTrick,elapsed);
       board.rotation.set(mode==="skate"?trickPose.pitch:0,mode==="skate"?trickPose.yaw:0,mode==="skate"?trickPose.roll:0);
       board.position.y=mode==="skate"&&skateTrick.phase==="air"?Math.sin(Math.PI*trickPose.progress)*.19:0;
@@ -5431,7 +5473,7 @@ export function createWorld(
             pipeContact.rotation.copy(reverse.rotation);pipeContact.forward.copy(reverse.forward);
           }
           halfpipeFacing=pipeContact.forward.clone();
-        }else halfpipeFacing=null;
+        }else if(!onGroveHalfpipe(player)||state.activity!=="skate")halfpipeFacing=null;
         halfpipeCrouch=advanceHalfpipeStance(halfpipeCrouch,
           pipeContact?player:{x:1e6,z:1e6},travel.heading,travel.speed,dt);
         const skateContact=!pipeContact&&mode==="skate"&&airHeight<=.001&&!climb&&!grind&&
@@ -5524,6 +5566,11 @@ export function createWorld(
           explorer.position.copy(pipeContact.position);
           explorer.quaternion.copy(pipeContact.rotation);
         }
+        if(halfpipeStall&&mode==="skate"){
+          explorer.position.set(player.x,GROVE_HALFPIPE.baseY+GROVE_HALFPIPE.height+.42,player.z);
+          explorer.quaternion.setFromAxisAngle(UP,halfpipeStall.side*Math.PI/2);
+          explorer.rotateX(-.45);
+        }
         if(mode==="skate"&&airHeight<=.001&&!grind&&(pipeContact||halfpipeCrouch>.001)){
           bodyRoot.position.y=.15-halfpipeCrouch;
           // Sideways skateboard stance: forward lean is about the body's Z.
@@ -5541,6 +5588,7 @@ export function createWorld(
             }
           }
         }
+        canvas.dataset.halfpipeStall=String(!!halfpipeStall);
         canvas.dataset.halfpipeContact=String(!!pipeContact);
         canvas.dataset.halfpipeCrouch=halfpipeCrouch.toFixed(4);
         if(bikeContact)canvas.dataset.bikeContactError=bikeContact.error.toFixed(4);

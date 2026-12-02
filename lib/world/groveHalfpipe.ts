@@ -43,3 +43,37 @@ export function halfpipeRollback(p:Point,heading:Point,speed:number,pushing:bool
 
 /** Only the real surface, not the landscaping reservation, grants contact. */
 export function onGroveHalfpipe(p:Point){return groveHalfpipeSurface(p)!==null;}
+
+export type HalfpipeStall={side:1|-1;point:Point};
+/** Swept rider envelope: open flat entrances, solid elevated end fascia and
+ * deck guards. Never infer a steep slope by sampling beyond an open edge. */
+export function constrainHalfpipeMove(from:Point,to:Point,riderY:number){
+ const H=GROVE_HALFPIPE,margin=.72;
+ const p={...to},fx=from.x-H.center.x,fz=from.z-H.center.z;
+ const on=groveHalfpipeSurface(from)!==null;
+ if(on&&(!Number.isFinite(riderY)||riderY<H.baseY+H.height+1.1)){
+  if(Math.abs(fx)>H.flatHalf-.1||Math.abs(to.x-H.center.x)>H.flatHalf-.1)
+   p.z=H.center.z+Math.max(-H.halfWidth+margin,Math.min(H.halfWidth-margin,p.z-H.center.z));
+  // Guardrails stop the rider envelope while below their top. Air above
+  // the guard remains free; there is no invisible ceiling over the ramp.
+  if(!Number.isFinite(riderY)||riderY<H.baseY+H.height+1.1)
+   p.x=H.center.x+Math.max(-HALFPIPE_EDGE+margin,Math.min(HALFPIPE_EDGE-margin,p.x-H.center.x));
+ }else if(Math.abs(to.x-H.center.x)>H.flatHalf&&
+   Math.abs(to.x-H.center.x)<HALFPIPE_EDGE+margin&&
+   Math.abs(to.z-H.center.z)<H.halfWidth+margin&&
+   riderY<H.baseY+halfpipeProfile(to.x-H.center.x)-.4){
+  // Approach the tall fascia from outside: slide along it, never snap onto it.
+  if(Math.abs(fz)>=H.halfWidth)p.z=H.center.z+Math.sign(fz)*(H.halfWidth+margin);
+  else if(Math.abs(fx)>=HALFPIPE_EDGE)p.x=H.center.x+Math.sign(fx)*(HALFPIPE_EDGE+margin);
+ }
+ return p;
+}
+export function captureHalfpipeStall(from:Point,to:Point,heading:Point):HalfpipeStall|null{
+ const H=GROVE_HALFPIPE,side=(to.x>=H.center.x?1:-1) as 1|-1;
+ if(Math.abs(to.z-H.center.z)>H.halfWidth-.72||side*heading.x<.65||
+  side*(from.x-H.center.x)>=HALFPIPE_LIP-.12||side*(to.x-H.center.x)<HALFPIPE_LIP-.12)return null;
+ return {side,point:{x:H.center.x+side*(HALFPIPE_LIP+.28),z:to.z}};
+}
+export function releaseHalfpipeStall(stall:HalfpipeStall){
+ return {point:{...stall.point},heading:{x:-stall.side,z:0},speed:3.8,verticalSpeed:2.8};
+}

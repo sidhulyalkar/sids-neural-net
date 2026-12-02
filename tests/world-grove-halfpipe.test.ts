@@ -100,3 +100,46 @@ test('drop-in stance transitions continuously and remains frame-rate independent
  const exit=advanceHalfpipeStance(values[0],{x:1e6,z:1e6},{x:1,z:0},7,1/60);
  assert.ok(exit>0&&exit<values[0]);
 });
+
+test('rider envelope cannot leave tall sides or pass through deck guards; flat exits stay open',async()=>{
+ const {constrainHalfpipeMove}=await import('../lib/world/groveHalfpipe');
+ for(const side of [-1,1]){
+  const from={x:H.center.x+side*(HALFPIPE_LIP+.1),z:H.center.z};
+  const p=constrainHalfpipeMove(from,{x:H.center.x+side*(HALFPIPE_EDGE+2),z:H.center.z+8},H.baseY+H.height);
+  assert.ok(Math.abs(p.x-H.center.x)<=HALFPIPE_EDGE-.71);
+  assert.ok(Math.abs(p.z-H.center.z)<=H.halfWidth-.71);
+  const flat={x:H.center.x,z:H.center.z+H.halfWidth-.1};
+  const exit={x:flat.x,z:flat.z+.3};
+  assert.deepEqual(constrainHalfpipeMove(flat,exit,H.baseY),exit);
+  const air={x:from.x+side*.1,z:from.z};
+  assert.deepEqual(constrainHalfpipeMove(from,air,H.baseY+H.height+2),air);
+ }
+});
+test('tail stalls capture only outward lip crossings and release inward without teleporting',async()=>{
+ const {captureHalfpipeStall,releaseHalfpipeStall}=await import('../lib/world/groveHalfpipe');
+ for(const side of [-1,1] as const){
+  const a={x:H.center.x+side*(HALFPIPE_LIP-.2),z:H.center.z};
+  const b={x:H.center.x+side*(HALFPIPE_LIP-.05),z:H.center.z};
+  const stall=captureHalfpipeStall(a,b,{x:side,z:0});assert.ok(stall);
+  assert.equal(captureHalfpipeStall(a,b,{x:0,z:1}),null);
+  assert.equal(captureHalfpipeStall(b,a,{x:-side,z:0}),null);
+  const release=releaseHalfpipeStall(stall);
+  assert.deepEqual(release.point,stall.point);assert.equal(release.heading.x,-side);
+  assert.ok(release.speed>0&&release.verticalSpeed>0);
+ }
+});
+
+test('normal travel reaches either coping stall across common frame rates',async()=>{
+ const {stepTravel}=await import('../lib/world/activities');
+ const {captureHalfpipeStall}=await import('../lib/world/groveHalfpipe');
+ for(const side of [-1,1])for(const fps of [20,30,60,120]){
+  let travel:import("../lib/world/activities").Travel={point:{x:H.center.x,z:H.center.z},heading:{x:side,z:0},speed:7};
+  let captured=false;
+  for(let i=0;i<fps*12;i++){
+   const before=travel.point;
+   travel=stepTravel(travel,{x:side,z:0},1/fps,'skate',[],false,null,0,groundHeight,false,groundHeight(before));
+   if(captureHalfpipeStall(before,travel.point,travel.heading)){captured=true;break;}
+  }
+  assert.ok(captured,`cannot reach coping: side=${side}, fps=${fps}`);
+ }
+});

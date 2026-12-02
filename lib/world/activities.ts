@@ -1,4 +1,4 @@
-import {groveHalfpipeSurface,groveHalfpipeClearance,halfpipeTravelScale,halfpipeRollback} from "./groveHalfpipe";
+import {constrainHalfpipeMove,groveHalfpipeSurface,groveHalfpipeClearance,halfpipeTravelScale,halfpipeRollback} from "./groveHalfpipe";
 import {groveSpineSurface,groveSpineClearance} from "./groveSpine";
 import { desertTrackClearance, desertTrackGroundRoute, DESERT_JUMPS } from "./desertTrack";
 import {insideMeadowConnector,insideSkatePark,skateParkSurface,skateParkLipCrossing,redwoodBowlCarveHeading,SKATE_PARK_RAILS,SKATE_GROVE_FLOW,type SkateRail} from "./skatepark";
@@ -466,7 +466,7 @@ export function stepTravel(
   const contactObstacles=aboveShortProp?
     obstacles.filter(o=>o.topY===undefined||riderY<=o.topY+.45):
     obstacles;
-  const point = constrainMove(
+  const unconstrainedPoint = constrainMove(
     current.point,
     {
       x: current.point.x + heading.x * step,
@@ -474,6 +474,7 @@ export function stepTravel(
     },
     contactObstacles,
   );
+  const point=constrainHalfpipeMove(current.point,unconstrainedPoint,riderY);
   if (
     (!isWater(point)||jetSkiPierHeight(point)!==null) &&
     contactSupport(point) > contactSupport(current.point) + Math.max(0.6, airborne)

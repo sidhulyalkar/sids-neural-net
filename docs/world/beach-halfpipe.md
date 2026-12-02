@@ -2,7 +2,7 @@
 
 Adds a separate U-shaped halfpipe in the west island corner beyond the skate plaza. Center (-27.25, 48); 3.35 m / approximately 11 ft vertical rise above a level floor. It preserves the log, spine and existing park. The footprint, including both flat-bottom entry aprons, is checked against the actual island water mask. The former (2, 68.4) placement has no remaining halfpipe collision. Placement tests also protect the skimboarding reservation, disc-golf routes, existing plaza, log and spine.
 
-Two circular transitions steepen continuously from a flat tangent to 80 degrees at coping. This is a steep mini-ramp profile, not an over-vertical vert extension. Shared geometry constants control the floor, transitions, coping, level decks and riding height. Timber fascia, support framing and back/side deck railings give the structure visible depth. Decorative framing/guardrails are not collision barriers; the riding surface and coping are physical.
+Two circular transitions steepen continuously from a flat tangent to 80 degrees at coping. This is a steep mini-ramp profile, not an over-vertical vert extension. Shared geometry constants control the floor, transitions, coping, level decks and riding height. Timber fascia, support framing and back/side deck railings give the structure visible depth. Deck guards and elevated end fascia constrain the rider envelope; the riding surface and coping are physical.
 
 Rendering uses four static draw calls with pooled framing and coping; resources are disposed with the world. The mesh has explicit breakpoints at both floor tangents and coping lines. Two open entrances join the flat floor to the natural beach without modifying the surrounding terrain. Scenery clearance protects the complete footprint.
 
@@ -17,3 +17,11 @@ Grounded halfpipe skating uses a single orthonormal surface frame: board forward
 Articulated knees compress during descent and progressively extend during ascent, with time-based smoothing and fixed foot targets. The stance is cosmetic, not a calibrated human dynamics model or an energy-pumping mechanic. Research basis: [Mechanical Optimization of Skateboard Pumping](https://arxiv.org/html/2312.17671v2) and [Exploratorium: Pumping](https://annex.exploratorium.edu/skateboarding/trick04.html). Airborne tricks retain their existing animation path.
 
 Regression checks cover both walls, diagonal headings, four wheel clearances, bounded contact correction, and 20–120 Hz stance updates. Browser visual acceptance and real-device performance remain outstanding.
+
+## Coping interaction and physical boundaries
+
+The rider envelope is constrained by deck back/side guards and elevated end fascia, while both flat-floor entrances remain open. Riders above the guard height retain free flight. Grounded simulation now uses the same halfpipe support as rendering; it must not discard ramp height as an overhead obstacle.
+
+An outward, mostly perpendicular grounded coping crossing settles into a tail stall. Space / Trick pops inward from the stall into fakie travel. An along-coping approach at deck height can engage the existing grind action; low approaches cannot magnetize onto a high rail. Coping grinds dismount inward before the open end, and manual grind pops also point into the pipe. Tail-stall labels use the existing trick feedback. No new points are awarded merely for waiting in a stall.
+
+Automated regression covers both wall directions, guard clearance, open entrances, free flight above guards, stall entry direction and inward release. Visual acceptance of stalls, contacts, repeated runs and touch controls is still required before production promotion.
