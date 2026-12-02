@@ -82,22 +82,6 @@
         "klipId": "5bc0a74239612edb",
         "stars": 3.5,
         "best": false
-      },
-      {
-        "video": "/marine/klip-0512c70b53f6d887.mp4",
-        "poster": "/marine/klip-0512c70b53f6d887.jpg",
-        "durationSeconds": 10.0,
-        "aspectRatio": "1920 / 1080",
-        "date": "2024-12-27",
-        "ticks": [
-          "companion",
-          "manta_ray"
-        ],
-        "rank": 5,
-        "source": "klip",
-        "klipId": "0512c70b53f6d887",
-        "stars": null,
-        "best": false
       }
     ],
     "eagle_ray": [
@@ -243,23 +227,6 @@
         "klipId": "c5c869a748597fd9",
         "stars": 4.5,
         "best": true
-      },
-      {
-        "video": "/marine/klip-fbe0fff7e4544f5c.mp4",
-        "poster": "/marine/klip-fbe0fff7e4544f5c.jpg",
-        "durationSeconds": 8.0,
-        "aspectRatio": "1920 / 1440",
-        "date": "2024-12-27",
-        "ticks": [
-          "companion",
-          "other_animal",
-          "shark"
-        ],
-        "rank": 4,
-        "source": "klip",
-        "klipId": "fbe0fff7e4544f5c",
-        "stars": 3.67,
-        "best": false
       }
     ],
     "hawksbill_turtle": [
@@ -310,23 +277,6 @@
       }
     ],
     "fish": [
-      {
-        "video": "/marine/klip-fbe0fff7e4544f5c.mp4",
-        "poster": "/marine/klip-fbe0fff7e4544f5c.jpg",
-        "durationSeconds": 8.0,
-        "aspectRatio": "1920 / 1440",
-        "date": "2024-12-27",
-        "ticks": [
-          "companion",
-          "other_animal",
-          "shark"
-        ],
-        "rank": 1,
-        "source": "klip",
-        "klipId": "fbe0fff7e4544f5c",
-        "stars": 3.67,
-        "best": false
-      },
       {
         "video": "/marine/klip-e7bc2c8ea5465fce.mp4",
         "poster": "/marine/klip-e7bc2c8ea5465fce.jpg",

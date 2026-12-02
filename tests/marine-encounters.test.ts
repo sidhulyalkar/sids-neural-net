@@ -167,9 +167,10 @@ test('the import brings every kept clip of each animal, best first, each file on
       clip('both', 'shark', { stars: 4, tier: 'keep', rank: 5 }),
       clip('t1', 'sea_turtle', { stars: 4, tier: 'keep', rank: 6, date: '2024-12-25' }),
       clip('w1', 'whale', { stars: 4, tier: 'keep', rank: 7 }),
+      clip('f1', 'shark', { stars: 5, tier: 'best', rank: 8, tags: ['shark', 'companion'] }),
     ];
     writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ version: 'klip-highlight-showcase-v1', highlights }));
-    for (const id of ['s3', 's5', 's4', 'su', 'both', 't1', 'w1', 'seq-1']) {
+    for (const id of ['s3', 's5', 's4', 'su', 'both', 't1', 'w1', 'f1', 'seq-1']) {
       execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=navy:s=64x36:d=1', '-y', join(dir, 'media', `${id}.mp4`)]);
       writeFileSync(join(dir, 'media', `${id}.jpg`), 'jpg');
     }
@@ -191,6 +192,7 @@ test('the import brings every kept clip of each animal, best first, each file on
     assert.deepEqual(media.species.hawksbill_turtle.map((m: { klipId: string }) => m.klipId), ['t1']);
     assert.equal(media.species.blue_whale.length, 2); // hand-cut whale clips kept
     assert.deepEqual(summary.skippedAnimals, { whale: 1 });
+    assert.deepEqual(summary.leftOutWithAFriend, ['f1']); // other people stay off the site
     assert.equal(summary.filesPlaced, 13); // 6 clips and posters, one sequence; "both" copied once, whale skipped
     const plain = run();
     assert.equal(plain.filesPlaced, 12); // no sequence without --sequences
@@ -221,6 +223,7 @@ test('each animal leads with its own clip, and the reel never repeats one', () =
   assert.equal(new Set(reel).size, reel.length);
   const leads = encountered().map((s) => s.media[0].video);
   assert.equal(new Set(leads).size, leads.length);
+  for (const c of playlist()) assert.ok(!(c.ticks ?? []).includes('companion'), `friend in ${c.video}`);
   for (const m of mediaFor('fish')) {
     const ticks = m.ticks ?? [];
     const named = ['manta_ray', 'eagle_ray', 'stingray', 'shark', 'sea_turtle'].some((t) => ticks.includes(t));

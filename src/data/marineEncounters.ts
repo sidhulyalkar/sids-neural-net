@@ -539,7 +539,10 @@ function belongs(id: string, m: MarineMedia): boolean {
 }
 
 export function mediaFor(id: string): MarineMedia[] {
-  const all = ((marineMedia as MediaFile).species[id] ?? []).filter((m) => belongs(id, m));
+  // Clips with a friend in them stay off the public page.
+  const all = ((marineMedia as MediaFile).species[id] ?? []).filter(
+    (m) => belongs(id, m) && !(m.ticks ?? []).includes('companion'),
+  );
   // The owner's starred best first, then his rating; between equals, a clip of this animal
   // alone before one shared with another animal; then Klip's order.
   return [...all].sort(

@@ -141,6 +141,8 @@ def main(argv=None) -> int:
     ap.add_argument("--per-species", type=int, default=0, help="clips per animal (default 0: all)")
     ap.add_argument("--min-stars", type=float, help="drop rated clips below this (a starred best stays)")
     ap.add_argument("--height", type=int, help="re-encode videos to at most this height (720: about 2 Mbit/s)")
+    ap.add_argument("--include-friends", action="store_true",
+                    help="also clips ticked 'with a friend' (off by default: other people stay off the site)")
     ap.add_argument("--sequences", action="store_true",
                     help="also bring Klip's full sequences (long and heavy; off by default)")
     ap.add_argument("--media-out", type=Path, help="where files go (default: public/marine)")
@@ -160,12 +162,16 @@ def main(argv=None) -> int:
 
     picked: dict[str, list[dict]] = {}
     skipped: dict[str, int] = {}
+    friends = set()
     missing = []
     for h in sorted(doc.get("highlights", []), key=rank_key):
         species = species_for(h.get("animal"), h.get("date"), trips)
         if not species:
             key = h.get("animal") or "no animal"
             skipped[key] = skipped.get(key, 0) + 1
+            continue
+        if "companion" in (h.get("tags") or []) and not args.include_friends:
+            friends.add(h["id"])
             continue
         if args.min_stars and h.get("tier") != "best" and (h.get("stars") or 0) < args.min_stars:
             continue
@@ -247,7 +253,7 @@ def main(argv=None) -> int:
         "filesPlaced": len(used), "megabytes": mb(placed),
         "sequenceMegabytes": mb(sum(v for n, v in sizes.items() if n.startswith(f"{PREFIX}seq"))),
         "largestFiles": {n: mb(v) for n, v in sorted(sizes.items(), key=lambda kv: -kv[1])[:5]},
-        "skippedAnimals": skipped, "missingMedia": missing,
+        "skippedAnimals": skipped, "missingMedia": missing, "leftOutWithAFriend": sorted(friends),
         ("pruned" if args.prune else "unusedFiles"): unused, "dryRun": args.dry_run,
         "next": "npm run dev, open /photography/marine, then commit public/marine and src/data/marineMedia.json",
     }
