@@ -14,11 +14,11 @@ export type Ride={
 /** Vertical support of a wheel circle against the height field in its rolling plane.
  * Sampling includes the actual circle surface, not merely the terrain under its axle.
  * The height field still cannot represent overhangs or finite-width wheel sidewalls. */
+const wheelSamples=Array.from({length:17},(_,i)=>{const a=(i-8)*Math.PI/16;return [G.wheelRadius*Math.sin(a),G.wheelRadius*Math.cos(a)] as const;});
 function wheelSupport(course:Course,x:number,z:number,dx:number,dz:number){
  let top=-Infinity;
- for(let i=-8;i<=8;i++){
-  const a=i*Math.PI/16,offset=G.wheelRadius*Math.sin(a);
-  top=Math.max(top,course.height(x+dx*offset,z+dz*offset)+G.wheelRadius*Math.cos(a));
+ for(const [offset,rise] of wheelSamples){
+  top=Math.max(top,course.height(x+dx*offset,z+dz*offset)+rise);
  }
  return top;
 }
@@ -184,8 +184,7 @@ export function step(s:Ride,input:Input,course:Course):Ride{
  if(Math.abs(n.x)>course.limit||Math.abs(n.z)>course.limit||course.allowsMove?.(s,n,n.y,true)===false){
   n.x=s.x;n.z=s.z;n.vx=0;n.vz=0;
  }else if(input.grind&&capture(n,course,s))return n;
- const target=contact(course,n.x,n.z,n.yaw);
- if(n.vy<=0&&n.y<=target.y)land(n,target);
+ if(n.vy<=0){const target=contact(course,n.x,n.z,n.yaw);if(n.y<=target.y)land(n,target);}
  return n;
 }
 /** Frame accumulator, edge-triggered input survives render frames with no fixed tick. */

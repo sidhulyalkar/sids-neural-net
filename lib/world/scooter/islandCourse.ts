@@ -1,6 +1,6 @@
 import {groundHeight} from "../activities";
 import {constrainHalfpipeMove} from "../groveHalfpipe";
-import {constrainMove,isWater, type Obstacle} from "../model";
+import {constrainMove,isWater,nextCaveLayer, type Obstacle} from "../model";
 import type {Course,Point} from "./geometry";
 /**
  * Adapter for qualification against existing island surfaces, not a registered sport.
@@ -22,7 +22,7 @@ export function createIslandScooterCourse(origin:Point,options:{
   height:(x,z)=>support(world({x,z}))/scale,
   allowsMove:(from,to,y,airborne)=>{
    const a=world(from),b=world(to),worldY=y*scale;
-   if(isWater(b))return false;
+   if(isWater(b)||nextCaveLayer("surface",a,b,worldY)!=="surface")return false;
    if(!airborne&&support(b)>worldY+.35*scale)return false;
    const solids=airborne?obstacles.filter(o=>o.topY===undefined||worldY<=o.topY+.45):obstacles;
    const constrained=constrainHalfpipeMove(a,constrainMove(a,b,solids),worldY);

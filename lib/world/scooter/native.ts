@@ -5,6 +5,11 @@ export type ScooterOwnership={requested:boolean;entered:boolean;paused:boolean;d
 export function canOwnScooter(s:ScooterOwnership,alreadyMounted=false){
  return s.requested&&s.entered&&!s.paused&&s.dry&&s.surface&&s.free&&(!s.airborne||alreadyMounted);
 }
+export function scooterHandoff(s:Ride){
+ const speed=s.phase==="air"?Math.hypot(s.vx,s.vz):Math.abs(s.speed);
+ const heading=s.phase==="air"&&speed>.001?{x:s.vx/speed,z:s.vz/speed}:{x:Math.sin(s.yaw)*(s.speed<0?-1:1),z:Math.cos(s.yaw)*(s.speed<0?-1:1)};
+ return {airborne:s.phase==="air",speed,heading,verticalSpeed:s.phase==="air"?s.vy:0};
+}
 /** Owns a single continuous ride; no teleport, no legacy locomotion integration. */
 export class NativeScooter{
  readonly simulation:ScooterSimulation;

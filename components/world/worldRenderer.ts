@@ -3,7 +3,7 @@ import {halfpipeSkateContact,advanceHalfpipeStance} from "./halfpipeSkateContact
 import {createGroveHalfpipe} from "./worldGroveHalfpipe";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
 import {worldFrameDelta} from "@/lib/world/frameTiming";
-import {NativeScooter,canOwnScooter} from "@/lib/world/scooter/native";
+import {NativeScooter,canOwnScooter,scooterHandoff} from "@/lib/world/scooter/native";
 import {createNativeScooterRig} from "./scooter/nativeRig";
 import type {Trick} from "@/lib/world/scooter/simulation";
 import { SkiSimulation, neutral as neutralSkiInput } from "@/lib/world/ski/simulation";
@@ -3363,13 +3363,19 @@ export function createWorld(
   let nativeScooter:NativeScooter|null=null;
   let nativeScooterRig:ReturnType<typeof createNativeScooterRig>|null=null;
   let lastScooterTrickSerial=0;
+  let scooterHud:HTMLDivElement|null=null,lastScooterHudAt=-Infinity;
   function stopScooter(notify=false){
     nativeScooter?.cancelInput();nativeScooter=null;nativeScooterRig?.dispose();nativeScooterRig=null;
+    scooterHud?.remove();scooterHud=null;lastScooterHudAt=-Infinity;
     if(notify)callbacks.onScooterExit?.();
   }
   function scooterFree(){return !jetSki&&!jetChoosing&&discGolf.phase==="off"&&skimHeat.phase==="off"&&
     trial.phase!=="armed"&&trial.phase!=="running"&&bigAir.phase!=="armed"&&bigAir.phase!=="flying"&&!climb&&!grind&&!skateLoopRide&&!skateTunnelRide&&!skateRailGapRide;}
-  function scooterAllowed(){return canOwnScooter({requested:!!state.scooterRequested,entered:state.entered,paused:state.paused,dry:aquatic==="land",surface:caveLayer==="surface"&&galleryPhase==="outside",free:scooterFree(),airborne:airHeight>.03||verticalSpeed>.1},!!nativeScooter);}
+  function scooterAllowed(){
+    if(!state.scooterRequested)return false;
+    const safeSupport=!!nativeScooter||(!isWater(player)&&Math.abs(playerY-groundHeight(player))<.4);
+    return canOwnScooter({requested:true,entered:state.entered,paused:state.paused,dry:aquatic==="land"&&safeSupport,surface:caveLayer==="surface"&&galleryPhase==="outside",free:scooterFree(),airborne:airHeight>.03||verticalSpeed>.1},!!nativeScooter);
+  }
 
   let travel: Travel = { point: player, speed: 0, heading: { x: 0, z: -1 } };
   let airHeight = 0, verticalSpeed = 0, lastAction = 0, lastWaterAction = 0;
@@ -4433,7 +4439,7 @@ export function createWorld(
       const previousY = playerY;
       const scooterActive=scooterAllowed();
       if(!scooterActive&&nativeScooter)stopScooter(true);
-      if(state.scooterRequested&&!scooterActive&&!nativeScooter&&(!scooterFree()||aquatic!=="land"||caveLayer!=="surface"||galleryPhase!=="outside"))callbacks.onScooterExit?.();
+      if(state.scooterRequested&&!scooterActive&&!nativeScooter)callbacks.onScooterExit?.();
       const useSkiRide = onSkiFace() && (ride !== null || airHeight <= .001);
       if (!useSkiRide && ride) { ride = null; tracks?.reset(); tapTicks = 0;
         skiTrickNotice.style.display="none"; skiTrickNoticeUntil=0; }
@@ -4991,6 +4997,9 @@ export function createWorld(
         if(!nativeScooter){
           nativeScooter=new NativeScooter(player,travel.heading,groundedObstacles);
           nativeScooterRig=createNativeScooterRig(scene);
+          scooterHud=document.createElement("div");scooterHud.setAttribute("aria-label","Scooter ride status");
+          scooterHud.style.cssText="position:absolute;left:50%;bottom:19%;transform:translateX(-50%);z-index:4;pointer-events:none;max-width:90%;padding:7px 12px;border:1px solid #ffffff55;border-radius:10px;background:#13252de0;color:#f3f6ef;font:600 13px/1.4 system-ui,sans-serif;text-align:center";
+          host.appendChild(scooterHud);
           lastScooterTrickSerial=state.scooterTrick?.serial??0;
         }
         if(state.scooterTrick&&state.scooterTrick.serial!==lastScooterTrickSerial){lastScooterTrickSerial=state.scooterTrick.serial;nativeScooter.queueTrick(state.scooterTrick.trick);}
@@ -5000,6 +5009,7 @@ export function createWorld(
         airHeight=s.phase==="air"?Math.max(.04,s.y-groundHeight(player)):0;verticalSpeed=s.phase==="air"?s.vy:0;
         destination=null;nativeScooterRig?.update(s,forward>.15);
         canvas.dataset.scooterPhase=s.phase;canvas.dataset.scooterScore=String(s.score);canvas.dataset.scooterMessage=s.message;canvas.dataset.scooterTick=String(s.tick);
+        if(scooterHud&&elapsed-lastScooterHudAt>.1){lastScooterHudAt=elapsed;scooterHud.textContent=`${(travel.speed*3.6).toFixed(0)} km/h · ${s.score} pts · ${s.message}`;}
       } else {
         const previousHeading={...travel.heading};
         travel = stepTravel(
@@ -5905,6 +5915,7 @@ export function createWorld(
       canvas.dataset.skimCameraMode=surfing?(skimHeat.air>.08?"trick-air":"ride"):"off";
       canvas.dataset.activity = nativeScooter?"scooter":surfing?"skim":mode;
       canvas.dataset.scooterMounted=String(!!nativeScooter);
+      if(!nativeScooter){delete canvas.dataset.scooterPhase;delete canvas.dataset.scooterScore;delete canvas.dataset.scooterMessage;delete canvas.dataset.scooterTick;}
       canvas.dataset.speed = travel.speed.toFixed(2);
       const boosting=activeRideBoost(rideBoost,elapsed)&&
         isBoostActivity(state.activity)&&aquatic==="land";
@@ -6417,7 +6428,7 @@ export function createWorld(
           if (boom < 1) targetCamera.lerpVectors(targetLook, targetCamera, boom);
           targetCamera.y = Math.max(
             targetCamera.y,
-            worldFloorHeight(targetCamera.x, targetCamera.z) + (nativeScooter?.55:skiCameraActive?.35:3.5),
+            worldFloorHeight(targetCamera.x, targetCamera.z) + (nativeScooter ? .55 : skiCameraActive ? .35 : 3.5),
           );
         }
       } else if (aquatic === "surface") {
@@ -8018,7 +8029,8 @@ export function createWorld(
       const wasEntered = state.entered,
         wasPaused = state.paused;
       const changedActivity = next.activity !== state.activity;
-      if(nativeScooter&&(!next.scooterRequested||changedActivity)){stopScooter();clearInput();}
+      const scooterExit=nativeScooter&&(!next.scooterRequested||changedActivity)?scooterHandoff(nativeScooter.simulation.state):null;
+      if(scooterExit){stopScooter();clearInput();}
       const requestedAction = next.actionSerial !== lastAction;
       const requestedWaterAction = next.waterActionSerial !== lastWaterAction;
       if (changedActivity) {
@@ -8053,6 +8065,10 @@ export function createWorld(
         skateBowlFlightActive=false;skateBowlLandings=skateBowlFailedLandings=0;
         skateBowlLastLanding="";skateBowlLastLandingSpeed=0;
         }
+      }
+      if(scooterExit?.airborne){
+        travel={point:player,speed:scooterExit.speed,heading:scooterExit.heading};
+        verticalSpeed=scooterExit.verticalSpeed;airHeight=Math.max(.04,airHeight);rideFlightContinuity=true;lastFlightExitAt=elapsed;
       }
       state = next;
       if(next.skiSpinSerial!==lastSkiSpinSerial){

@@ -438,6 +438,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
     requestAnimationFrame(()=>worldRoot.current?.querySelector("canvas")?.focus({preventScroll:true}));
   }
   function chooseScooter(){
+    if(scooterSelected)return;
     if(!scooterAvailable||!ready||quiet||aquatic!=="land"||galleryPhase!=="outside"||!session.canChangeMovement)return;
     setActivity("run");setScooterSelected(true);setSportsOpen(false);
     requestAnimationFrame(()=>worldRoot.current?.querySelector("canvas")?.focus({preventScroll:true}));
@@ -503,7 +504,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
         serial:(prev?.serial??0)+1,galleryDestination:target,activity:"run"}));
     });
     return ()=>cancelAnimationFrame(frame);
-  },[]);
+  },[setActivity]);
   function enter() {
     setEnabled(true);
     setEntered(true);
