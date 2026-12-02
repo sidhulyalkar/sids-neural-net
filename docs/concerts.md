@@ -33,4 +33,3 @@ A date appears only when two independent things agree:
 
 - About 30 club nights: Stereo Live and 9PM Music Venue in Houston, Nova, Bloom, Bassmnt, Omnia and Soma in San Diego.
 - The way to date them is to open each Houston video-heavy night in `video_days.txt`, read the DJ name off the screen or the flyer, and match it.
-- The Illenium Awake show (2018) has no venue yet.

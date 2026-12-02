@@ -57,11 +57,15 @@ export const concerts: Concert[] = [
   // 2018 and 2019, the San Diego years.
   {
     id: 'illenium-awake-2018',
-    title: 'Illenium: Awake tour',
+    title: 'Illenium: Awake Tour 2.0',
     kind: 'show',
-    when: '2018',
-    sort: '2018-06-01',
-    confidence: 'approx',
+    date: '2018-11-21',
+    sort: '2018-11-21',
+    confidence: 'published',
+    venue: 'Bill Graham Civic Auditorium',
+    city: 'San Francisco, CA',
+    note: 'The hometown kickoff of the Awake 2.0 tour, the night before Thanksgiving.',
+    sources: ['https://sfbayca.com/?p=321320'],
     sets: [
       { name: 'Illenium', note: 'Awake live show, with Trivecta and Dabin on guitars' },
       ...s('Vanic', 'KJ Sawka'),
