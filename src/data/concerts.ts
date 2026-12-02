@@ -411,7 +411,7 @@ export const concerts: Concert[] = [
     videos: 50,
     sources: ['https://concertful.com/event/649635'],
   },
-  { id: 'emorfik-purple-hippo', title: 'Emorfik', kind: 'show', when: '2023, Houston', sort: '2023-02-20', confidence: 'approx', venue: 'Purple Hippo at NDC', city: HOU, sets: s('Emorfik b2b GorillaT'), note: 'A small Houston venue, since closed.' },
+  { id: 'emorfik-purple-hippo', title: 'Emorfik & GorillaT', kind: 'show', when: '2023, Houston', sort: '2023-02-20', confidence: 'approx', venue: 'Purple Hippo at NDC', city: HOU, sets: s('Emorfik', 'GorillaT', 'Emorfik b2b GorillaT'), note: 'Each played a set, then went b2b, with one more act on the bill I can’t place. A small Houston venue, since closed.' },
   { id: 'layz-sl', title: 'LAYZ: Eye of the Storm', kind: 'show', date: '2023-03-18', sort: '2023-03-18', confidence: 'confirmed', venue: SL, city: HOU, sets: s('LAYZ', 'Versa'), videos: 13 },
   { id: 'space-laces-sl', title: 'Space Laces', kind: 'show', date: '2023-04-08', sort: '2023-04-08', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Space Laces'), videos: 11 },
   {
@@ -459,9 +459,9 @@ export const concerts: Concert[] = [
     sources: ['https://concerts50.com/show/excision-in-brooklyn-tickets-jun-11-2023'],
   },
   { id: 'trivecta-sl', title: 'Trivecta', kind: 'show', date: '2023-06-16', sort: '2023-06-16', confidence: 'confirmed', venue: SL, city: HOU, sets: s('Trivecta'), videos: 16 },
-  { id: 'atliens-nova', title: 'Bassrush presents ATLiens', kind: 'show', date: '2023-07-28', sort: '2023-07-28', confidence: 'ticket', venue: 'Nova SD', city: SD, sets: s('ATLiens', 'Felmax') },
-  { id: 'cash-cash-nova-2023', title: 'Cash Cash', kind: 'show', date: '2023-07-29', sort: '2023-07-29', confidence: 'ticket', venue: 'Nova SD', city: SD, sets: s('Cash Cash'), review: true },
-  { id: 'snails-bloom', title: 'Snails', kind: 'show', when: '2023, San Diego', sort: '2023-07-30', confidence: 'approx', venue: 'Bloom (the old Bassmnt)', city: SD, sets: s('Snails', 'Pixel Terror'), note: 'Met Pixel Terror.', sources: ['https://www.ticketfairy.com/events-in-san-diego/bassmnt-san-diego?c=ae'] },
+  { id: 'atliens-nova', title: 'Bassrush presents ATLiens', kind: 'show', date: '2023-07-28', sort: '2023-07-28', confidence: 'ticket', venue: 'Nova SD', city: SD, sets: s('ATLiens', 'Felmax'), trip: 'san-diego-2023' },
+  { id: 'cash-cash-nova-2023', title: 'Cash Cash', kind: 'show', date: '2023-07-29', sort: '2023-07-29', confidence: 'ticket', venue: 'Nova SD', city: SD, sets: s('Cash Cash'), trip: 'san-diego-2023', review: true },
+  { id: 'snails-bloom', title: 'Snails', kind: 'show', when: 'Late July 2023, San Diego', trip: 'san-diego-2023', sort: '2023-07-30', confidence: 'approx', venue: 'Bloom (the old Bassmnt)', city: SD, sets: s('Snails', 'Pixel Terror'), note: 'Met Pixel Terror.', sources: ['https://www.ticketfairy.com/events-in-san-diego/bassmnt-san-diego?c=ae'] },
   {
     id: 'slander-abw-2023',
     title: 'SLANDER presents A Better World',
