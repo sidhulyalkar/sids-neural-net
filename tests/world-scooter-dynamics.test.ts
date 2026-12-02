@@ -1,0 +1,67 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {SCOOTER,TICK,type Course} from "../lib/world/scooter/geometry";
+import {LAB_COURSE,labHeight,HALF_FLAT} from "../lib/world/scooter/course";
+import {contact,createRide,neutral,step,ScooterSimulation} from "../lib/world/scooter/simulation";
+const flat:Course={height:()=>0,rails:[],limit:100};
+test("metric geometry and flat contact",()=>{
+ assert.equal(SCOOTER.wheelRadius,.06);assert.equal(contact(flat,0,0,0).y,0);
+ assert.ok(labHeight(HALF_FLAT+1,0)>0);
+});
+test("kick adds speed, coast dissipates speed, brake stops",()=>{
+ let s=createRide(flat);
+ for(let i=0;i<240;i++)s=step(s,{...neutral,kick:true},flat);
+ assert.ok(s.speed>1);
+ const speed=s.speed;
+ for(let i=0;i<120;i++)s=step(s,neutral,flat);
+ assert.ok(s.speed<speed&&s.speed>=0);
+ for(let i=0;i<240;i++)s=step(s,{...neutral,brake:true},flat);
+ assert.equal(s.speed,0);
+});
+test("ballistic hop and tailwhip return to ground",()=>{
+ let s=step(createRide(flat),{...neutral,hop:true},flat);
+ let apex=0,airTicks=0;
+ while(s.phase==="air"&&airTicks<240){s=step(s,{...neutral,trick:airTicks===0?"whip":null},flat);apex=Math.max(apex,s.y);airTicks++;}
+ assert.equal(s.phase,"ground");assert.equal(s.score,250);
+ assert.ok(Math.abs(apex-3.15**2/(2*9.81))<.002);
+});
+test("late whip bails rather than teleporting deck",()=>{
+ let s=step(createRide(flat),{...neutral,hop:true},flat);
+ for(let i=0;i<65;i++)s=step(s,neutral,flat);
+ s=step(s,{...neutral,trick:"whip"},flat);
+ for(let i=0;i<25;i++)s=step(s,neutral,flat);
+ assert.equal(s.score,0);assert.equal(s.phase,"recover");
+});
+test("rail requires descending deck crossing, intent and lateral clearance",()=>{
+ const r=LAB_COURSE.rails[0];
+ const s={...createRide(LAB_COURSE,r.a.x,0),phase:"air" as const,y:r.y-SCOOTER.deckBottom+.005,vy:-2,vz:3};
+ const hit=step(s,{...neutral,grind:true},LAB_COURSE);
+ assert.equal(hit.phase,"grind");assert.equal(hit.grindStyle,"50-50");
+ assert.equal(step({...s,x:s.x+.3},{...neutral,grind:true},LAB_COURSE).phase,"air");
+ assert.equal(step(s,neutral,LAB_COURSE).phase,"air");
+ const exit=step(hit,{...neutral,hop:true},LAB_COURSE);
+ assert.equal(exit.phase,"air");assert.ok(exit.vz>0&&exit.vy>0);
+});
+test("fixed ticks produce identical results across render cadences",()=>{
+ const out=[30,60,120].map(fps=>{
+  const sim=new ScooterSimulation(flat);
+  for(let i=0;i<fps*3;i++)sim.advance(1/fps,{...neutral,kick:i<fps*2,steer:.2});
+  return sim.state;
+ });
+ assert.equal(out[0].tick,360);assert.deepEqual(out[0],out[1]);assert.deepEqual(out[1],out[2]);
+});
+test("hop pulse buffered across a short frame, reset clears it",()=>{
+ const sim=new ScooterSimulation(flat);
+ sim.advance(TICK/2,{...neutral,hop:true});assert.equal(sim.state.phase,"ground");
+ sim.advance(TICK/2,neutral);assert.equal(sim.state.phase,"air");
+ sim.reset();assert.equal(sim.state.phase,"ground");
+});
+test("seeded stress stays finite",()=>{
+ const sim=new ScooterSimulation(LAB_COURSE);let seed=19;
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32;};
+ for(let i=0;i<12000;i++){
+  sim.advance(TICK,{...neutral,kick:rand()>.4,brake:rand()>.97,steer:rand()*2-1,hop:rand()>.995,pump:rand()>.7,grind:rand()>.4,trick:rand()>.997?"bar":null});
+  assert.ok([sim.state.x,sim.state.y,sim.state.z,sim.state.speed,sim.state.yaw].every(Number.isFinite));
+  assert.ok(Math.abs(sim.state.x)<=LAB_COURSE.limit&&Math.abs(sim.state.z)<=LAB_COURSE.limit);
+ }
+});
