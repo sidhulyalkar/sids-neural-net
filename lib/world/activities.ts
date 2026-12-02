@@ -422,7 +422,13 @@ export function stepTravel(
   const blended = {x:current.heading.x*(1-steer)+desired.x*steer,
     z:current.heading.z*(1-steer)+desired.z*steer};
   const norm = Math.hypot(blended.x,blended.z) || 1;
-  const unbanked={x:blended.x/norm,z:blended.z/norm};
+  let unbanked={x:blended.x/norm,z:blended.z/norm};
+  if(mode==="ski"){
+    const a=Math.atan2(current.heading.x,current.heading.z),b=Math.atan2(desired.x,desired.z);
+    const delta=Math.atan2(Math.sin(b-a),Math.cos(b-a));
+    const turn=Math.max(-1.8*dt,Math.min(1.8*dt,delta*(1-Math.exp(-3*dt))));
+    unbanked={x:Math.sin(a+turn),z:Math.cos(a+turn)};
+  }
   const heading=mode==="skate"?
     halfpipeRollback(current.point,redwoodBowlCarveHeading(current.point,unbanked,current.speed,dt),current.speed,moving):unbanked;
   // A ski jump can be exited into Run in midair. Airborne contact must

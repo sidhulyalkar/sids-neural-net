@@ -44,7 +44,7 @@ export function halfpipeRollback(p:Point,heading:Point,speed:number,pushing:bool
 /** Only the real surface, not the landscaping reservation, grants contact. */
 export function onGroveHalfpipe(p:Point){return groveHalfpipeSurface(p)!==null;}
 
-export type HalfpipeStall={side:1|-1;point:Point};
+export type HalfpipeStall={side:1|-1;point:Point;kind:"tail"|"nose"};
 /** Swept rider envelope: open flat entrances, solid elevated end fascia and
  * deck guards. Never infer a steep slope by sampling beyond an open edge. */
 export function constrainHalfpipeMove(from:Point,to:Point,riderY:number){
@@ -72,7 +72,7 @@ export function captureHalfpipeStall(from:Point,to:Point,heading:Point):Halfpipe
  const H=GROVE_HALFPIPE,side=(to.x>=H.center.x?1:-1) as 1|-1;
  if(Math.abs(to.z-H.center.z)>H.halfWidth-.72||side*heading.x<.65||
   side*(from.x-H.center.x)>=HALFPIPE_LIP-.12||side*(to.x-H.center.x)<HALFPIPE_LIP-.12)return null;
- return {side,point:{x:H.center.x+side*(HALFPIPE_LIP+.28),z:to.z}};
+ return {side,kind:"tail",point:{x:H.center.x+side*(HALFPIPE_LIP+.28),z:to.z}};
 }
 export function releaseHalfpipeStall(stall:HalfpipeStall){
  return {point:{...stall.point},heading:{x:-stall.side,z:0},speed:3.8,verticalSpeed:2.8};
