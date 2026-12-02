@@ -1,7 +1,1367 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-01T04:45:55.185Z",
+  "generatedAt": "2026-12-02T12:30:26.039Z",
   "entries": {
+    "011bec17218008c464bc93e82e342005": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T15:59:19.000Z",
+      "lastPublishedAt": "2026-12-01T15:59:19.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "dd62fd17287f9aa6ad3e748c577edbb7",
+      "editorial": true
+    },
+    "038a9e64e8973d7fcbab930c79b0b5d9": {
+      "sourceKind": "sports_state",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T05:52:59.000Z",
+      "lastPublishedAt": "2026-12-02T05:52:59.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "875a0a6d13e118b74ea4e1573bec0d31",
+      "editorial": false
+    },
+    "04083c8af8639771ebcdf189bf5714a3": {
+      "sourceKind": "hackernews",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T12:20:46.000Z",
+      "lastPublishedAt": "2026-12-02T12:20:46.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "23fa721594d29abc034bf6871eaefa90",
+      "editorial": true
+    },
+    "0437d165c27bddcdf7234f27b6b99d59": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-02T22:48:58.861Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-02T19:54:18.000Z",
+      "lastPublishedAt": "2026-11-02T19:54:18.000Z",
+      "lastContentChangedAt": "2026-11-02T22:48:58.861Z",
+      "contentDigest": "787e0c25a6a7a06729e222e197140442",
+      "editorial": true
+    },
+    "04bc23392d5ebc3d127b2a3c21d34df9": {
+      "sourceKind": "lobsters",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T23:33:38.027Z",
+      "lastPublishedAt": "2026-12-01T23:33:38.027Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "497804ea69e15f1ba9cfbcb3d101f1c7",
+      "editorial": true
+    },
+    "06614c97f92e25d25b790feeee3266e2": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "09834145dba9e5785134c998985890ca",
+      "editorial": true
+    },
+    "0a21c9c08ca7a2be44bd0039e5afba1c": {
+      "sourceKind": "hackernews",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T03:49:59.000Z",
+      "lastPublishedAt": "2026-12-02T03:49:59.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "52f0be3ee95f29f4f83c1e7908eaded5",
+      "editorial": true
+    },
+    "10954f0ed334ac099e2220bec91af4de": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-10-21T16:24:15.000Z",
+      "lastPublishedAt": "2026-10-21T16:24:15.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "dee1553fa3088ac88b7a3364163ad8dd",
+      "editorial": true
+    },
+    "11ce3ce6e8ea7dd4b12ce31d31256c99": {
+      "sourceKind": "lobsters",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T09:04:44.944Z",
+      "lastPublishedAt": "2026-12-02T09:04:44.944Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "da0c47a38d0c21219b2bc66f8b69f0d5",
+      "editorial": true
+    },
+    "13d84a0fbee445581fac9a31a1011e71": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-29T21:48:04.807Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-29T19:35:30.000Z",
+      "lastPublishedAt": "2026-12-02T08:30:47.000Z",
+      "lastContentChangedAt": "2026-11-29T21:48:04.807Z",
+      "contentDigest": "b2c520200d11b8a0730a3cc1cf915bc0",
+      "editorial": true
+    },
+    "15dbebe992f7896b47c660fb4f7b1543": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2022-03-22T16:57:35.000Z",
+      "lastPublishedAt": "2022-03-22T16:57:35.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "0e5ec94aaef7ab7d36f3d9967b1ddb0c",
+      "editorial": true
+    },
+    "16d04e824bcba566990c99e101aca4d0": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-09-11T16:34:07.000Z",
+      "lastPublishedAt": "2026-09-11T16:34:07.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "c22b2fb98ef14389d7fc7ca45f55d702",
+      "editorial": true
+    },
+    "177c6322e7d9ea2c926978bc83de0049": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T09:03:30.000Z",
+      "lastPublishedAt": "2026-12-02T09:03:30.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "0089df9af9cf6fd9b4f1c622eb380842",
+      "editorial": true
+    },
+    "1997ff2b703c08678d09b67129a35341": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-06T20:28:35.803Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-05T22:23:44.000Z",
+      "lastPublishedAt": "2026-11-05T22:23:44.000Z",
+      "lastContentChangedAt": "2026-11-06T20:28:35.803Z",
+      "contentDigest": "b1c2e1903fafea01358bc6c2852ae8c9",
+      "editorial": true
+    },
+    "1a902cfee896a58c12e9c87e2e9359fb": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-30T00:00:00.000Z",
+      "lastPublishedAt": "2026-11-30T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "b90025803958190c0e64d0be22a01000",
+      "editorial": true
+    },
+    "1b74d4c393814b574ddeb08f3cd1ea59": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T17:36:18.000Z",
+      "lastPublishedAt": "2026-12-01T17:36:18.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "598d8910f9c2578295ce909fbeb2bdde",
+      "editorial": true
+    },
+    "1d71d9de53a7249b2ded2a47287937a1": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T12:04:43.000Z",
+      "lastPublishedAt": "2026-12-02T12:04:43.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "0ddfd35bfd9dcb2996854114ae8110bc",
+      "editorial": true
+    },
+    "1f63606ccdba9819c3640673da74590a": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2025-10-01T11:00:23.000Z",
+      "lastPublishedAt": "2025-10-01T11:00:23.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "23abb19b98fbddc506b79727e410a8ba",
+      "editorial": true
+    },
+    "1f82269ee35fccd5038ddd2a6d3737d0": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-09T23:28:43.123Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-09T21:16:57.000Z",
+      "lastPublishedAt": "2026-12-02T09:19:56.000Z",
+      "lastContentChangedAt": "2026-11-09T23:28:43.123Z",
+      "contentDigest": "b14712879cd62fe23033913ccfc9b8c9",
+      "editorial": true
+    },
+    "1fdf08b0e4d5217b9c5eeb6c26467d6a": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-01T18:57:57.000Z",
+      "lastPublishedAt": "2026-12-02T12:29:47.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "545e4733943f2b46b22da7f29712719b",
+      "editorial": true
+    },
+    "21366b1eec160d41c8c839a2c1b15916": {
+      "sourceKind": "youtube",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T05:33:50.000Z",
+      "lastPublishedAt": "2026-12-02T05:33:50.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "2d871cd0393964e049aa67c536eaccec",
+      "editorial": true
+    },
+    "22d56de6a90487de31dd50ca4fa5fe8f": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T17:42:08.000Z",
+      "lastPublishedAt": "2026-12-01T17:42:08.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "d48121b54bd4ebff518f194a1b9ad97d",
+      "editorial": true
+    },
+    "23a8b3bfd54c45aefbb25c66f55d4b55": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T11:35:16.000Z",
+      "lastPublishedAt": "2026-12-02T11:35:16.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "1b2f9928bb105d5ad21fa0469697450c",
+      "editorial": true
+    },
+    "23dc674b542f9598e883726f419c53cd": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T10:52:56.000Z",
+      "lastPublishedAt": "2026-12-01T10:52:56.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "fcf7a6ab10fa9dd77b3fd6954f4240f6",
+      "editorial": true
+    },
+    "25abcc42aa3b0bc985e7e33bcd4c2a6f": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-26T00:00:00.000Z",
+      "lastPublishedAt": "2026-11-26T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "eceb35f8a77c811dbf1b8a9fea631e6e",
+      "editorial": true
+    },
+    "2658ad6767cb633c3549e3c2f3a41bb7": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T12:05:12.000Z",
+      "lastPublishedAt": "2026-12-02T12:05:12.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "1400f2fc73152fb56c9116146909de2a",
+      "editorial": true
+    },
+    "2a2e9fc71b31bf6c4d2d026ef56947cb": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "d49e8ece954222386945319f2b25c0dc",
+      "editorial": true
+    },
+    "2a3dc20019c6a4be9c913a605be34bae": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-24T01:42:53.923Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-24T00:18:49.000Z",
+      "lastPublishedAt": "2026-12-01T20:43:39.000Z",
+      "lastContentChangedAt": "2026-11-27T22:45:10.328Z",
+      "contentDigest": "5e7a4c68750f79a725334bae868f6af0",
+      "editorial": true
+    },
+    "31c70c8ab4a2f4dc4e43aee6ef926539": {
+      "sourceKind": "hackernews",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T20:39:45.000Z",
+      "lastPublishedAt": "2026-12-01T20:39:45.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "897a8d672d30d5eaaebf1b86c658d98b",
+      "editorial": true
+    },
+    "333808ef5cc9957b81d08b53f0c461c5": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T05:56:38.000Z",
+      "lastPublishedAt": "2026-12-02T05:56:38.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "709dc2ef59f6a624909122b59d68f87f",
+      "editorial": true
+    },
+    "3d0f60b8b5644a4b3c1219d79b11bfce": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-27T22:45:10.328Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-27T15:38:58.000Z",
+      "lastPublishedAt": "2026-11-27T15:38:58.000Z",
+      "lastContentChangedAt": "2026-11-27T22:45:10.328Z",
+      "contentDigest": "529baf05cd4d4a250ceb2e1a0304e9a6",
+      "editorial": true
+    },
+    "3e3182fe26a0fcae07a2fe032d35192f": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T19:07:56.000Z",
+      "lastPublishedAt": "2026-12-01T19:07:56.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "155d82e2a2f1d1721731f0c7a33dc606",
+      "editorial": true
+    },
+    "417983ee658a64d774abd83b25760d1e": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-29T21:48:04.807Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-29T02:41:04.000Z",
+      "lastPublishedAt": "2026-11-29T02:41:04.000Z",
+      "lastContentChangedAt": "2026-11-29T21:48:04.807Z",
+      "contentDigest": "f3cbc3fb0581d12e0f808e1cddd99702",
+      "editorial": true
+    },
+    "428a89de86bc99244fa320fb4c0d2a22": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2017-05-15T11:00:43.000Z",
+      "lastPublishedAt": "2017-05-15T11:00:43.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "b80ccd9ac7cbd05e19e9c4d533b4ecaa",
+      "editorial": true
+    },
+    "43aeb33a133ea8bef8fe66a5d2af0b22": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-09-11T15:35:36.000Z",
+      "lastPublishedAt": "2026-09-11T15:35:36.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "598235f1345327b5d7d552cfd97b4859",
+      "editorial": true
+    },
+    "460ad2f2fec001d72308532cafa675e4": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2022-11-14T09:05:50.000Z",
+      "lastPublishedAt": "2022-11-14T09:05:50.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "04dec22398cf1c55cc45bb5dc447d51a",
+      "editorial": true
+    },
+    "4733d71fc5252431ca50e5d0a8a118d8": {
+      "sourceKind": "lobsters",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T00:02:31.885Z",
+      "lastPublishedAt": "2026-12-02T00:02:31.885Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "bdf9494627488c2be9a7e5be93a1804c",
+      "editorial": true
+    },
+    "49a3cc638a9b748cd6d378700b8d9fcd": {
+      "sourceKind": "sports_state",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-01T18:58:26.042Z",
+      "lastPublishedAt": "2026-12-02T12:30:15.266Z",
+      "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
+      "contentDigest": "57878eac729d0092f6123e3833dd370c",
+      "editorial": false
+    },
+    "4a0045d635f988b0b84450701fda5e23": {
+      "sourceKind": "lobsters",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T07:16:08.667Z",
+      "lastPublishedAt": "2026-12-02T07:16:08.667Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "489564f98548b3c5bb65a8cb6667779f",
+      "editorial": true
+    },
+    "4dcead16cb64bd299524cbd40ff83385": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T11:47:51.000Z",
+      "lastPublishedAt": "2026-12-02T11:47:51.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "6c617627d08395a9b02d634ab05bf244",
+      "editorial": true
+    },
+    "4f059453efdf2afc9f137450bba5118d": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T06:37:07.000Z",
+      "lastPublishedAt": "2026-12-02T06:37:07.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "b46a331bbc4236979f7f5a22eb8e624b",
+      "editorial": true
+    },
+    "505421804b5ed16be1443aefb98d08fb": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T22:05:03.000Z",
+      "lastPublishedAt": "2026-12-01T22:05:03.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "3cc2823952097a6101602332f0668307",
+      "editorial": true
+    },
+    "53c1fffcef2dc7056efbfd70c86a914e": {
+      "sourceKind": "steam",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T10:57:06.000Z",
+      "lastPublishedAt": "2026-12-02T10:57:06.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "e277762b08516ccb50916bfee281ea30",
+      "editorial": true
+    },
+    "551b062c7aa7fffb78a552e902f296c8": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-27T00:00:00.000Z",
+      "lastPublishedAt": "2026-11-27T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "10c88a72441e6d4963dd4f8ca267fee2",
+      "editorial": true
+    },
+    "584fbf4e07e222f2145f36f6d1852042": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T16:24:55.000Z",
+      "lastPublishedAt": "2026-12-01T16:24:55.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "b0d9805f68e4d12f8e719ddefac76575",
+      "editorial": true
+    },
+    "5caf4b7f64140dceb1b450def7b9fc55": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-30T00:00:00.000Z",
+      "lastPublishedAt": "2026-11-30T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "5c56d0c316c9d1af9a4994cd7b125b71",
+      "editorial": true
+    },
+    "5ce9c6e5343afb9148569356d82d74cd": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T16:44:54.000Z",
+      "lastPublishedAt": "2026-12-01T16:44:54.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "aad837df49ac35277371c0cc687a67d3",
+      "editorial": true
+    },
+    "5d33979d87de0c01bc05c0fcaa999351": {
+      "sourceKind": "steam",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-10-30T12:12:57.000Z",
+      "lastPublishedAt": "2026-10-30T12:12:57.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "04b58ab239ce1d61bdfd8423194a790d",
+      "editorial": true
+    },
+    "5eaefe31bb210bfc6d4d6b1b8721aded": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T10:32:09.000Z",
+      "lastPublishedAt": "2026-12-01T10:32:09.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "10016881eefa11a2d8b80888c1118272",
+      "editorial": true
+    },
+    "5f3e7bd1c7f0885b7304586242f46331": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-24T01:42:53.923Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-23T13:14:55.000Z",
+      "lastPublishedAt": "2026-11-23T13:14:55.000Z",
+      "lastContentChangedAt": "2026-11-24T01:42:53.923Z",
+      "contentDigest": "f6237d58ca7bf85207a2730c6496dace",
+      "editorial": true
+    },
+    "5f7194fcaceeca8070e57ba1d492c7f6": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-29T21:48:04.807Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-29T20:28:37.000Z",
+      "lastPublishedAt": "2026-12-02T12:27:32.000Z",
+      "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
+      "contentDigest": "c6746fade2a2b3b0c2dc050dbbb56908",
+      "editorial": true
+    },
+    "5fc02eff9fae8bc0a1c80ebd918de622": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T08:00:26.000Z",
+      "lastPublishedAt": "2026-12-02T08:00:26.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "045e74807b807fdde1494ab7c7d40558",
+      "editorial": true
+    },
+    "63c80d9ce37271c4ccd49098f856e85c": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-29T21:48:04.807Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-29T14:22:09.000Z",
+      "lastPublishedAt": "2026-12-01T06:50:05.000Z",
+      "lastContentChangedAt": "2026-11-29T21:48:04.807Z",
+      "contentDigest": "87c51eebd2d110f4dda419b971fbcc23",
+      "editorial": true
+    },
+    "655959267694cf8e8c30e8ab654cceb2": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T10:48:40.000Z",
+      "lastPublishedAt": "2026-12-01T10:48:40.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "9a059c5937f5e2250d5d7d699ce392b6",
+      "editorial": true
+    },
+    "65d51b04eda6d76abac946137425bbf0": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-09-23T10:46:26.000Z",
+      "lastPublishedAt": "2026-09-23T10:46:26.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "c2f3cb7efcfa50652e4be07ba555ef52",
+      "editorial": true
+    },
+    "6fd9f3b1f0fb7c13b925749ffe8651e3": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-25T23:08:37.600Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-25T04:02:21.000Z",
+      "lastPublishedAt": "2026-12-02T02:01:16.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "2529ac0ef1f97fa45ce0212bae5d5452",
+      "editorial": true
+    },
+    "73ac765672644d67712ffe8446dc035a": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-11-21T20:34:23.960Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-21T00:14:14.000Z",
+      "lastPublishedAt": "2026-11-21T00:14:14.000Z",
+      "lastContentChangedAt": "2026-11-21T20:34:23.960Z",
+      "contentDigest": "61451206245a0972c6cac5e5dd5e0b27",
+      "editorial": true
+    },
+    "7641c949e20330815991add3f8dd4940": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-21T20:34:23.960Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-21T20:31:47.000Z",
+      "lastPublishedAt": "2026-12-01T19:14:40.000Z",
+      "lastContentChangedAt": "2026-11-21T20:34:23.960Z",
+      "contentDigest": "4af45f9b7be415ba4160edfdffc1d528",
+      "editorial": true
+    },
+    "76adb0100ef3dea125264720215ad5d7": {
+      "sourceKind": "steam",
+      "firstSeenAt": "2026-11-02T22:48:58.861Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-10-29T17:49:39.000Z",
+      "lastPublishedAt": "2026-10-29T17:49:39.000Z",
+      "lastContentChangedAt": "2026-11-02T22:48:58.861Z",
+      "contentDigest": "a88762442d5b9cbd926e6147cec988a2",
+      "editorial": true
+    },
+    "781970afb69ea23b56ad8bfe1e3775a6": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T02:50:56.000Z",
+      "lastPublishedAt": "2026-12-02T02:50:56.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "78128a7519d018df29e2bd09779e5212",
+      "editorial": true
+    },
+    "78507462520b10a2c012944284c1236d": {
+      "sourceKind": "sports_state",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-01T18:58:24.630Z",
+      "lastPublishedAt": "2026-12-02T12:30:14.227Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "fbfd1b682827d0dc127347b92e6ff04c",
+      "editorial": false
+    },
+    "7ed4853821eae4c6555ae3ff0c8b98f3": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T18:15:42.000Z",
+      "lastPublishedAt": "2026-12-01T18:15:42.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "f39d60ee55a2f11ddc80fdf1c4304332",
+      "editorial": true
+    },
+    "83af23816b651b158178ec0cd51f4268": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-24T01:42:53.923Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-23T10:16:23.000Z",
+      "lastPublishedAt": "2026-11-23T10:16:23.000Z",
+      "lastContentChangedAt": "2026-11-24T01:42:53.923Z",
+      "contentDigest": "d18418131b49f4205c2fdff66364559d",
+      "editorial": true
+    },
+    "859996a03589484d82ab75ce2932c523": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T12:12:19.000Z",
+      "lastPublishedAt": "2026-12-02T12:12:19.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "35024d95eecb4fe48e5f73225d56c4d6",
+      "editorial": true
+    },
+    "863df2cb1515ed8edde21389afa2adef": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T09:18:12.000Z",
+      "lastPublishedAt": "2026-12-02T09:18:12.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "a473a49e68a8477f295a3b0ed6df93b3",
+      "editorial": true
+    },
+    "89cedcb71c79da4ce82e872006a21f09": {
+      "sourceKind": "openalex",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-28T12:00:00.000Z",
+      "lastPublishedAt": "2026-11-28T12:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "452f062ba84268941a8e7f93a798f959",
+      "editorial": true
+    },
+    "8b57b4c419012bd552ebef60b82e071a": {
+      "sourceKind": "hackernews",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-29T17:26:28.000Z",
+      "lastPublishedAt": "2026-11-29T17:26:28.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "712fb3d0e3334751360b2a47c24d2712",
+      "editorial": true
+    },
+    "8c3cb63b4aba3d6962ff16c54bacc447": {
+      "sourceKind": "steam",
+      "firstSeenAt": "2026-11-27T22:45:10.328Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-27T12:54:38.000Z",
+      "lastPublishedAt": "2026-11-27T12:54:38.000Z",
+      "lastContentChangedAt": "2026-11-27T22:45:10.328Z",
+      "contentDigest": "2737ccc8574f24c6dbf259dbfc682474",
+      "editorial": true
+    },
+    "8cad1749403111ee1c12fc1f11f3adec": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-10-10T02:58:00.000Z",
+      "lastPublishedAt": "2026-10-10T02:58:00.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "470e46396eceed0ec66083b8c3ff0f3c",
+      "editorial": true
+    },
+    "906097cfac02bac85e4c9346104b45e9": {
+      "sourceKind": "openalex",
+      "firstSeenAt": "2026-11-27T22:45:10.328Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-24T12:00:00.000Z",
+      "lastPublishedAt": "2026-11-24T12:00:00.000Z",
+      "lastContentChangedAt": "2026-11-27T22:45:10.328Z",
+      "contentDigest": "9876764a6749b7d4d2260ef706f28c99",
+      "editorial": true
+    },
+    "934c4d395fd3fdf15b4710efed97c307": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-28T21:46:43.888Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-28T21:39:08.000Z",
+      "lastPublishedAt": "2026-12-02T12:23:02.000Z",
+      "lastContentChangedAt": "2026-11-28T21:46:43.888Z",
+      "contentDigest": "ec05b1a661fbb59c5ffa5a1de8c73321",
+      "editorial": true
+    },
+    "947d78e30e0a63f074aca825c9cacc27": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-15T19:49:39.165Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-15T16:31:15.000Z",
+      "lastPublishedAt": "2026-11-30T01:41:06.000Z",
+      "lastContentChangedAt": "2026-11-15T19:49:39.165Z",
+      "contentDigest": "0ee588f6d1dd2901f0eed0e50d00fdf5",
+      "editorial": true
+    },
+    "95b12f09e8b9fca63cd69403da82f768": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-01T04:45:55.185Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-30T11:30:30.000Z",
+      "lastPublishedAt": "2026-12-01T15:22:08.000Z",
+      "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
+      "contentDigest": "76ba18345e048c36f57776d2f6c1203c",
+      "editorial": true
+    },
+    "960ee91694640af51174483d4eb07068": {
+      "sourceKind": "lobsters",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T23:44:11.592Z",
+      "lastPublishedAt": "2026-12-01T23:44:11.592Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "b742d500d3dda7569b844898a13e633c",
+      "editorial": true
+    },
+    "969b42b8ec08112990d88309b2a3c3c7": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T08:36:00.000Z",
+      "lastPublishedAt": "2026-12-02T08:36:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "150cedc269d78fd5e866a0b13a64f2f2",
+      "editorial": true
+    },
+    "96fba965dd9d18069988ec01c07983ba": {
+      "sourceKind": "hackernews",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T08:41:23.000Z",
+      "lastPublishedAt": "2026-12-02T08:41:23.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "dcf179de89ef236224778352d1459dcc",
+      "editorial": true
+    },
+    "99d7280499d01bc1c8c1263b5479fc9f": {
+      "sourceKind": "hackernews",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T12:24:23.000Z",
+      "lastPublishedAt": "2026-12-02T12:24:23.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "fc61b895a00380a06ce38162d92771b6",
+      "editorial": true
+    },
+    "9ced1f0f0d7b44c4b2e73d4e14dab4ae": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T10:05:33.000Z",
+      "lastPublishedAt": "2026-12-01T10:05:33.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "ad1ca3268fcc7620145f205f0fce5c4e",
+      "editorial": true
+    },
+    "9e1ce8fbb11ff50b4430c97896e27050": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T19:20:22.000Z",
+      "lastPublishedAt": "2026-12-01T19:20:22.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "e0191b2f5da97330b8f8aeb66fa1841f",
+      "editorial": true
+    },
+    "a3ec0ff0c3cdf1405996f090ded643c4": {
+      "sourceKind": "youtube",
+      "firstSeenAt": "2026-11-24T23:30:15.687Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-24T09:40:11.000Z",
+      "lastPublishedAt": "2026-11-24T09:40:11.000Z",
+      "lastContentChangedAt": "2026-11-24T23:30:15.687Z",
+      "contentDigest": "36d241853411106df8af58de07ab1bea",
+      "editorial": true
+    },
+    "a600b22c06f703e43e40b043cea95c4a": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T11:26:17.000Z",
+      "lastPublishedAt": "2026-12-02T11:26:17.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "4cde0f4541fd248645d5c0d308c70a19",
+      "editorial": true
+    },
+    "a76919a54abda82d72c939f4219a7cce": {
+      "sourceKind": "lobsters",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T00:03:45.465Z",
+      "lastPublishedAt": "2026-12-02T00:03:45.465Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "12e45edcd4f0e59773c4181c588e21e8",
+      "editorial": true
+    },
+    "a7cc3c1758ec2f97fae17c8af7ae1b06": {
+      "sourceKind": "steam",
+      "firstSeenAt": "2026-11-02T22:48:58.861Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-10-31T18:57:47.000Z",
+      "lastPublishedAt": "2026-10-31T18:57:47.000Z",
+      "lastContentChangedAt": "2026-11-02T22:48:58.861Z",
+      "contentDigest": "6bebb8718012c3ed7090a65250692465",
+      "editorial": true
+    },
+    "a801e3366d90d9bd94b259c118a0369b": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T04:52:00.000Z",
+      "lastPublishedAt": "2026-12-02T04:52:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "4c090d57a966ee38e99f481c9b060fa5",
+      "editorial": true
+    },
+    "a803232fadfb1aa3a3a742871e67c80b": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T10:18:12.000Z",
+      "lastPublishedAt": "2026-12-02T10:18:12.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "f02d6f2e4aacd23bc3325eb8db883997",
+      "editorial": true
+    },
+    "aba610ea314271d1fb8239eb686a031f": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-24T01:42:53.923Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-23T22:22:35.000Z",
+      "lastPublishedAt": "2026-11-23T22:22:35.000Z",
+      "lastContentChangedAt": "2026-11-24T01:42:53.923Z",
+      "contentDigest": "ffb5685ee8687875b7e34b8b7d293e59",
+      "editorial": true
+    },
+    "abfb72c5c4035b44774d3e131dcecd9a": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-28T21:46:43.888Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-28T05:08:22.000Z",
+      "lastPublishedAt": "2026-11-30T01:41:04.000Z",
+      "lastContentChangedAt": "2026-11-28T21:46:43.888Z",
+      "contentDigest": "489736c1082f68db423cede5d1d04c34",
+      "editorial": true
+    },
+    "ad60266b3f2156216d34ceed92e12e56": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T11:42:40.000Z",
+      "lastPublishedAt": "2026-12-02T11:42:40.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "f1caa6e411e03bb99611e3b396839731",
+      "editorial": true
+    },
+    "adea0199fcfe2edc8117d47b951e6564": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-03T20:32:15.329Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-03T19:59:32.000Z",
+      "lastPublishedAt": "2026-12-01T14:59:11.000Z",
+      "lastContentChangedAt": "2026-11-03T20:32:15.329Z",
+      "contentDigest": "ed8fc416a3b59e2061ee95c04460b7f9",
+      "editorial": true
+    },
+    "b43ab263f28c986f30de9a7af8022912": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-28T21:46:43.888Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-28T06:28:59.000Z",
+      "lastPublishedAt": "2026-11-28T06:28:59.000Z",
+      "lastContentChangedAt": "2026-11-28T21:46:43.888Z",
+      "contentDigest": "c63c41478f242e80e0877e5369d300e8",
+      "editorial": true
+    },
+    "b4da8ed1687b294aad92faed570dea4f": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-02T22:48:58.861Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-02T19:35:39.000Z",
+      "lastPublishedAt": "2026-11-29T00:56:45.000Z",
+      "lastContentChangedAt": "2026-11-02T22:48:58.861Z",
+      "contentDigest": "d986c7965a419413859b234a725f568d",
+      "editorial": true
+    },
+    "b53290c0e1b8ef51ed8bc79c31d5e697": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T08:24:20.000Z",
+      "lastPublishedAt": "2026-12-02T08:24:20.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "f97ba3a502d3de8779b88cbb0d469bb3",
+      "editorial": true
+    },
+    "b5a2bce808c2d9415f70ff64b46967d5": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-24T23:30:15.687Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-24T23:08:42.000Z",
+      "lastPublishedAt": "2026-12-02T12:29:25.000Z",
+      "lastContentChangedAt": "2026-11-24T23:30:15.687Z",
+      "contentDigest": "8403cef3376f5cbe7d8f02e82c4c3856",
+      "editorial": true
+    },
+    "b65892729258bb97e6886d0720196fb7": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-28T21:46:43.888Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-28T19:41:40.000Z",
+      "lastPublishedAt": "2026-11-30T15:54:56.000Z",
+      "lastContentChangedAt": "2026-11-28T21:46:43.888Z",
+      "contentDigest": "2b51249fed7ff026ded3c96ee0f89d0a",
+      "editorial": true
+    },
+    "b78ddd5190b2f50a7c770b300e166413": {
+      "sourceKind": "openalex",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-30T12:00:00.000Z",
+      "lastPublishedAt": "2026-11-30T12:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "778471fd480e503196cf6f2bb18e5648",
+      "editorial": true
+    },
+    "b7cf04a84828baaf8d2fabf3cb5ac877": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-24T23:30:15.687Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-24T23:25:00.000Z",
+      "lastPublishedAt": "2026-12-02T11:15:55.000Z",
+      "lastContentChangedAt": "2026-11-24T23:30:15.687Z",
+      "contentDigest": "c1c6ee6a545a53cd94860fce1193d8d2",
+      "editorial": true
+    },
+    "b9ff861c3658a66c8c46a9c13dcb7ec2": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-25T23:08:37.600Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-25T23:06:27.000Z",
+      "lastPublishedAt": "2026-12-02T11:54:14.000Z",
+      "lastContentChangedAt": "2026-11-25T23:08:37.600Z",
+      "contentDigest": "1179e2c60c0e716a701504f50d421ad4",
+      "editorial": true
+    },
+    "becc2776590484a08462f00f961b69b5": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "57a168d446e38bbc83e54a6d0b81b0b0",
+      "editorial": true
+    },
+    "bfff564905b5f71d1874de6c649e523b": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T17:26:13.000Z",
+      "lastPublishedAt": "2026-12-01T17:26:13.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "c51a846c480b751fa7c798cadad816f7",
+      "editorial": true
+    },
+    "c3cd61324aafe9b961c725bf93fdccb5": {
+      "sourceKind": "sports_state",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-01T18:58:25.306Z",
+      "lastPublishedAt": "2026-12-02T12:30:14.730Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "4a40892c190cf1c55aa5bce202bde006",
+      "editorial": false
+    },
+    "c4d736aacad5ea9731405013c4532b4c": {
+      "sourceKind": "lobsters",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T10:35:55.535Z",
+      "lastPublishedAt": "2026-12-02T10:35:55.535Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "3152b413eeb953cdb9e05e19c5313040",
+      "editorial": true
+    },
+    "c60e7b3e15316863003fcd8cc0bb7844": {
+      "sourceKind": "lobsters",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T02:15:26.547Z",
+      "lastPublishedAt": "2026-12-02T02:15:26.547Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "49eb9c7f44dfcaedeee9b32ee482b150",
+      "editorial": true
+    },
+    "c6f84ff1e3c4810ba7ef6cfa0cd7abaa": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T10:50:00.000Z",
+      "lastPublishedAt": "2026-12-02T10:50:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "160b490b5311eb27ac0eab82a45f8455",
+      "editorial": true
+    },
+    "c72b5b5aa5b8d87c3c577194a6e44ef3": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-09-16T20:15:41.000Z",
+      "lastPublishedAt": "2026-12-02T02:02:19.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "003300fba8d9f67dfdd109c14c778e2e",
+      "editorial": true
+    },
+    "c8ca1fafde6bdcc51ecbd7cf2081386d": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T08:00:25.000Z",
+      "lastPublishedAt": "2026-12-02T08:00:25.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "7ea0b51bd6188cc3bd36fccda43ce75d",
+      "editorial": true
+    },
+    "c98f38210c2790901a4801b523bcd63f": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T10:45:36.000Z",
+      "lastPublishedAt": "2026-12-02T10:45:36.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "aa69d7d7ea0070744ed349f11a5e7ce9",
+      "editorial": true
+    },
+    "cc95576574953c327612e933817a4230": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-26T23:02:36.389Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-26T14:58:09.000Z",
+      "lastPublishedAt": "2026-11-26T14:58:09.000Z",
+      "lastContentChangedAt": "2026-11-26T23:02:36.389Z",
+      "contentDigest": "ce800cb6b5122a19260821fb42ea1002",
+      "editorial": true
+    },
+    "ccc16fa77d2595d73f8322241ab2fbab": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "16095a295acd34d703bfed904712e129",
+      "editorial": true
+    },
+    "cd940ac2d7e350db0f8776c053bbae9b": {
+      "sourceKind": "openalex",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-26T12:00:00.000Z",
+      "lastPublishedAt": "2026-11-26T12:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "919f4b26696d16d8bcf3b9f8e83ef4a9",
+      "editorial": true
+    },
+    "ce9d613f76ef40d2effa65f079406f29": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T04:13:06.000Z",
+      "lastPublishedAt": "2026-12-02T04:13:06.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "b83425478e6e83147483045c3429ce01",
+      "editorial": true
+    },
+    "d21bfb57f63765abe46dd446336226bb": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T01:28:00.000Z",
+      "lastPublishedAt": "2026-12-02T01:28:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "f1c2a0d3f8ddfd1c6df5d1eb84406c05",
+      "editorial": true
+    },
+    "d29777df64a2974270dc8518f5594df5": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-09T23:28:43.123Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-09T13:44:09.000Z",
+      "lastPublishedAt": "2026-12-02T05:44:23.000Z",
+      "lastContentChangedAt": "2026-11-09T23:28:43.123Z",
+      "contentDigest": "a5d35e5fac298f679c841173f6975a70",
+      "editorial": true
+    },
+    "d4afb9e7ceab0894fce3beaff049e966": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T07:25:21.000Z",
+      "lastPublishedAt": "2026-12-02T07:25:21.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "cbe7a2714a31a777a940079fce0f7fd4",
+      "editorial": true
+    },
+    "d512499699b7d59eaf06d3d73aa36dde": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "6d64db015e67a7624a85bae27eadb01c",
+      "editorial": true
+    },
+    "d60b5be95c054f73027a70322047f8d8": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-27T00:00:00.000Z",
+      "lastPublishedAt": "2026-11-27T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "490eaaf585c96b660e7afc7db88e5281",
+      "editorial": true
+    },
+    "d82b76609154939c97686f622605a125": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T13:14:30.000Z",
+      "lastPublishedAt": "2026-12-01T13:14:30.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "1342da846c439dcfabc5249c9f5dc36c",
+      "editorial": true
+    },
+    "da1cd117d2aa9edd570b00d12c3679cf": {
+      "sourceKind": "hackernews",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T18:05:55.000Z",
+      "lastPublishedAt": "2026-12-01T18:05:55.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "9a0b749074a8269fb652168b80276d91",
+      "editorial": true
+    },
+    "dcb6e0c9fd46473aad3f1c9137561aca": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T11:16:15.000Z",
+      "lastPublishedAt": "2026-12-02T11:16:15.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "9c7a39f321090244e1c4b945f4678de4",
+      "editorial": true
+    },
+    "dcb7bbe96ec69cddb275d0eee7f54c16": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T11:28:06.000Z",
+      "lastPublishedAt": "2026-12-02T11:28:06.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "6dbeba37d857282ccef7055e901d9c6a",
+      "editorial": true
+    },
+    "dd95c05bc04cfa96fd8ed9e113c83083": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T22:30:02.000Z",
+      "lastPublishedAt": "2026-12-01T22:30:02.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "09cc411aa61b4cd315ced03367d6cec3",
+      "editorial": true
+    },
+    "e0d9cadf2e6d53acab312eccf51dfd49": {
+      "sourceKind": "openalex",
+      "firstSeenAt": "2026-11-29T21:48:04.807Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-27T12:00:00.000Z",
+      "lastPublishedAt": "2026-11-27T12:00:00.000Z",
+      "lastContentChangedAt": "2026-11-29T21:48:04.807Z",
+      "contentDigest": "8643bb922351aae39855107414bfa7e0",
+      "editorial": true
+    },
+    "e481131da6d1059921d95b568bb0c15e": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-24T23:30:15.687Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-24T06:07:44.000Z",
+      "lastPublishedAt": "2026-11-24T06:07:44.000Z",
+      "lastContentChangedAt": "2026-11-24T23:30:15.687Z",
+      "contentDigest": "8453eba496c6aaf05b83e6db2aae44fa",
+      "editorial": true
+    },
+    "e5745f7672357d184c5a937d12738775": {
+      "sourceKind": "sports_state",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T06:35:15.000Z",
+      "lastPublishedAt": "2026-12-02T06:35:15.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "8086fa1fcff6174bd8b44cdeebf82a92",
+      "editorial": false
+    },
+    "e7ba5346ea3c6828bdf52454f0250d2e": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-26T00:00:00.000Z",
+      "lastPublishedAt": "2026-11-26T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "1c4a8baec439401acf6d41a7412bc43f",
+      "editorial": true
+    },
+    "e918d905c3dca1e13ef8df53be9b55df": {
+      "sourceKind": "hackernews",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T12:27:26.000Z",
+      "lastPublishedAt": "2026-12-02T12:27:26.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "87ad4eb6f053f1af371a6b1b053187ab",
+      "editorial": true
+    },
+    "e94ae22f0b191f6a17c13dd54ea175ae": {
+      "sourceKind": "huggingface",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastPublishedAt": "2026-12-01T00:00:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "0c05851a5fb9648f3dfa3d486ec29617",
+      "editorial": true
+    },
+    "f1976a164093da92d4554abb879e055d": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-01T18:58:31.087Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-09-10T06:21:41.000Z",
+      "lastPublishedAt": "2026-09-10T06:21:41.000Z",
+      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
+      "contentDigest": "6f5b892da8363ff181a7277b6c15fafa",
+      "editorial": true
+    },
+    "f3309c404839f8cfe7ffbd708a56c30f": {
+      "sourceKind": "youtube",
+      "firstSeenAt": "2026-11-21T20:34:23.960Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-21T02:35:51.000Z",
+      "lastPublishedAt": "2026-11-21T02:35:51.000Z",
+      "lastContentChangedAt": "2026-11-21T20:34:23.960Z",
+      "contentDigest": "c5c67c4f09d97a7caed4a5c5109a3e0f",
+      "editorial": true
+    },
+    "f4d301159daaa1e8ccc8cae99e01dc32": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-01T14:27:29.000Z",
+      "lastPublishedAt": "2026-12-01T14:27:29.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "990fa31271fa828eb12654782a7b6714",
+      "editorial": true
+    },
+    "f61794ac732d31259816ae4b2a20b145": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-24T01:42:53.923Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-23T18:23:28.000Z",
+      "lastPublishedAt": "2026-11-23T18:23:28.000Z",
+      "lastContentChangedAt": "2026-11-24T01:42:53.923Z",
+      "contentDigest": "ae5b1f10cb3c5e3486e74f1f0ae907d8",
+      "editorial": true
+    },
+    "f6ad79954c22a37af42be2d306a0e064": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-18T22:02:02.043Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-18T16:54:21.000Z",
+      "lastPublishedAt": "2026-11-18T16:54:21.000Z",
+      "lastContentChangedAt": "2026-11-18T22:02:02.043Z",
+      "contentDigest": "8c83893ebeb5754afbe45cfc377ce387",
+      "editorial": true
+    },
+    "f7d89ca1ee3ba411d8fb058a5702f931": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-11-06T20:28:35.803Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-05T22:27:53.000Z",
+      "lastPublishedAt": "2026-11-05T22:27:53.000Z",
+      "lastContentChangedAt": "2026-11-06T20:28:35.803Z",
+      "contentDigest": "5559fa16ef4167d974aea61810246ac2",
+      "editorial": true
+    },
+    "f9914b3718f7d5be9cea3a237e3f6372": {
+      "sourceKind": "github",
+      "firstSeenAt": "2026-12-01T04:45:55.185Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-30T07:42:12.000Z",
+      "lastPublishedAt": "2026-11-30T07:42:12.000Z",
+      "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
+      "contentDigest": "de32cf12b9f5c1a979fd2fc1b9b14927",
+      "editorial": true
+    },
+    "fbc75a5e2e01f430a336a6edf6e279e1": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T08:00:24.000Z",
+      "lastPublishedAt": "2026-12-02T08:00:24.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "3d2f63b3528121b8b799ebcfe9fa5d57",
+      "editorial": true
+    },
+    "fc8c4135f0e7f0a07a50276fb933246e": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-01T04:45:55.185Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-11-30T23:49:08.000Z",
+      "lastPublishedAt": "2026-11-30T23:49:08.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "70c457ec2b4ceb29e61d315f646168bc",
+      "editorial": true
+    },
+    "ffa352511370881cfbf1b54a1071c957": {
+      "sourceKind": "rss",
+      "firstSeenAt": "2026-12-02T12:30:26.039Z",
+      "lastSeenAt": "2026-12-02T12:30:26.039Z",
+      "firstPublishedAt": "2026-12-02T09:50:00.000Z",
+      "lastPublishedAt": "2026-12-02T09:50:00.000Z",
+      "lastContentChangedAt": "2026-12-02T12:30:26.039Z",
+      "contentDigest": "9b803579bb46b70577d36d2fda85ce70",
+      "editorial": true
+    },
     "041b037375ed3fbd259b5eeb08233b65": {
       "sourceKind": "rss",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -10,16 +1370,6 @@
       "lastPublishedAt": "2026-11-30T11:58:18.000Z",
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "07a677ca838610044cfb62f4a6087d5c",
-      "editorial": true
-    },
-    "0437d165c27bddcdf7234f27b6b99d59": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-02T22:48:58.861Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-02T19:54:18.000Z",
-      "lastPublishedAt": "2026-11-02T19:54:18.000Z",
-      "lastContentChangedAt": "2026-11-02T22:48:58.861Z",
-      "contentDigest": "787e0c25a6a7a06729e222e197140442",
       "editorial": true
     },
     "091194190ebeffaf10fa45234f8796f5": {
@@ -40,16 +1390,6 @@
       "lastPublishedAt": "2026-11-23T12:00:00.000Z",
       "lastContentChangedAt": "2026-11-27T22:45:10.328Z",
       "contentDigest": "300a79c6fc53f9a9dad0c223aa1199fe",
-      "editorial": true
-    },
-    "10954f0ed334ac099e2220bec91af4de": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-10-21T16:24:15.000Z",
-      "lastPublishedAt": "2026-10-21T16:24:15.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "dee1553fa3088ac88b7a3364163ad8dd",
       "editorial": true
     },
     "10f6dd05b429f00f7ff93587d2621f32": {
@@ -82,46 +1422,6 @@
       "contentDigest": "cbaba3776ea7ca1d6ad528e26944fe23",
       "editorial": true
     },
-    "13d84a0fbee445581fac9a31a1011e71": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-29T21:48:04.807Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-29T19:35:30.000Z",
-      "lastPublishedAt": "2026-11-30T22:36:07.000Z",
-      "lastContentChangedAt": "2026-11-29T21:48:04.807Z",
-      "contentDigest": "b2c520200d11b8a0730a3cc1cf915bc0",
-      "editorial": true
-    },
-    "15dbebe992f7896b47c660fb4f7b1543": {
-      "sourceKind": "rss",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2022-03-22T16:57:35.000Z",
-      "lastPublishedAt": "2022-03-22T16:57:35.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "0e5ec94aaef7ab7d36f3d9967b1ddb0c",
-      "editorial": true
-    },
-    "16d04e824bcba566990c99e101aca4d0": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-09-11T16:34:07.000Z",
-      "lastPublishedAt": "2026-09-11T16:34:07.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "c22b2fb98ef14389d7fc7ca45f55d702",
-      "editorial": true
-    },
-    "1997ff2b703c08678d09b67129a35341": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-06T20:28:35.803Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-05T22:23:44.000Z",
-      "lastPublishedAt": "2026-11-05T22:23:44.000Z",
-      "lastContentChangedAt": "2026-11-06T20:28:35.803Z",
-      "contentDigest": "b1c2e1903fafea01358bc6c2852ae8c9",
-      "editorial": true
-    },
     "1b80a6f8e3b2f9203e0e6251b4a29f36": {
       "sourceKind": "nasa",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -150,16 +1450,6 @@
       "lastPublishedAt": "2026-11-30T16:40:55.296Z",
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "078914da7e33cf9375f53b6c1f29b6ce",
-      "editorial": true
-    },
-    "1f82269ee35fccd5038ddd2a6d3737d0": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-09T23:28:43.123Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-09T21:16:57.000Z",
-      "lastPublishedAt": "2026-11-30T22:52:10.000Z",
-      "lastContentChangedAt": "2026-11-09T23:28:43.123Z",
-      "contentDigest": "b14712879cd62fe23033913ccfc9b8c9",
       "editorial": true
     },
     "1fc1166608f8aa662d42558137dfc78a": {
@@ -210,16 +1500,6 @@
       "lastPublishedAt": "2026-12-01T02:33:29.000Z",
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "42ca8565e303ddd3194710b661d6966b",
-      "editorial": true
-    },
-    "2a3dc20019c6a4be9c913a605be34bae": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-24T01:42:53.923Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-24T00:18:49.000Z",
-      "lastPublishedAt": "2026-11-30T13:34:26.000Z",
-      "lastContentChangedAt": "2026-11-27T22:45:10.328Z",
-      "contentDigest": "5e7a4c68750f79a725334bae868f6af0",
       "editorial": true
     },
     "2d615fbdf0f6056ddc3cb70f111e849b": {
@@ -302,16 +1582,6 @@
       "contentDigest": "7391f6a3ab1c04a16169453dcd6a095e",
       "editorial": true
     },
-    "3d0f60b8b5644a4b3c1219d79b11bfce": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-27T22:45:10.328Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-27T15:38:58.000Z",
-      "lastPublishedAt": "2026-11-27T15:38:58.000Z",
-      "lastContentChangedAt": "2026-11-27T22:45:10.328Z",
-      "contentDigest": "529baf05cd4d4a250ceb2e1a0304e9a6",
-      "editorial": true
-    },
     "3dc60e86a949031ed1690d9f3cca213d": {
       "sourceKind": "rss",
       "firstSeenAt": "2026-11-29T21:48:04.807Z",
@@ -332,36 +1602,6 @@
       "contentDigest": "ba32c40a948d89d229939844ebf4fbc4",
       "editorial": true
     },
-    "417983ee658a64d774abd83b25760d1e": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-29T21:48:04.807Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-29T02:41:04.000Z",
-      "lastPublishedAt": "2026-11-29T02:41:04.000Z",
-      "lastContentChangedAt": "2026-11-29T21:48:04.807Z",
-      "contentDigest": "f3cbc3fb0581d12e0f808e1cddd99702",
-      "editorial": true
-    },
-    "428a89de86bc99244fa320fb4c0d2a22": {
-      "sourceKind": "rss",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2017-05-15T11:00:43.000Z",
-      "lastPublishedAt": "2017-05-15T11:00:43.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "b80ccd9ac7cbd05e19e9c4d533b4ecaa",
-      "editorial": true
-    },
-    "43aeb33a133ea8bef8fe66a5d2af0b22": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-09-11T15:35:36.000Z",
-      "lastPublishedAt": "2026-09-11T15:35:36.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "598235f1345327b5d7d552cfd97b4859",
-      "editorial": true
-    },
     "447d63c2a35d59e11fb3e79c59a1ff96": {
       "sourceKind": "hackernews",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -370,16 +1610,6 @@
       "lastPublishedAt": "2026-11-29T09:50:16.000Z",
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "96b4f3963d005e28c101a137887f1885",
-      "editorial": true
-    },
-    "460ad2f2fec001d72308532cafa675e4": {
-      "sourceKind": "rss",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2022-11-14T09:05:50.000Z",
-      "lastPublishedAt": "2022-11-14T09:05:50.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "04dec22398cf1c55cc45bb5dc447d51a",
       "editorial": true
     },
     "4760adcf3f759aa3c63caca6d804b677": {
@@ -421,16 +1651,6 @@
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "2d8e19614b39160cbcdecdaacf72be3a",
       "editorial": true
-    },
-    "49a3cc638a9b748cd6d378700b8d9fcd": {
-      "sourceKind": "sports_state",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-01T18:58:26.042Z",
-      "lastPublishedAt": "2026-12-01T04:45:47.738Z",
-      "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
-      "contentDigest": "57878eac729d0092f6123e3833dd370c",
-      "editorial": false
     },
     "4e5d16acea5a305682cdd818d2fc7e05": {
       "sourceKind": "github",
@@ -482,36 +1702,6 @@
       "contentDigest": "7b90904982ad5cc14a8d3a003fd19125",
       "editorial": true
     },
-    "5d33979d87de0c01bc05c0fcaa999351": {
-      "sourceKind": "steam",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-10-30T12:12:57.000Z",
-      "lastPublishedAt": "2026-10-30T12:12:57.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "04b58ab239ce1d61bdfd8423194a790d",
-      "editorial": true
-    },
-    "5f3e7bd1c7f0885b7304586242f46331": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-24T01:42:53.923Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-23T13:14:55.000Z",
-      "lastPublishedAt": "2026-11-23T13:14:55.000Z",
-      "lastContentChangedAt": "2026-11-24T01:42:53.923Z",
-      "contentDigest": "f6237d58ca7bf85207a2730c6496dace",
-      "editorial": true
-    },
-    "5f7194fcaceeca8070e57ba1d492c7f6": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-29T21:48:04.807Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-29T20:28:37.000Z",
-      "lastPublishedAt": "2026-12-01T04:36:11.000Z",
-      "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
-      "contentDigest": "c6746fade2a2b3b0c2dc050dbbb56908",
-      "editorial": true
-    },
     "5fab12865d081eecf6f612cf291f24de": {
       "sourceKind": "rss",
       "firstSeenAt": "2026-11-29T21:48:04.807Z",
@@ -542,16 +1732,6 @@
       "contentDigest": "c53e34b1afa1874f95239fdbfda27926",
       "editorial": true
     },
-    "63c80d9ce37271c4ccd49098f856e85c": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-29T21:48:04.807Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-29T14:22:09.000Z",
-      "lastPublishedAt": "2026-12-01T04:23:18.000Z",
-      "lastContentChangedAt": "2026-11-29T21:48:04.807Z",
-      "contentDigest": "87c51eebd2d110f4dda419b971fbcc23",
-      "editorial": true
-    },
     "644303783aebc56ade5f5860f9234589": {
       "sourceKind": "lobsters",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -560,16 +1740,6 @@
       "lastPublishedAt": "2026-11-30T15:52:24.601Z",
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "b8e637131770f47906b08208030d850c",
-      "editorial": true
-    },
-    "65d51b04eda6d76abac946137425bbf0": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-09-23T10:46:26.000Z",
-      "lastPublishedAt": "2026-09-23T10:46:26.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "c2f3cb7efcfa50652e4be07ba555ef52",
       "editorial": true
     },
     "665a5e83d951f6998a72809360de3cdb": {
@@ -622,16 +1792,6 @@
       "contentDigest": "c6cc3781a7edd14c77686ed23fd32e4d",
       "editorial": true
     },
-    "6fd9f3b1f0fb7c13b925749ffe8651e3": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-25T23:08:37.600Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-25T04:02:21.000Z",
-      "lastPublishedAt": "2026-12-01T03:24:34.000Z",
-      "lastContentChangedAt": "2026-11-26T23:02:36.389Z",
-      "contentDigest": "f690484bdc3b0eeaaa1d67fe79a27550",
-      "editorial": true
-    },
     "709f10a6de7e4d047fd58df967da56e8": {
       "sourceKind": "huggingface",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -672,16 +1832,6 @@
       "contentDigest": "bdd75ca62b68aeca78b295474c91c1ee",
       "editorial": true
     },
-    "73ac765672644d67712ffe8446dc035a": {
-      "sourceKind": "rss",
-      "firstSeenAt": "2026-11-21T20:34:23.960Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-21T00:14:14.000Z",
-      "lastPublishedAt": "2026-11-21T00:14:14.000Z",
-      "lastContentChangedAt": "2026-11-21T20:34:23.960Z",
-      "contentDigest": "61451206245a0972c6cac5e5dd5e0b27",
-      "editorial": true
-    },
     "74c981eacaafa740d96051ab03cfbdff": {
       "sourceKind": "github",
       "firstSeenAt": "2026-11-24T01:42:53.923Z",
@@ -701,26 +1851,6 @@
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "b75fab476ce35f681b42a83c83500b81",
       "editorial": true
-    },
-    "7641c949e20330815991add3f8dd4940": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-21T20:34:23.960Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-21T20:31:47.000Z",
-      "lastPublishedAt": "2026-11-26T14:34:22.000Z",
-      "lastContentChangedAt": "2026-11-21T20:34:23.960Z",
-      "contentDigest": "4af45f9b7be415ba4160edfdffc1d528",
-      "editorial": true
-    },
-    "78507462520b10a2c012944284c1236d": {
-      "sourceKind": "sports_state",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-01T18:58:24.630Z",
-      "lastPublishedAt": "2026-12-01T04:45:46.278Z",
-      "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
-      "contentDigest": "45e0471498b665c5cc6781e4cfad14ea",
-      "editorial": false
     },
     "7c72559252eff58f143e624ba180cad3": {
       "sourceKind": "huggingface",
@@ -772,16 +1902,6 @@
       "contentDigest": "41d03cd776daf60e2053c980ac6fa1e8",
       "editorial": true
     },
-    "83af23816b651b158178ec0cd51f4268": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-24T01:42:53.923Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-23T10:16:23.000Z",
-      "lastPublishedAt": "2026-11-23T10:16:23.000Z",
-      "lastContentChangedAt": "2026-11-24T01:42:53.923Z",
-      "contentDigest": "d18418131b49f4205c2fdff66364559d",
-      "editorial": true
-    },
     "855421e4fcf9ccd5d43ee45191f0592d": {
       "sourceKind": "steam",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -822,26 +1942,6 @@
       "contentDigest": "3bc68898bed792a72fae213422e55198",
       "editorial": true
     },
-    "8cad1749403111ee1c12fc1f11f3adec": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-10-10T02:58:00.000Z",
-      "lastPublishedAt": "2026-10-10T02:58:00.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "470e46396eceed0ec66083b8c3ff0f3c",
-      "editorial": true
-    },
-    "906097cfac02bac85e4c9346104b45e9": {
-      "sourceKind": "openalex",
-      "firstSeenAt": "2026-11-27T22:45:10.328Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-24T12:00:00.000Z",
-      "lastPublishedAt": "2026-11-24T12:00:00.000Z",
-      "lastContentChangedAt": "2026-11-27T22:45:10.328Z",
-      "contentDigest": "9876764a6749b7d4d2260ef706f28c99",
-      "editorial": true
-    },
     "92f3c569fd25ce0973b8a9c768208629": {
       "sourceKind": "huggingface",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -852,16 +1952,6 @@
       "contentDigest": "a3876a847d75e73c979d91504240a7b5",
       "editorial": true
     },
-    "934c4d395fd3fdf15b4710efed97c307": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-28T21:46:43.888Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-28T21:39:08.000Z",
-      "lastPublishedAt": "2026-12-01T04:36:03.000Z",
-      "lastContentChangedAt": "2026-11-28T21:46:43.888Z",
-      "contentDigest": "ec05b1a661fbb59c5ffa5a1de8c73321",
-      "editorial": true
-    },
     "93c272dd8e2f1604f72e23202fab9e12": {
       "sourceKind": "steam",
       "firstSeenAt": "2026-11-28T21:46:43.888Z",
@@ -870,26 +1960,6 @@
       "lastPublishedAt": "2026-11-26T12:00:18.000Z",
       "lastContentChangedAt": "2026-11-28T21:46:43.888Z",
       "contentDigest": "07e5555d637d39721493d63db3b239d3",
-      "editorial": true
-    },
-    "947d78e30e0a63f074aca825c9cacc27": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-15T19:49:39.165Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-15T16:31:15.000Z",
-      "lastPublishedAt": "2026-11-30T01:41:06.000Z",
-      "lastContentChangedAt": "2026-11-15T19:49:39.165Z",
-      "contentDigest": "0ee588f6d1dd2901f0eed0e50d00fdf5",
-      "editorial": true
-    },
-    "95b12f09e8b9fca63cd69403da82f768": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-12-01T04:45:55.185Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-30T11:30:30.000Z",
-      "lastPublishedAt": "2026-11-30T11:30:30.000Z",
-      "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
-      "contentDigest": "76ba18345e048c36f57776d2f6c1203c",
       "editorial": true
     },
     "992246ba962a344498b1dd6f0bad9b73": {
@@ -920,16 +1990,6 @@
       "lastPublishedAt": "2026-11-03T19:44:28.000Z",
       "lastContentChangedAt": "2026-11-03T20:32:15.329Z",
       "contentDigest": "0c1ebe69c620fc45b8a437939cae1a80",
-      "editorial": true
-    },
-    "a3ec0ff0c3cdf1405996f090ded643c4": {
-      "sourceKind": "youtube",
-      "firstSeenAt": "2026-11-24T23:30:15.687Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-24T09:40:11.000Z",
-      "lastPublishedAt": "2026-11-24T09:40:11.000Z",
-      "lastContentChangedAt": "2026-11-24T23:30:15.687Z",
-      "contentDigest": "36d241853411106df8af58de07ab1bea",
       "editorial": true
     },
     "a44157b377f67a611de26e01ff50a4f2": {
@@ -982,36 +2042,6 @@
       "contentDigest": "56b09e45221f1f1f75fd4b49eebccf2f",
       "editorial": true
     },
-    "aba610ea314271d1fb8239eb686a031f": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-24T01:42:53.923Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-23T22:22:35.000Z",
-      "lastPublishedAt": "2026-11-23T22:22:35.000Z",
-      "lastContentChangedAt": "2026-11-24T01:42:53.923Z",
-      "contentDigest": "ffb5685ee8687875b7e34b8b7d293e59",
-      "editorial": true
-    },
-    "abfb72c5c4035b44774d3e131dcecd9a": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-28T21:46:43.888Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-28T05:08:22.000Z",
-      "lastPublishedAt": "2026-11-30T01:41:04.000Z",
-      "lastContentChangedAt": "2026-11-28T21:46:43.888Z",
-      "contentDigest": "489736c1082f68db423cede5d1d04c34",
-      "editorial": true
-    },
-    "adea0199fcfe2edc8117d47b951e6564": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-03T20:32:15.329Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-03T19:59:32.000Z",
-      "lastPublishedAt": "2026-12-01T03:29:54.000Z",
-      "lastContentChangedAt": "2026-11-03T20:32:15.329Z",
-      "contentDigest": "ed8fc416a3b59e2061ee95c04460b7f9",
-      "editorial": true
-    },
     "b27349059bc255c539989105bf9c9b76": {
       "sourceKind": "rss",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -1030,66 +2060,6 @@
       "lastPublishedAt": "2026-11-30T01:12:00.000Z",
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "304d61709b7393a607707480db30953c",
-      "editorial": true
-    },
-    "b43ab263f28c986f30de9a7af8022912": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-28T21:46:43.888Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-28T06:28:59.000Z",
-      "lastPublishedAt": "2026-11-28T06:28:59.000Z",
-      "lastContentChangedAt": "2026-11-28T21:46:43.888Z",
-      "contentDigest": "c63c41478f242e80e0877e5369d300e8",
-      "editorial": true
-    },
-    "b4da8ed1687b294aad92faed570dea4f": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-02T22:48:58.861Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-02T19:35:39.000Z",
-      "lastPublishedAt": "2026-11-29T00:56:45.000Z",
-      "lastContentChangedAt": "2026-11-02T22:48:58.861Z",
-      "contentDigest": "d986c7965a419413859b234a725f568d",
-      "editorial": true
-    },
-    "b5a2bce808c2d9415f70ff64b46967d5": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-24T23:30:15.687Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-24T23:08:42.000Z",
-      "lastPublishedAt": "2026-12-01T04:42:49.000Z",
-      "lastContentChangedAt": "2026-11-24T23:30:15.687Z",
-      "contentDigest": "8403cef3376f5cbe7d8f02e82c4c3856",
-      "editorial": true
-    },
-    "b65892729258bb97e6886d0720196fb7": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-28T21:46:43.888Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-28T19:41:40.000Z",
-      "lastPublishedAt": "2026-11-30T15:54:56.000Z",
-      "lastContentChangedAt": "2026-11-28T21:46:43.888Z",
-      "contentDigest": "2b51249fed7ff026ded3c96ee0f89d0a",
-      "editorial": true
-    },
-    "b7cf04a84828baaf8d2fabf3cb5ac877": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-24T23:30:15.687Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-24T23:25:00.000Z",
-      "lastPublishedAt": "2026-12-01T03:19:23.000Z",
-      "lastContentChangedAt": "2026-11-24T23:30:15.687Z",
-      "contentDigest": "c1c6ee6a545a53cd94860fce1193d8d2",
-      "editorial": true
-    },
-    "b9ff861c3658a66c8c46a9c13dcb7ec2": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-25T23:08:37.600Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-25T23:06:27.000Z",
-      "lastPublishedAt": "2026-12-01T03:24:20.000Z",
-      "lastContentChangedAt": "2026-11-25T23:08:37.600Z",
-      "contentDigest": "1179e2c60c0e716a701504f50d421ad4",
       "editorial": true
     },
     "bb047c710046aaa9e14514161ac46c0e": {
@@ -1112,16 +2082,6 @@
       "contentDigest": "d674eb6e2fa48721e659abb7882cc7ac",
       "editorial": true
     },
-    "c3cd61324aafe9b961c725bf93fdccb5": {
-      "sourceKind": "sports_state",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-01T18:58:25.306Z",
-      "lastPublishedAt": "2026-12-01T04:45:47.077Z",
-      "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
-      "contentDigest": "ee3893089cf3a252c3860d6f1f8a2418",
-      "editorial": false
-    },
     "c50ffa42d371eb9cbe4d997d9cd752eb": {
       "sourceKind": "openalex",
       "firstSeenAt": "2026-11-28T21:46:43.888Z",
@@ -1142,16 +2102,6 @@
       "contentDigest": "8dc4612822c03ff257558e9faa608120",
       "editorial": true
     },
-    "c72b5b5aa5b8d87c3c577194a6e44ef3": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-09-16T20:15:41.000Z",
-      "lastPublishedAt": "2026-09-16T20:15:41.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "6e4fe37ce82e6d0668a6f9f62bcf293e",
-      "editorial": true
-    },
     "c9098ac47ad213215e8148ac573b09e0": {
       "sourceKind": "hackernews",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -1170,16 +2120,6 @@
       "lastPublishedAt": "2026-11-30T22:30:00.000Z",
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "ef23ab5ef533797ba72667f10b8b33b6",
-      "editorial": true
-    },
-    "cc95576574953c327612e933817a4230": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-26T23:02:36.389Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-26T14:58:09.000Z",
-      "lastPublishedAt": "2026-11-26T14:58:09.000Z",
-      "lastContentChangedAt": "2026-11-26T23:02:36.389Z",
-      "contentDigest": "ce800cb6b5122a19260821fb42ea1002",
       "editorial": true
     },
     "cd178896348b7890091ca364cf20c9d6": {
@@ -1232,16 +2172,6 @@
       "contentDigest": "7de9d20dfcc5d566e7c90711602e8196",
       "editorial": true
     },
-    "d29777df64a2974270dc8518f5594df5": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-09T23:28:43.123Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-09T13:44:09.000Z",
-      "lastPublishedAt": "2026-11-30T21:21:59.000Z",
-      "lastContentChangedAt": "2026-11-09T23:28:43.123Z",
-      "contentDigest": "a5d35e5fac298f679c841173f6975a70",
-      "editorial": true
-    },
     "d9913b596d8f7e69d59a76b1b14e62be": {
       "sourceKind": "huggingface",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -1290,26 +2220,6 @@
       "lastPublishedAt": "2026-11-29T12:27:02.000Z",
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "0ea2c963594748cccc32c3a3bf24a730",
-      "editorial": true
-    },
-    "e0d9cadf2e6d53acab312eccf51dfd49": {
-      "sourceKind": "openalex",
-      "firstSeenAt": "2026-11-29T21:48:04.807Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-27T12:00:00.000Z",
-      "lastPublishedAt": "2026-11-27T12:00:00.000Z",
-      "lastContentChangedAt": "2026-11-29T21:48:04.807Z",
-      "contentDigest": "8643bb922351aae39855107414bfa7e0",
-      "editorial": true
-    },
-    "e481131da6d1059921d95b568bb0c15e": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-24T23:30:15.687Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-24T06:07:44.000Z",
-      "lastPublishedAt": "2026-11-24T06:07:44.000Z",
-      "lastContentChangedAt": "2026-11-24T23:30:15.687Z",
-      "contentDigest": "8453eba496c6aaf05b83e6db2aae44fa",
       "editorial": true
     },
     "e60770b54d0a163e805b03b1c8bb6971": {
@@ -1412,16 +2322,6 @@
       "contentDigest": "6ecd6bee3e23de717f8ee8b60de5a3a7",
       "editorial": true
     },
-    "f1976a164093da92d4554abb879e055d": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-09-10T06:21:41.000Z",
-      "lastPublishedAt": "2026-09-10T06:21:41.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "6f5b892da8363ff181a7277b6c15fafa",
-      "editorial": true
-    },
     "f278180926ab04fec71c030c1ddb718f": {
       "sourceKind": "github",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -1442,16 +2342,6 @@
       "contentDigest": "6f46ad38eca9d50917a06945f264938a",
       "editorial": true
     },
-    "f3309c404839f8cfe7ffbd708a56c30f": {
-      "sourceKind": "youtube",
-      "firstSeenAt": "2026-11-21T20:34:23.960Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-21T02:35:51.000Z",
-      "lastPublishedAt": "2026-11-21T02:35:51.000Z",
-      "lastContentChangedAt": "2026-11-21T20:34:23.960Z",
-      "contentDigest": "c5c67c4f09d97a7caed4a5c5109a3e0f",
-      "editorial": true
-    },
     "f5bf11b724e02690cd62f3b9f5d35c16": {
       "sourceKind": "sports_state",
       "firstSeenAt": "2026-12-01T04:45:55.185Z",
@@ -1461,26 +2351,6 @@
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "d5fe20dfd878d29e7ebfde730f983ea3",
       "editorial": false
-    },
-    "f61794ac732d31259816ae4b2a20b145": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-24T01:42:53.923Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-23T18:23:28.000Z",
-      "lastPublishedAt": "2026-11-23T18:23:28.000Z",
-      "lastContentChangedAt": "2026-11-24T01:42:53.923Z",
-      "contentDigest": "ae5b1f10cb3c5e3486e74f1f0ae907d8",
-      "editorial": true
-    },
-    "f6ad79954c22a37af42be2d306a0e064": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-18T22:02:02.043Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-18T16:54:21.000Z",
-      "lastPublishedAt": "2026-11-18T16:54:21.000Z",
-      "lastContentChangedAt": "2026-11-18T22:02:02.043Z",
-      "contentDigest": "8c83893ebeb5754afbe45cfc377ce387",
-      "editorial": true
     },
     "f7203274ee820aa851ff9f01ef81f040": {
       "sourceKind": "huggingface",
@@ -1500,26 +2370,6 @@
       "lastPublishedAt": "2026-11-30T17:21:22.113Z",
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "cb874e02577af990027d77fd6e6e7394",
-      "editorial": true
-    },
-    "f7d89ca1ee3ba411d8fb058a5702f931": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-06T20:28:35.803Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-05T22:27:53.000Z",
-      "lastPublishedAt": "2026-11-05T22:27:53.000Z",
-      "lastContentChangedAt": "2026-11-06T20:28:35.803Z",
-      "contentDigest": "5559fa16ef4167d974aea61810246ac2",
-      "editorial": true
-    },
-    "f9914b3718f7d5be9cea3a237e3f6372": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-12-01T04:45:55.185Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-30T07:42:12.000Z",
-      "lastPublishedAt": "2026-11-30T07:42:12.000Z",
-      "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
-      "contentDigest": "de32cf12b9f5c1a979fd2fc1b9b14927",
       "editorial": true
     },
     "fa3114396fe41d11783232d629339b6b": {
@@ -1551,16 +2401,6 @@
       "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
       "contentDigest": "2f4f40ff138a289874810fcd6c5dcff6",
       "editorial": false
-    },
-    "fc8c4135f0e7f0a07a50276fb933246e": {
-      "sourceKind": "rss",
-      "firstSeenAt": "2026-12-01T04:45:55.185Z",
-      "lastSeenAt": "2026-12-01T04:45:55.185Z",
-      "firstPublishedAt": "2026-11-30T23:49:08.000Z",
-      "lastPublishedAt": "2026-11-30T23:49:08.000Z",
-      "lastContentChangedAt": "2026-12-01T04:45:55.185Z",
-      "contentDigest": "3b3f803a7ca8768c769b3078a9ae6ed0",
-      "editorial": true
     },
     "fe7319f94c4d2b81bd957195ab6580b8": {
       "sourceKind": "huggingface",
@@ -1682,16 +2522,6 @@
       "contentDigest": "57b4c6aff302055afcc04b213f724448",
       "editorial": true
     },
-    "1f63606ccdba9819c3640673da74590a": {
-      "sourceKind": "rss",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-11-29T21:48:04.807Z",
-      "firstPublishedAt": "2025-10-01T11:00:23.000Z",
-      "lastPublishedAt": "2025-10-01T11:00:23.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "23abb19b98fbddc506b79727e410a8ba",
-      "editorial": true
-    },
     "1fd2087c540f058f6d52c9a509380d2d": {
       "sourceKind": "arxiv",
       "firstSeenAt": "2026-11-26T23:02:36.389Z",
@@ -1700,16 +2530,6 @@
       "lastPublishedAt": "2026-11-25T18:59:31.000Z",
       "lastContentChangedAt": "2026-11-26T23:02:36.389Z",
       "contentDigest": "50e45867493c762d49e5329857b35d9b",
-      "editorial": true
-    },
-    "1fdf08b0e4d5217b9c5eeb6c26467d6a": {
-      "sourceKind": "github",
-      "firstSeenAt": "2026-11-01T18:58:31.087Z",
-      "lastSeenAt": "2026-11-29T21:48:04.807Z",
-      "firstPublishedAt": "2026-11-01T18:57:57.000Z",
-      "lastPublishedAt": "2026-11-29T19:06:42.000Z",
-      "lastContentChangedAt": "2026-11-01T18:58:31.087Z",
-      "contentDigest": "545e4733943f2b46b22da7f29712719b",
       "editorial": true
     },
     "20d6d4bc012dff9306f5951535a438c3": {
@@ -3532,16 +4352,6 @@
       "contentDigest": "cb4ce69caacda32280de3813b10b80b6",
       "editorial": true
     },
-    "8c3cb63b4aba3d6962ff16c54bacc447": {
-      "sourceKind": "steam",
-      "firstSeenAt": "2026-11-27T22:45:10.328Z",
-      "lastSeenAt": "2026-11-27T22:45:10.328Z",
-      "firstPublishedAt": "2026-11-27T12:54:38.000Z",
-      "lastPublishedAt": "2026-11-27T12:54:38.000Z",
-      "lastContentChangedAt": "2026-11-27T22:45:10.328Z",
-      "contentDigest": "2737ccc8574f24c6dbf259dbfc682474",
-      "editorial": true
-    },
     "9927ca0f31a882dab8d796eeb9c680c3": {
       "sourceKind": "rss",
       "firstSeenAt": "2026-11-27T22:45:10.328Z",
@@ -4082,16 +4892,6 @@
       "contentDigest": "8dfba46a147d7f31f52091b1a279363b",
       "editorial": true
     },
-    "76adb0100ef3dea125264720215ad5d7": {
-      "sourceKind": "steam",
-      "firstSeenAt": "2026-11-02T22:48:58.861Z",
-      "lastSeenAt": "2026-11-26T23:02:36.389Z",
-      "firstPublishedAt": "2026-10-29T17:49:39.000Z",
-      "lastPublishedAt": "2026-10-29T17:49:39.000Z",
-      "lastContentChangedAt": "2026-11-02T22:48:58.861Z",
-      "contentDigest": "a88762442d5b9cbd926e6147cec988a2",
-      "editorial": true
-    },
     "771bedec604a571fa22de08f5d78825a": {
       "sourceKind": "github",
       "firstSeenAt": "2026-11-26T23:02:36.389Z",
@@ -4270,16 +5070,6 @@
       "lastPublishedAt": "2026-11-25T21:53:07.000Z",
       "lastContentChangedAt": "2026-11-26T23:02:36.389Z",
       "contentDigest": "7a6bcd64b77775875965b6b3a7d3f718",
-      "editorial": true
-    },
-    "a7cc3c1758ec2f97fae17c8af7ae1b06": {
-      "sourceKind": "steam",
-      "firstSeenAt": "2026-11-02T22:48:58.861Z",
-      "lastSeenAt": "2026-11-26T23:02:36.389Z",
-      "firstPublishedAt": "2026-10-31T18:57:47.000Z",
-      "lastPublishedAt": "2026-10-31T18:57:47.000Z",
-      "lastContentChangedAt": "2026-11-02T22:48:58.861Z",
-      "contentDigest": "6bebb8718012c3ed7090a65250692465",
       "editorial": true
     },
     "a99abd16646aa5dc96bfd05ec21a3264": {
@@ -23925,35 +24715,35 @@
   },
   "sources": {
     "github": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
       "consecutiveFailures": 0,
-      "lastReportedCount": 54,
-      "newlyObserved": 9,
-      "revised": 1,
-      "editorialNew": 9
+      "lastReportedCount": 53,
+      "newlyObserved": 13,
+      "revised": 2,
+      "editorialNew": 13
     },
     "sports_state": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
       "consecutiveFailures": 0,
-      "lastReportedCount": 7,
-      "newlyObserved": 4,
-      "revised": 3,
+      "lastReportedCount": 5,
+      "newlyObserved": 2,
+      "revised": 2,
       "editorialNew": 0
     },
     "rss": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
       "consecutiveFailures": 0,
-      "lastReportedCount": 49,
-      "newlyObserved": 29,
-      "revised": 4,
-      "editorialNew": 29
+      "lastReportedCount": 48,
+      "newlyObserved": 31,
+      "revised": 1,
+      "editorialNew": 31
     },
     "hackernews": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
       "consecutiveFailures": 0,
       "lastReportedCount": 24,
       "newlyObserved": 8,
@@ -23961,87 +24751,87 @@
       "editorialNew": 8
     },
     "lobsters": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
       "consecutiveFailures": 0,
       "lastReportedCount": 14,
-      "newlyObserved": 12,
+      "newlyObserved": 8,
       "revised": 0,
-      "editorialNew": 12
+      "editorialNew": 8
     },
     "youtube": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
       "consecutiveFailures": 0,
-      "lastReportedCount": 2,
-      "newlyObserved": 0,
-      "revised": 0,
-      "editorialNew": 0
-    },
-    "arxiv": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
-      "consecutiveFailures": 0,
-      "lastReportedCount": 12,
-      "newlyObserved": 12,
-      "revised": 0,
-      "editorialNew": 12
-    },
-    "openalex": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
-      "consecutiveFailures": 0,
-      "lastReportedCount": 22,
-      "newlyObserved": 0,
-      "revised": 0,
-      "editorialNew": 0
-    },
-    "nasa": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
-      "consecutiveFailures": 0,
-      "lastReportedCount": 6,
+      "lastReportedCount": 3,
       "newlyObserved": 1,
       "revised": 0,
       "editorialNew": 1
     },
-    "huggingface": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
+    "arxiv": {
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
       "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "consecutiveFailures": 1,
+      "lastReportedCount": 0,
+      "newlyObserved": 0,
+      "revised": 0,
+      "editorialNew": 0
+    },
+    "openalex": {
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
+      "consecutiveFailures": 0,
+      "lastReportedCount": 21,
+      "newlyObserved": 3,
+      "revised": 0,
+      "editorialNew": 3
+    },
+    "nasa": {
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "consecutiveFailures": 1,
+      "lastReportedCount": 0,
+      "newlyObserved": 0,
+      "revised": 0,
+      "editorialNew": 0
+    },
+    "huggingface": {
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
       "consecutiveFailures": 0,
       "lastReportedCount": 12,
-      "newlyObserved": 11,
+      "newlyObserved": 12,
       "revised": 0,
-      "editorialNew": 11
+      "editorialNew": 12
     },
     "steam": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
       "consecutiveFailures": 0,
-      "lastReportedCount": 8,
-      "newlyObserved": 5,
+      "lastReportedCount": 5,
+      "newlyObserved": 1,
       "revised": 0,
-      "editorialNew": 5
+      "editorialNew": 1
     },
     "social": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "consecutiveFailures": 29,
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "consecutiveFailures": 30,
       "lastReportedCount": 0,
       "newlyObserved": 0,
       "revised": 0,
       "editorialNew": 0
     },
     "paperswithcode": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "consecutiveFailures": 29,
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "consecutiveFailures": 30,
       "lastReportedCount": 0,
       "newlyObserved": 0,
       "revised": 0,
       "editorialNew": 0
     },
     "biorxiv": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
       "consecutiveFailures": 0,
       "lastReportedCount": 0,
       "newlyObserved": 0,
@@ -24049,8 +24839,8 @@
       "editorialNew": 0
     },
     "medrxiv": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
       "consecutiveFailures": 0,
       "lastReportedCount": 0,
       "newlyObserved": 0,
@@ -24058,32 +24848,32 @@
       "editorialNew": 0
     },
     "openreview": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "consecutiveFailures": 29,
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "consecutiveFailures": 30,
       "lastReportedCount": 0,
       "newlyObserved": 0,
       "revised": 0,
       "editorialNew": 0
     },
     "brave_web": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "consecutiveFailures": 29,
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "consecutiveFailures": 30,
       "lastReportedCount": 0,
       "newlyObserved": 0,
       "revised": 0,
       "editorialNew": 0
     },
     "football_data": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "consecutiveFailures": 29,
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "consecutiveFailures": 30,
       "lastReportedCount": 0,
       "newlyObserved": 0,
       "revised": 0,
       "editorialNew": 0
     },
     "reddit": {
-      "lastAttemptAt": "2026-12-01T04:45:55.185Z",
-      "lastSuccessAt": "2026-12-01T04:45:55.185Z",
+      "lastAttemptAt": "2026-12-02T12:30:26.039Z",
+      "lastSuccessAt": "2026-12-02T12:30:26.039Z",
       "consecutiveFailures": 0,
       "lastReportedCount": 0,
       "newlyObserved": 0,
@@ -24092,11 +24882,11 @@
     }
   },
   "latest": {
-    "discovered": 91,
-    "revised": 8,
-    "unchanged": 59,
-    "editorialNew": 87,
-    "retained": 2392,
-    "sourceFailures": 5
+    "discovered": 79,
+    "revised": 5,
+    "unchanged": 52,
+    "editorialNew": 77,
+    "retained": 2471,
+    "sourceFailures": 7
   }
 }
