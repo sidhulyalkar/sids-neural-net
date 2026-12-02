@@ -8,6 +8,7 @@ export const RAMP_HEIGHT = RAMP_RADIUS * (1 - Math.cos(RAMP_ANGLE));
 export const RAILS: readonly Rail[] = [
  {id:"flat",a:{x:-1.15,z:-2.6},b:{x:-1.15,z:2.6},y:.31,friction:.16},
  {id:"low",a:{x:1.2,z:-2.2},b:{x:1.2,z:2.2},y:.19,friction:.13},
+ {id:"down",a:{x:2.05,z:-1.8},b:{x:2.05,z:1.8},y:.43,yEnd:.19,friction:.12},
 ];
 export function labHeight(x:number,z:number):number {
  if(Math.abs(z)>6) return 0;

@@ -3,7 +3,7 @@ import {memo,useCallback,useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {Canvas,useFrame} from "@react-three/fiber";
 import * as THREE from "three";
-import {SCOOTER as G} from "@/lib/world/scooter/geometry";
+import {SCOOTER as G,railHeight} from "@/lib/world/scooter/geometry";
 import {LAB_COURSE,labHeight,HALF_FLAT,RAMP_RUN,RAMP_HEIGHT} from "@/lib/world/scooter/course";
 import {ScooterSimulation,neutral,type Input,type Trick,type Ride} from "@/lib/world/scooter/simulation";
 import styles from "./scooterLab.module.css";
@@ -67,8 +67,8 @@ function Course(){
    <Box position={[side*8.75,RAMP_HEIGHT+.15,0]} size={[.07,.3,11.8]} color="#536c6c"/>
   </group>)}
   {LAB_COURSE.rails.map(r=><group key={r.id}>
-   <Tube a={[r.a.x,r.y-.022,r.a.z]} b={[r.b.x,r.y-.022,r.b.z]} r={.022} color={metal}/>
-   {[.1,.9].map(t=><Tube key={t} a={[r.a.x,0,r.a.z+(r.b.z-r.a.z)*t]} b={[r.a.x,r.y-.022,r.a.z+(r.b.z-r.a.z)*t]} r={.022} color="#597474"/>)}
+   <Tube a={[r.a.x,r.y-.022,r.a.z]} b={[r.b.x,railHeight(r,1)-.022,r.b.z]} r={.022} color={metal}/>
+   {[.1,.9].map(t=><Tube key={t} a={[r.a.x+(r.b.x-r.a.x)*t,0,r.a.z+(r.b.z-r.a.z)*t]} b={[r.a.x+(r.b.x-r.a.x)*t,railHeight(r,t)-.022,r.a.z+(r.b.z-r.a.z)*t]} r={.022} color="#597474"/>)}
   </group>)}
   <Box position={[0,-.075,0]} size={[19,.12,19]} color="#74877e"/>
  </group>;
@@ -125,7 +125,7 @@ const Stage=memo(function Stage({readControls,onHud}:{readControls:()=>FrameInpu
    const shoe=bones.current[8+i];if(shoe){shoe.position.copy(t.foot);shoe.rotation.y=i===0?.13:-.15;}
   }
   // Critically damped exponential camera follows travel, not a rotating trick deck.
-  const travelYaw=Math.hypot(s.vx,s.vz)>.5&&s.phase==="air"?Math.atan2(s.vx,s.vz):s.yaw+(s.speed<-.2?Math.PI:0);
+  const travelYaw=s.phase==="grind"&&s.rail?Math.atan2((s.rail.b.x-s.rail.a.x)*s.railDir,(s.rail.b.z-s.rail.a.z)*s.railDir):Math.hypot(s.vx,s.vz)>.5&&s.phase==="air"?Math.atan2(s.vx,s.vz):s.yaw+(s.speed<-.2?Math.PI:0);
   t.cam.set(s.x-Math.sin(travelYaw)*3.8,s.y+2.25,s.z-Math.cos(travelYaw)*3.8);
   t.cam.y=Math.max(t.cam.y,labHeight(t.cam.x,t.cam.z)+.55);
   const a=1-Math.exp(-Math.min(dt,.1)*6);

@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {SCOOTER,TICK,type Course} from "../lib/world/scooter/geometry";
 import {LAB_COURSE,labHeight,HALF_FLAT} from "../lib/world/scooter/course";
-import {contact,createRide,neutral,step,ScooterSimulation} from "../lib/world/scooter/simulation";
+import {contact,createRide,neutral,step,ScooterSimulation,type Ride} from "../lib/world/scooter/simulation";
 import {solveLimb} from "../lib/world/scooter/pose";
 const flat:Course={height:()=>0,rails:[],limit:100};
 test("metric geometry and flat contact",()=>{
@@ -113,4 +113,31 @@ test("course boundary hook applies to ground and airborne travel without moving 
  assert.equal(blocked.z,s.z);assert.equal(blocked.speed,0);
  const airborne=step({...s,phase:"air",y:.5,vy:0,vz:3},neutral,guarded);
  assert.equal(airborne.z,s.z);assert.equal(airborne.vz,0);assert.equal(airborne.phase,"air");
+});
+
+test("sloped grind follows rail height, accelerates downhill and slows uphill",()=>{
+ const rail={id:"slope",a:{x:0,z:-2},b:{x:0,z:2},y:.9,yEnd:.1,friction:.08};
+ const course:Course={...flat,rails:[rail]};
+ const initial={...createRide(course,.048,0),phase:"air" as const,y:.5-SCOOTER.deckBottom+.006,vy:-2,vz:3};
+ const down=step(initial,{...neutral,grind:true},course);
+ const up=step({...initial,vz:-3},{...neutral,grind:true},course);
+ assert.equal(down.phase,"grind");assert.equal(up.phase,"grind");
+ const d=step(down,neutral,course),u=step(up,neutral,course);
+ assert.ok(d.speed>down.speed&&u.speed<up.speed);
+ assert.ok(d.y<down.y&&u.y>up.y);assert.equal(d.score,0);
+});
+test("sequential aerial tricks earn points only after the final landing",()=>{
+ let s:Ride={...createRide(flat),phase:"air",y:4,vy:2,vz:3};
+ for(let i=0;i<66;i++)s=step(s,{...neutral,trick:i===0?"whip":null},flat);
+ assert.equal(s.combo.length,1);assert.equal(s.score,0);
+ for(let i=0;i<54;i++)s=step(s,{...neutral,trick:i===0?"bar":null},flat);
+ assert.equal(s.combo.length,2);assert.equal(s.score,0);
+ for(let i=0;i<180&&s.phase==="air";i++)s=step(s,neutral,flat);
+ assert.equal(s.phase,"ground");assert.equal(s.score,500);
+});
+test("incomplete final trick invalidates a completed combo",()=>{
+ let s:Ride={...createRide(flat),phase:"air",y:.06,vy:-2,combo:["whip" as const]};
+ s=step(s,{...neutral,trick:"bar"},flat);
+ for(let i=0;i<20&&s.phase==="air";i++)s=step(s,neutral,flat);
+ assert.equal(s.phase,"recover");assert.equal(s.score,0);
 });
