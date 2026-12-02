@@ -38,7 +38,8 @@ Shows found in the ticket emails that are not on Sid's own list carry `review: t
 
 ## Still to pin
 
-- Chassi (9PM), Emorfik and Deucez (Purple Hippo), Barely Alive (Stereo Live; ticket has no date), Snails at Bloom, the LED show, Elephante at Omnia, Lookas and ARMNHMR at Bassmnt. None has a ticket email.
+- Emorfik b2b GorillaT and Deucez (Purple Hippo, since closed), Barely Alive (Stereo Live; the ticket has no date), Snails and Pixel Terror (Bloom, the old Bassmnt room), the LED show, Elephante at Omnia, and Lookas and ARMNHMR at Bassmnt. None has a ticket email.
+- Sid remembers Chassi (with Versa and Ruvlo) opening for Bear Grillz, so they sit on that night. He did not go to the two RA tickets at F8 (Nikademis, SPORTMODE), which are left out.
 - The way to date them is to open each video-heavy night in `video_days.txt`, read the DJ name off the screen or the flyer, and match it.
 - Lineups still to match for Give Thanks 2026 (Wednesday), Cyclops Desert and the rest of Governors Ball Saturday.
 - Not added: a 2019 Countdown NYE pass (the same night as OMFG, where the videos are from), two Hard Summer 2019 orders, and the Illenium Trilogy livestream.
