@@ -35,8 +35,8 @@ Confirm or correct the identifications marked `likely`:
 
 - Cape spiny-tailed iguana (Los Cabos, Dec 2025): the bright green young iguana. Green iguanas are not native to Baja, and young Cape spiny-tails are bright green.
 - Black spiny-tailed iguana (Miami, 2019): an introduced population that lives wild in South Florida.
-- Green basilisk and red-eyed tree frog (Costa Rica, Dec 2023): the frog was photographed on someone's hand, likely a guide's; is it wild?
-- Red-masked parakeet (San Francisco): likely one of the city's feral parrot flocks, which descend from escaped pets but have bred wild for decades. Keep it, or drop it as not native?
+- Green basilisk (Costa Rica, Dec 2023).
+- Red-masked parakeet (San Francisco): the species, versus the similar mitred parakeet. Sid confirmed the flock stays on the page.
 - Great kiskadee (Costa Rica): the similar social flycatcher is smaller-billed.
 - Gray fox and mule deer
 - Sea lemon
@@ -48,6 +48,8 @@ Confirm or correct the identifications marked `likely`:
 - Black phoebe
 
 **Blue whale:** listed as a blue whale, which matches Sid's notes for Los Cabos, Dec 2025. Earlier chat drafts called the Dec 21 clip a humpback.
+
+**Confirmed by Sid:** the red-eyed tree frog, photographed on a hand, was wild. San Francisco's feral red-masked parakeets stay: they have bred wild in the city for decades.
 
 **Corrections made during review** (the second pass used each photo's place in Google Photos):
 
