@@ -31,23 +31,12 @@ Video items, such as the blue whale, are still frames. The footage itself is on 
 
 ## Worth Sid's check
 
-Confirm or correct the identifications marked `likely`:
+Sid confirmed every identification that was listed here for checking (2026-12-01). Those are now marked `sure`. The ones still marked `likely` or `group` on the page are best matches from the photo alone.
 
-- Cape spiny-tailed iguana (Los Cabos, Dec 2025): the bright green young iguana. Green iguanas are not native to Baja, and young Cape spiny-tails are bright green.
-- Black spiny-tailed iguana (Miami, 2019): an introduced population that lives wild in South Florida.
-- Green basilisk (Costa Rica, Dec 2023).
-- Red-masked parakeet (San Francisco): the species, versus the similar mitred parakeet. Sid confirmed the flock stays on the page.
-- Great kiskadee (Costa Rica): the similar social flycatcher is smaller-billed.
-- Gray fox and mule deer
-- Sea lemon
-- Octopus (*O. rubescens*)
-- Opalescent nudibranch
-- Pink whipray
-- Starburst anemone
-- Killdeer
-- Black phoebe
-
-**Blue whale:** listed as a blue whale, which matches Sid's notes for Los Cabos, Dec 2025. Earlier chat drafts called the Dec 21 clip a humpback.
+**Whales, Los Cabos, 21 Dec 2025:** the boat saw many humpbacks and one blue whale.
+- The humpbacks are on the wild page and in the marine page's shore picks. Two stills that were first labelled as the blue whale (IMG_8992 and IMG_8996) are humpbacks: a black back with a stubby fin on a hump.
+- The blue whale is IMG_9001 (9:22): a pale, mottled, very long back with a tall straight blow. Its still on the wild page is a frame from that clip.
+- Humpback clips for the marine page are listed in `scripts/marine-cuts.json`. Cut them with `python3 scripts/cut-marine-clips.py <folder of originals> --write`: three clips, about 1 MB each at 720p. The blue whale keeps its longer footage.
 
 **Confirmed by Sid:** the red-eyed tree frog, photographed on a hand, was wild. San Francisco's feral red-masked parakeets stay: they have bred wild in the city for decades.
 

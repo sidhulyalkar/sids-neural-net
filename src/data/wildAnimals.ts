@@ -77,7 +77,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Mule deer",
     scientificName: "Odocoileus hemionus",
     group: 'mammals',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "Glacier NP, Montana",
     photos: [
       { src: '/wild/mule-deer-1.webp', thumb: '/wild/thumbs/mule-deer-1.webp', alt: "A deer standing in the forest, alert", width: 762, height: 1017, date: '2021-06-14' },
@@ -110,7 +110,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Gray fox",
     scientificName: "Urocyon cinereoargenteus",
     group: 'mammals',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "Point Reyes, California",
     photos: [
       { src: '/wild/gray-fox-1.webp', thumb: '/wild/thumbs/gray-fox-1.webp', alt: "A gray fox in the brush", width: 666, height: 890, date: '2017-12-29' },
@@ -164,6 +164,21 @@ export const wildAnimals: WildAnimal[] = [
     ],
   },
   {
+    id: 'humpback-whale',
+    commonName: "Humpback whale",
+    scientificName: "Megaptera novaeangliae",
+    group: 'ocean',
+    confidence: 'sure',
+    place: "Los Cabos",
+    shore: 'pick',
+    filmedAs: 'humpback_whale',
+    note: "Each tail fluke has a pattern as individual as a fingerprint. North Pacific humpbacks winter off Baja to breed and calve; we saw many that morning.",
+    photos: [
+      { src: '/wild/humpback-whale-1.webp', thumb: '/wild/thumbs/humpback-whale-1.webp', alt: "A humpback whale rolling at the surface off Los Cabos, its stubby dorsal fin raised", width: 874, height: 491, date: '2025-12-21' },
+      { src: '/wild/humpback-whale-2.webp', thumb: '/wild/thumbs/humpback-whale-2.webp', alt: "Two humpback whales surfacing side by side in front of the coast", width: 490, height: 874, date: '2025-12-21' },
+    ],
+  },
+  {
     id: 'blue-whale',
     commonName: "Blue whale",
     scientificName: "Balaenoptera musculus",
@@ -172,10 +187,9 @@ export const wildAnimals: WildAnimal[] = [
     place: "Los Cabos",
     shore: 'pick',
     filmedAs: 'blue_whale',
-    note: "The largest animal known to have lived. Filmed from the boat; the footage is in the encounters above.",
+    note: "The largest animal known to have lived, and the rare find of that morning among the humpbacks. Its footage is in the encounters above.",
     photos: [
-      { src: '/wild/blue-whale-still-1.webp', thumb: '/wild/thumbs/blue-whale-still-1.webp', alt: "A frame of the blue whale surfacing, filmed from the boat", width: 874, height: 491, date: '2025-12-21' },
-      { src: '/wild/blue-whale-still-2.webp', thumb: '/wild/thumbs/blue-whale-still-2.webp', alt: "A second frame of the blue whale at the surface", width: 490, height: 874, date: '2025-12-21' },
+      { src: '/wild/blue-whale-1.webp', thumb: '/wild/thumbs/blue-whale-1.webp', alt: "The long, mottled blue-grey back of a blue whale rolling at the surface off Los Cabos", width: 1200, height: 900, date: '2025-12-21' },
     ],
   },
   {
@@ -316,7 +330,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Killdeer",
     scientificName: "Charadrius vociferus",
     group: 'birds',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "California",
     photos: [
       { src: '/wild/killdeer-1.webp', thumb: '/wild/thumbs/killdeer-1.webp', alt: "A banded plover, likely a killdeer, on open gravel", width: 571, height: 763, date: '2026-02-13' },
@@ -393,7 +407,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Black phoebe",
     scientificName: "Sayornis nigricans",
     group: 'birds',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "California",
     photos: [
       { src: '/wild/black-phoebe-1.webp', thumb: '/wild/thumbs/black-phoebe-1.webp', alt: "A black phoebe perched, white belly showing", width: 571, height: 763, date: '2026-03-26' },
@@ -437,7 +451,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Red-masked parakeet",
     scientificName: "Psittacara erythrogenys",
     group: 'birds',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "California",
     photos: [
       { src: '/wild/red-masked-parakeet-1.webp', thumb: '/wild/thumbs/red-masked-parakeet-1.webp', alt: "Two red-headed parakeets peering out of a hollow in a cypress trunk", width: 714, height: 954, date: '2025-05-04' },
@@ -448,7 +462,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Great kiskadee",
     scientificName: "Pitangus sulphuratus",
     group: 'birds',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "Costa Rica",
     photos: [
       { src: '/wild/great-kiskadee-1.webp', thumb: '/wild/thumbs/great-kiskadee-1.webp', alt: "A great kiskadee with a yellow belly and a black-and-white masked head, on a stem among banana leaves", width: 714, height: 954, date: '2023-12-21' },
@@ -494,7 +508,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Black spiny-tailed iguana",
     scientificName: "Ctenosaura similis",
     group: 'reptiles',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "Florida",
     photos: [
       { src: '/wild/spiny-tailed-iguana-1.webp', thumb: '/wild/thumbs/spiny-tailed-iguana-1.webp', alt: "A black spiny-tailed iguana with a banded tail basking on a granite boulder", width: 571, height: 763, date: '2019-04-01' },
@@ -505,7 +519,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Cape spiny-tailed iguana",
     scientificName: "Ctenosaura hemilopha",
     group: 'reptiles',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "Los Cabos",
     photos: [
       { src: '/wild/cape-spiny-tailed-iguana-1.webp', thumb: '/wild/thumbs/cape-spiny-tailed-iguana-1.webp', alt: "A bright green young Cape spiny-tailed iguana beside a garden step", width: 571, height: 763, date: '2025-12-25' },
@@ -548,7 +562,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Green basilisk",
     scientificName: "Basiliscus plumifrons",
     group: 'reptiles',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "Costa Rica",
     photos: [
       { src: '/wild/green-basilisk-1.webp', thumb: '/wild/thumbs/green-basilisk-1.webp', alt: "A green basilisk with its head crest raised, half hidden in rainforest leaves", width: 714, height: 957, date: '2023-12-21' },
@@ -697,7 +711,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Octopus",
     scientificName: "Octopus rubescens",
     group: 'ocean',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "Monterey Bay, California",
     shore: 'pick',
     note: "Changes colour and skin texture in a fraction of a second. An octopus in a tide pool is a rare low-tide find.",
@@ -723,7 +737,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Sea lemon",
     scientificName: "Peltodoris nobilis",
     group: 'ocean',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "Monterey Bay, California",
     shore: 'pick',
     note: "Grazes on sponges, and its colour advertises that it tastes bad to would-be predators.",
@@ -736,7 +750,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Opalescent nudibranch",
     scientificName: "Hermissenda opalescens",
     group: 'ocean',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "Monterey Bay, California",
     shore: 'pick',
     note: "A classic animal in neuroscience: its small nervous system helped researchers work out how associative learning is wired.",
@@ -775,7 +789,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Pink whipray",
     scientificName: "Pateobatis fai",
     group: 'ocean',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "French Polynesia",
     shore: 'support',
     note: "Rests flat on sand flats and digs for crustaceans buried underneath.",
@@ -788,7 +802,7 @@ export const wildAnimals: WildAnimal[] = [
     commonName: "Starburst anemone",
     scientificName: "Anthopleura sola",
     group: 'ocean',
-    confidence: 'likely',
+    confidence: 'sure',
     place: "Monterey Bay, California",
     shore: 'support',
     note: "A solitary relative of the aggregating anemone, which carpets rocks with clones of itself.",
@@ -871,7 +885,7 @@ export function monthYear(date: string): string {
 
 /** The marine page's tide pools and shore stills, by tier, in the order Sid ranked them. */
 const SHORE_ORDER = [
-  'giant-green-anemone', 'octopus', 'ochre-sea-star', 'sea-lemon', 'opalescent-nudibranch', 'sally-lightfoot-crab', 'blue-whale',
+  'giant-green-anemone', 'octopus', 'ochre-sea-star', 'sea-lemon', 'opalescent-nudibranch', 'sally-lightfoot-crab', 'humpback-whale', 'blue-whale',
   'long-spined-urchin', 'pink-whipray', 'green-sea-turtle', 'starburst-anemone', 'aeolid-nudibranch', 'chiton', 'california-sea-lion',
   'black-oystercatcher', 'by-the-wind-sailor', 'brittle-star', 'california-mussel',
 ];

@@ -82,7 +82,16 @@ test('a group-level identification names a group, not a species', () => {
 test('the marine page shows every pick, supporting shot and honourable mention, in order', () => {
   assert.deepEqual(
     shoreStills('pick').map((a) => a.id),
-    ['giant-green-anemone', 'octopus', 'ochre-sea-star', 'sea-lemon', 'opalescent-nudibranch', 'sally-lightfoot-crab', 'blue-whale'],
+    [
+      'giant-green-anemone',
+      'octopus',
+      'ochre-sea-star',
+      'sea-lemon',
+      'opalescent-nudibranch',
+      'sally-lightfoot-crab',
+      'humpback-whale',
+      'blue-whale',
+    ],
   );
   assert.equal(shoreStills('support').length, 7);
   assert.deepEqual(
@@ -91,6 +100,14 @@ test('the marine page shows every pick, supporting shot and honourable mention, 
   );
   const sailor = wildAnimals.find((a) => a.id === 'by-the-wind-sailor');
   assert.equal(sailor?.scientificName, 'Velella velella');
+});
+
+test('the whales are told apart: the humpback stills are not labelled blue whale', () => {
+  const blue = wildAnimals.find((a) => a.id === 'blue-whale')!;
+  const humpback = wildAnimals.find((a) => a.id === 'humpback-whale')!;
+  assert.ok(blue.photos.every((p) => p.src.includes('blue-whale')));
+  assert.ok(humpback.photos.every((p) => p.src.includes('humpback')));
+  assert.equal(humpback.filmedAs, 'humpback_whale');
 });
 
 test('a filmed animal links to a marine species that exists', () => {

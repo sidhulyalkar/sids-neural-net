@@ -83,16 +83,10 @@
     "height": 4032,
     "kind": "photo"
   },
-  "blue-whale-still-1": {
-    "original": "IMG_8996.MOV",
+  "blue-whale-1": {
+    "original": "IMG_9001.MOV",
     "width": 1920,
     "height": 1080,
-    "kind": "video-still"
-  },
-  "blue-whale-still-2": {
-    "original": "IMG_8992.MOV",
-    "width": 1080,
-    "height": 1920,
     "kind": "video-still"
   },
   "brittle-star-1": {
@@ -250,6 +244,18 @@
     "width": 3024,
     "height": 4032,
     "kind": "photo"
+  },
+  "humpback-whale-1": {
+    "original": "IMG_8996.MOV",
+    "width": 1920,
+    "height": 1080,
+    "kind": "video-still"
+  },
+  "humpback-whale-2": {
+    "original": "IMG_8992.MOV",
+    "width": 1080,
+    "height": 1920,
+    "kind": "video-still"
   },
   "killdeer-1": {
     "original": "IMG_9299.HEIC",

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
 import { WildOpen, WildViewer } from '@/components/wild/WildViewer';
 import { confidenceLabel, isTaxonItalic, viewerList } from '@/components/wild/items';
-import { encountered } from '@/src/data/marineEncounters';
+import { encountered, mediaFor } from '@/src/data/marineEncounters';
 import { animalsIn, monthYear, wildAnimals, wildGroups, wildPhotoCount, type WildAnimal } from '@/src/data/wildAnimals';
 
 export const metadata: Metadata = {
@@ -54,7 +54,7 @@ function Card({ animal, index }: { animal: WildAnimal; index: number }) {
         <p className="mt-1.5 font-mono text-[8px] uppercase leading-4 tracking-[0.14em] text-white/30">
           {[animal.place, monthYear(photo.date), tag].filter(Boolean).join(' · ')}
         </p>
-        {animal.filmedAs && (
+        {animal.filmedAs && mediaFor(animal.filmedAs).length > 0 && (
           <Link
             href={`/photography/marine#${animal.filmedAs}`}
             className="mt-1.5 inline-block font-mono text-[8px] uppercase tracking-[0.14em] text-cyan/60 transition hover:text-cyan"
