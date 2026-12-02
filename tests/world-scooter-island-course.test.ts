@@ -18,7 +18,8 @@ test("scooter adapter reads current halfpipe and spine surface without changing 
 });
 test("shared halfpipe fascia prevents a scooter path from entering elevated side walls",()=>{
  const pipe=createIslandScooterCourse(GROVE_HALFPIPE.center);
- const x=GROVE_HALFPIPE.flatHalf+1;
+ // Choose a genuinely elevated fascia, not the low roll-in shoulder.
+ const x=GROVE_HALFPIPE.flatHalf+2.3;
  const from={x,z:GROVE_HALFPIPE.halfWidth+1};
  const to={x,z:GROVE_HALFPIPE.halfWidth-.1};
  assert.equal(pipe.allowsMove!(from,to,GROVE_HALFPIPE.baseY,false),false);
