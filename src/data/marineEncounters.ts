@@ -517,11 +517,38 @@ export function photosFor(id: string): MarinePhoto[] {
   return (marineMedia as MediaFile).photos?.[id] ?? [];
 }
 
+// Ticks that name an animal with its own section, and ticks that say "fish" outright.
+const NAMED_TICKS = ['manta_ray', 'eagle_ray', 'stingray', 'shark', 'sea_turtle', 'octopus', 'dolphin', 'eel'];
+const FISH_TICKS = ['fish_school', 'needlefish'];
+
+/** Other named animals sharing the frame with this one. */
+function othersInFrame(id: string, m: MarineMedia): number {
+  const own = KLIP_ANIMAL[id] ?? id;
+  return (m.ticks ?? []).filter((t) => t !== own && NAMED_TICKS.includes(t)).length;
+}
+
+/**
+ * Whether a clip belongs in this animal's section. Klip files "another animal" under reef fish,
+ * so a reef-fish clip that also shows a shark or a manta, with no fish ticked outright, is that
+ * animal's clip, not a fish clip.
+ */
+function belongs(id: string, m: MarineMedia): boolean {
+  if (id !== 'fish') return true;
+  const ticks = m.ticks ?? [];
+  return ticks.some((t) => FISH_TICKS.includes(t)) || !ticks.some((t) => NAMED_TICKS.includes(t));
+}
+
 export function mediaFor(id: string): MarineMedia[] {
-  const all = (marineMedia as MediaFile).species[id] ?? [];
-  // The owner's starred best first, then his rating, then Klip's order.
-  const score = (m: MarineMedia) => (m.best ? 100 : 0) + (m.stars ?? 0) * 10 - (m.rank ?? 9);
-  return [...all].sort((a, b) => score(b) - score(a));
+  const all = ((marineMedia as MediaFile).species[id] ?? []).filter((m) => belongs(id, m));
+  // The owner's starred best first, then his rating; between equals, a clip of this animal
+  // alone before one shared with another animal; then Klip's order.
+  return [...all].sort(
+    (a, b) =>
+      Number(!!b.best) - Number(!!a.best) ||
+      (b.stars ?? 0) - (a.stars ?? 0) ||
+      othersInFrame(id, a) - othersInFrame(id, b) ||
+      (a.rank ?? 9) - (b.rank ?? 9),
+  );
 }
 
 /** Species met but not yet filmed well enough to show: field notes only. */
@@ -549,13 +576,19 @@ export function playlist(): MarineReelItem[] {
 
 /** The owner's best clip of each animal (his rating picks it), in the page's species order. */
 export function bestOfEach(): MarineReelItem[] {
-  return encountered().map((species) => ({
-    ...species.media[0],
-    speciesId: species.id,
-    speciesName: species.commonName,
-    family: species.family,
-    moment: momentOf(species, species.media[0]),
-  }));
+  const used = new Set<string>();
+  return encountered().map((species) => {
+    // The same clip never plays twice in the reel: take the animal's best clip not already shown.
+    const media = species.media.find((m) => !used.has(m.video)) ?? species.media[0];
+    used.add(media.video);
+    return {
+      ...media,
+      speciesId: species.id,
+      speciesName: species.commonName,
+      family: species.family,
+      moment: momentOf(species, media),
+    };
+  });
 }
 
 /** Species with footage, in the order above. */

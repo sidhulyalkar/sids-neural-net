@@ -12,6 +12,7 @@ import {
   encountered,
   localFacts,
   marineSpecies,
+  mediaFor,
   momentOf,
   photosFor,
   placesOf,
@@ -212,5 +213,17 @@ test('the import brings every kept clip of each animal, best first, each file on
     writeFileSync(mediaJson, before);
     rmSync(dir, { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('each animal leads with its own clip, and the reel never repeats one', () => {
+  const reel = bestOfEach().map((r) => r.video);
+  assert.equal(new Set(reel).size, reel.length);
+  const leads = encountered().map((s) => s.media[0].video);
+  assert.equal(new Set(leads).size, leads.length);
+  for (const m of mediaFor('fish')) {
+    const ticks = m.ticks ?? [];
+    const named = ['manta_ray', 'eagle_ray', 'stingray', 'shark', 'sea_turtle'].some((t) => ticks.includes(t));
+    assert.ok(!named || ticks.includes('fish_school') || ticks.includes('needlefish'), `fish: ${m.video} ${ticks}`);
   }
 });

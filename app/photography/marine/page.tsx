@@ -194,7 +194,7 @@ export default function MarinePage() {
             {(
               [
                 [pad(species.length), 'animals filmed'],
-                [pad(everyClip.length), 'clips'],
+                [pad(new Set(everyClip.map((c) => c.video)).size), 'clips'],
                 [pad(places.size), places.size === 1 ? 'place' : 'places'],
               ] as const
             ).map(([value, label]) => (
