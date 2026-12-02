@@ -11,6 +11,7 @@ import {terrainHeight,type Point} from "@/lib/world/model";
 import {sequoiaTubePoint,TUBE_TAU} from "@/lib/world/skateTunnel";
 import {beginSkateLoop,skateLoopSample,LOOP_TAU} from "@/lib/world/skateLoop";
 import {biomeAt,BIOME_COLORS} from "@/lib/world/biomes";
+import {compactStaticInstancePools} from "./staticInstancePools";
 
 /**
  * Static, self-owned forest skate geometry. Everything that looks like a
@@ -21,7 +22,7 @@ import {biomeAt,BIOME_COLORS} from "@/lib/world/biomes";
  * materials. Kept separate from worldRenderer to avoid another 400 lines in
  * its animation loop.
  */
-export function createWorldSkateGrove(scene:THREE.Scene,support:(p:Point)=>number){
+export function createWorldSkateGrove(scene:THREE.Scene,support:(p:Point)=>number,compact=false){
  const group=new THREE.Group();
  group.name="Redwood Skate Grove";
  scene.add(group);
@@ -786,8 +787,9 @@ export function createWorldSkateGrove(scene:THREE.Scene,support:(p:Point)=>numbe
  pooled("park-edge-fern-stems",fernStems,fernStemMat);
  pooled("park-edge-fern-fronds",fernFronds,fernFrondMat);
 
+ const batching=compact?compactStaticInstancePools(group):{before:0,after:0,instances:0};
  return {
-  root:group,
+  root:group,batching,
   /** One-time teardown prevents orphaned scene geometry on route changes. */
   dispose(){
    group.traverse(o=>{if(o instanceof THREE.InstancedMesh)o.dispose();});

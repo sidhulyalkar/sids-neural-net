@@ -6,7 +6,7 @@ import {jetSkiWaterSample} from "@/lib/world/jetSkiWater";
 export type JetSkiWakePoint={x:number;z:number;heading:number;speed:number;age:number;boosting:boolean};
 /** Lightweight dock and race markings, entirely independent of marine ecology. */
 export function createJetSkiDock(scene:THREE.Scene){
- const root=new THREE.Group();scene.add(root);
+ const root=new THREE.Group();root.name="Jet ski pier and craft";scene.add(root);
  const wood=new THREE.MeshStandardMaterial({color:"#876a48",roughness:.88});
  const hullColors=["#f3c24d","#e96c48","#39bdc5"];
  const make=(material:THREE.Material,size:[number,number,number],position:[number,number,number],parent:THREE.Object3D=root)=>{
@@ -38,18 +38,25 @@ export function createJetSkiDock(scene:THREE.Scene){
  deckSurface.receiveShadow=true;
  deckSurface.name="continuous-walkable-pier-surface";
  root.add(deckSurface);
+ // Static pier planks and pilings share one unit box, material and draw.
+ const pierParts:{size:[number,number,number];position:[number,number,number]}[]=[];
  // Planks and ramp use the SAME sampled walking height as player physics.
  for(let x=JET_SKI_PIER.landX+.48;x<JET_SKI_PIER.endX;x+=.94){
   const top=jetSkiPierHeight({x,z:JET_SKI_PIER.centerZ});
   if(top===null)continue;
-  make(wood,[.88,.19,5.35],[x,top-.095,JET_SKI_PIER.centerZ]);
+  pierParts.push({size:[.88,.19,5.35],position:[x,top-.095,JET_SKI_PIER.centerZ]});
  }
  for(const z of [JET_SKI_PIER.centerZ-2.25,JET_SKI_PIER.centerZ+2.25]){
   for(const x of [59.7,62.3,64.6]){
    const top=jetSkiPierHeight({x,z})??JET_SKI_PIER.deckHeight;
-   make(wood,[.26,2.7,.26],[x,top-1.35,z]);
+   pierParts.push({size:[.26,2.7,.26],position:[x,top-1.35,z]});
   }
  }
+ const pierTimber=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),wood,pierParts.length);
+ pierTimber.name="pier-planks-and-pilings";
+ const timberPose=new THREE.Object3D();
+ pierParts.forEach(({size,position},i)=>{timberPose.position.set(...position);timberPose.scale.set(...size);timberPose.updateMatrix();pierTimber.setMatrixAt(i,timberPose.matrix);});
+ pierTimber.instanceMatrix.needsUpdate=true;pierTimber.computeBoundingSphere();root.add(pierTimber);
  const skis:THREE.Group[]=[];
  hullColors.forEach((color,i)=>{
   const ski=new THREE.Group();root.add(ski);

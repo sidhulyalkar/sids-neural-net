@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { FrontierFocusReader } from '@/components/frontier/FrontierFocusReader';
-import { getFrontierColdSnapshotFeed } from '@/lib/frontier/snapshotFeed';
+import { getFrontierColdSnapshotFeed, getFrontierArchivedSnapshotFeed } from '@/lib/frontier/snapshotFeed';
 
 export const metadata: Metadata = {
   title: 'FRONTIER · Focus Reader',
@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default function FrontierReadPage() {
-  const feed = getFrontierColdSnapshotFeed();
-  return <FrontierFocusReader initialItems={feed.items.slice(0, 36)} generatedAt={feed.generatedAt} />;
+  const current = getFrontierColdSnapshotFeed();
+  const feed = current.items.length ? current : getFrontierArchivedSnapshotFeed();
+  return <FrontierFocusReader initialItems={feed.items.slice(0, 36)} generatedAt={feed.generatedAt} archived={!current.items.length&&feed.items.length>0} />;
 }

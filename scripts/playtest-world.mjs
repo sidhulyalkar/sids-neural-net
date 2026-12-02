@@ -119,7 +119,8 @@ async function waitForScene(page) {
 try {
   const page = activePage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(base);
+  const auditUrl=new URL(base);auditUrl.searchParams.set("world-render-audit","1");
+  await page.goto(auditUrl.href);
   assert.equal(await page.getByRole('link', { name: 'View site', exact: true }).getAttribute('href'), '/');
   assert.equal(await page.getByRole('link', { name: 'Get to know me', exact: true }).getAttribute('href'), '/about');
   assert.equal(await page.getByRole('heading', { name: 'Welcome to Sid’s iLand', exact: true }).count(), 1);
@@ -654,8 +655,12 @@ try {
   results.push('Nine-hole disc golf slingshot, course selection, throw and exit remain integrated with World');
 
 
+  // Read a current frame after the game exit, rather than a stale 3-second sample.
+  const exitFrame=Number(await page.locator('canvas').getAttribute('data-render-audit-frame'));
+  await page.waitForFunction(frame=>Number(document.querySelector('canvas')?.dataset.renderAuditFrame)>=frame+2,exitFrame,{timeout:30000});
   diagnostics = await page.locator('canvas').evaluate(c => ({ ...c.dataset }));
-  assert.ok(Number(diagnostics.drawCalls) < 100);
+  console.log('Final world render audit:', diagnostics.renderAuditGroups, 'calls:',diagnostics.renderAuditCalls);
+  assert.ok(Number(diagnostics.renderAuditCalls) < 100,`Current world draw calls ${diagnostics.renderAuditCalls}; submissions ${diagnostics.renderAuditGroups}`);
   assert.ok(Number(diagnostics.frameP50) > 0);
   assert.ok(Number(diagnostics.frameP95) >= Number(diagnostics.frameP50));
   assert.ok(Number(diagnostics.sampleFrames) > 0);

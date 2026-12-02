@@ -17,6 +17,7 @@ const EDITION_LIMIT = 36;
 type Props = {
   initialItems: FrontierItem[];
   generatedAt: string;
+  archived?: boolean;
 };
 
 function cleanUrlHost(url: string): string {
@@ -31,11 +32,12 @@ function sourceDate(date: string): string {
 }
 
 /** One DOM article and at most one image are mounted at any point in time. */
-export function FrontierFocusReader({ initialItems, generatedAt }: Props) {
+export function FrontierFocusReader({ initialItems, generatedAt, archived=false }: Props) {
   // Deterministic diverse first edition during SSR, before preference hydration.
   const [items, setItems] = useState(() => selectDailyRun(initialItems, {}, EDITION_LIMIT));
   const [position, setPosition] = useState(0);
   const [editionAt, setEditionAt] = useState(generatedAt);
+  const [isArchived,setIsArchived]=useState(archived);
   const [searchDraft, setSearchDraft] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
   const [loading, setLoading] = useState(false);
@@ -178,7 +180,7 @@ export function FrontierFocusReader({ initialItems, generatedAt }: Props) {
 
     setItems(edition.items.slice(0, EDITION_LIMIT));
     setPosition(0);
-    setEditionAt(edition.generatedAt);
+    setEditionAt(edition.generatedAt);setIsArchived(false);
     setActiveQuery('');
     setFailedImages([]);
     setNativeImageWidth(null);
@@ -277,7 +279,7 @@ export function FrontierFocusReader({ initialItems, generatedAt }: Props) {
       editionVersionRef.current += 1;
       setItems(next);
       setPosition(0);
-      setEditionAt(payload.generatedAt);
+      setEditionAt(payload.generatedAt);setIsArchived(false);
       setActiveQuery(query);
 
       setFailedImages([]);
@@ -305,7 +307,7 @@ export function FrontierFocusReader({ initialItems, generatedAt }: Props) {
   const sourceBrief = useMemo(() => buildFrontierSourceBrief(item?.summary || '', item?.sourceKind), [item?.summary, item?.sourceKind]);
 
   return (
-    <section className={styles.reader} data-frontier-reader="true" aria-label="Frontier focused reader" data-frontier-edition-at={editionAt}>
+    <section className={styles.reader} data-frontier-reader="true" aria-label="Frontier focused reader" data-frontier-edition-at={editionAt} data-frontier-archived={String(isArchived)}>
       <header className={styles.masthead}>
         <Link href="/" className={styles.brand}>FRONTIER<span className={styles.brandDot}>.</span></Link>
         <div className={styles.topActions}>
@@ -333,6 +335,7 @@ export function FrontierFocusReader({ initialItems, generatedAt }: Props) {
         <span style={{ width: progress + '%' }} />
       </div>
 
+      {isArchived&&<p className={styles.archiveNotice} role="status">Archived edition · {sourceDate(editionAt)}. Recent stories are unavailable in the saved feed; refresh to look for a new edition.</p>}
       {error && <div className={styles.error} role="alert">{error} <button type="button" onClick={() => setError('')}>Dismiss</button></div>}
 
       {item ? (

@@ -178,3 +178,22 @@ test("Moss Canyon terrain ribbon and kinked rail art share physics heights",()=>
   assert.ok(grove.root.children.length<=24);
  }finally{grove.dispose();}
 });
+
+test("runtime compact grove preserves every opaque instance matrix, geometry and material",()=>{
+ const scene=new THREE.Scene(),original=createWorldSkateGrove(scene,groundHeight),compact=createWorldSkateGrove(scene,groundHeight,true);
+ try{
+  const capture=(root:THREE.Object3D)=>{
+   const signatures:string[]=[];const matrix=new THREE.Matrix4();
+   root.traverse(o=>{
+    if(!(o instanceof THREE.InstancedMesh))return;
+    const materials=Array.isArray(o.material)?o.material:[o.material];
+    const material=materials.map(m=>m instanceof THREE.MeshStandardMaterial?[m.color.getHexString(),m.roughness,m.metalness]:m.type);
+    for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrix);signatures.push(JSON.stringify([o.geometry.type,material,o.castShadow,o.receiveShadow,matrix.toArray()]));}
+   });return signatures.sort();
+  };
+  assert.deepEqual(capture(compact.root),capture(original.root));
+  assert.ok(compact.batching.before-compact.batching.after>=8);
+  const draws=(root:THREE.Object3D)=>{let count=0;root.traverse(o=>{if(o instanceof THREE.Mesh)count++;});return count;};
+  assert.ok(draws(compact.root)<draws(original.root));
+ }finally{original.dispose();compact.dispose();}
+});

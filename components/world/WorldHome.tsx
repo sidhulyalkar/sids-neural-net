@@ -2,6 +2,7 @@
 import { CORAL_CAIRNS, REGION_HIGHLIGHT_SPORT } from "@/lib/world/highlightCairns";
 import { HighlightShelf } from "./HighlightShelf";
 import {worldGameSession} from "@/lib/world/gameMode";
+import type {Trick} from "@/lib/world/scooter/simulation";
 import {Bike, ChevronDown, Disc3, MountainSnow, Waves, Trees} from "lucide-react";
 
 import dynamic from "next/dynamic";
@@ -101,6 +102,7 @@ type SportShortcut = "disc" | "race" | "jet" | "jump" | "park";
 const subscribeHydration = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
+const scooterOptIn = () => new URLSearchParams(window.location.search).get("scooter")==="1";
 
 export function WorldHome({ content }: { content: WorldContent }) {
   const router=useRouter();
@@ -113,7 +115,12 @@ export function WorldHome({ content }: { content: WorldContent }) {
   // flush the state update before a saturated software-rendering frame.
   const rendererReadyRef=useRef(false);
   const [failed, setFailed] = useState(false);
-  const [activity, setActivity] = useState<Activity>("run");
+  const [activity, setBaseActivity] = useState<Activity>("run");
+  const [scooterSelected,setScooterSelected]=useState(false);
+  const [scooterTrick,setScooterTrick]=useState<{serial:number;trick:Trick}>({serial:0,trick:"whip"});
+  const setActivity=useCallback((next:Activity)=>{setScooterSelected(false);setBaseActivity(next);},[]);
+  const scooterAvailable=useSyncExternalStore(subscribeHydration,scooterOptIn,serverReady);
+  const exitScooter=useCallback(()=>setScooterSelected(false),[]);
   const [cairnPhotoReturn,setCairnPhotoReturn]=useState<RegionId|null>(null);
   const [sportsOpen, setSportsOpen] = useState(false);
   const [skim, setSkim] = useState<SkimHeat>(idleSkimHeat);
@@ -430,6 +437,12 @@ export function WorldHome({ content }: { content: WorldContent }) {
     setActivity("run");
     requestAnimationFrame(()=>worldRoot.current?.querySelector("canvas")?.focus({preventScroll:true}));
   }
+  function chooseScooter(){
+    if(scooterSelected)return;
+    if(!scooterAvailable||!ready||quiet||aquatic!=="land"||galleryPhase!=="outside"||!session.canChangeMovement)return;
+    setActivity("run");setScooterSelected(true);setSportsOpen(false);
+    requestAnimationFrame(()=>worldRoot.current?.querySelector("canvas")?.focus({preventScroll:true}));
+  }
   function chooseActivity(next: Activity) {
     if(!worldGameSession({jet:jetActive,ski:bigAir.phase,disc:discGolf.phase,
       trial:trial.phase,skim:skim.phase}).canChangeMovement)return;
@@ -491,7 +504,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
         serial:(prev?.serial??0)+1,galleryDestination:target,activity:"run"}));
     });
     return ()=>cancelAnimationFrame(frame);
-  },[]);
+  },[setActivity]);
   function enter() {
     setEnabled(true);
     setEntered(true);
@@ -510,6 +523,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
     }
   }
   function jump(id: RegionId) {
+    setScooterSelected(false);
     setEnabled(true);
     setEntered(true);
     setQuiet(false);
@@ -588,7 +602,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
       data-world-nav-visible={String(entered&&!failed&&aquatic==="land"&&
         !worldGameActive&&skim.phase==="off")}
       data-world-sports-open={String(sportsOpen)}
-      data-world-activity={activity}
+      data-world-activity={scooterSelected?"scooter":activity}
     >
       <div className={styles.backdrop} aria-hidden="true" />
       {enabled && !failed && (
@@ -598,6 +612,9 @@ export function WorldHome({ content }: { content: WorldContent }) {
             paused={!!panel || quiet}
             command={command}
             activity={activity}
+            scooterRequested={scooterAvailable&&scooterSelected}
+            scooterTrick={scooterTrick}
+            onScooterExit={exitScooter}
             actionSerial={actionSerial}
             challengeSerial={challengeSerial}
             bigAirSerial={bigAirSerial}
@@ -653,15 +670,16 @@ export function WorldHome({ content }: { content: WorldContent }) {
                style={{display:worldGameActive||skim.phase!=="off"?"none":undefined}}>
                <div className={styles.activityButtons} role="group" aria-label="Movement activity">
                  {ACTIVITIES.map(item => (
-                   <button key={item.id} aria-label={item.name} aria-pressed={activity === item.id}
+                   <button key={item.id} aria-label={item.name} aria-pressed={!scooterSelected&&activity === item.id}
                      title={item.name} disabled={!ready||quiet||!session.canChangeMovement}
                      onClick={() => chooseActivity(item.id)}>{item.label}</button>
                  ))}
+                 {scooterAvailable&&<button aria-label="Scootering (experimental)" aria-pressed={scooterSelected} disabled={!ready||quiet||!session.canChangeMovement} onClick={chooseScooter}>Scoot</button>}
                  <button className={styles.actionButton} disabled={!ready || quiet}
-                   aria-label={`${activityConfig(activity).action} · Space`}
-                   title={`${activityConfig(activity).hint} · Space`}
+                   aria-label={`${scooterSelected?"Hop":activityConfig(activity).action} · Space`}
+                   title={scooterSelected?"W kick · S brake · A/D steer · Space hop":`${activityConfig(activity).hint} · Space`}
                    onClick={() => setActionSerial(n => n + 1)}>
-                   {activityConfig(activity).action}
+                   {scooterSelected?"Hop":activityConfig(activity).action}
                  </button>
                </div>
                <button type="button" className={styles.sportsToggle}
@@ -696,6 +714,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
                  </button>
                </div>
                {activity==="ski"&&skiAerialButtons}
+               {scooterSelected&&<div className={styles.skiAerialControls} role="group" aria-label="Scooter aerial tricks"><span className={styles.skiAerialHint}>W kick · S brake · A/D carve or spin · Shift pump</span><div className={styles.skiAerialGrid}>{(["whip","heel","bar"] as const).map(trick=><button key={trick} onClick={()=>{setScooterTrick(old=>({serial:old.serial+1,trick}));requestAnimationFrame(()=>worldRoot.current?.querySelector("canvas")?.focus({preventScroll:true}));}}>{trick==="whip"?"Tailwhip":trick==="heel"?"Heelwhip":"Barspin"}</button>)}<button onClick={()=>chooseActivity("run")}>Dismount</button></div></div>}
              </nav>
            )}
         </div>
@@ -882,6 +901,8 @@ export function WorldHome({ content }: { content: WorldContent }) {
           <p className={styles.controls} style={{display:!worldGameActive&&skim.phase==="off"?undefined:"none"}}>
             {galleryPhase==="inside" ? (
               <>WASD / arrows to walk <span>·</span> F to inspect <span>·</span> Esc to stop inspecting <span>·</span> Click to open <span>·</span> E to resume snorkeling</>
+            ) : scooterSelected&&aquatic==="land" ? (
+              <>W kick · S brake · A/D steer or spin · Space hop · Q tailwhip · X heelwhip · R barspin · Shift pump</>
             ) : aquatic === "land" ? (
               <>WASD / arrows to move <span>·</span> Drag to look <span>·</span>{" "}
                 Space to {activityConfig(activity).action.toLowerCase()} <span>·</span> M for menu</>
