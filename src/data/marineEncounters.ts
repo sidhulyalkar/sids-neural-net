@@ -55,15 +55,16 @@ export type SeenNote = {
   checkedBy: 'owner';
 };
 
-export type Place = { name: string; lat: number; lon: number };
+/** One island or town of a trip, by date, with coordinates for its Google Earth link. */
+export type Leg = { id: string; name: string; from: string; to: string; lat: number; lon: number };
 export type Trip = {
   id: string;
   place: string;
   short: string;
   from: string;
   to: string;
-  /** The islands or towns of the trip, for Google Earth links. */
-  places: Place[];
+  /** The trip's islands or towns, in order. */
+  legs: Leg[];
   /** The chapter's name in the journal. */
   region: string;
 };
@@ -74,6 +75,8 @@ export type MarineReelItem = MarineMedia & { speciesId: string; speciesName: str
 /** What one clip shows: where and when, the checked behaviour and what it means. */
 export type Moment = {
   trip?: Trip;
+  /** The island or town it was filmed at. */
+  leg?: Leg;
   behaviour?: string;
   meaning?: string;
   count?: number;
@@ -383,7 +386,7 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Cheloniidae',
     family: 'Sea turtles · species unsure',
     encounter: { how: 'snorkeling' },
-    seen: 'Sun rays slant through green water. Rays lie on the sand below, and a small turtle paddles past them.',
+    seen: 'Sun rays slant through green water, and a small turtle paddles over boulders and rippled sand.',
     asks: ['Where do they nest?', 'Are they protected?'],
     sources: [
       { label: 'Sea turtles · Wikipedia', href: 'https://en.wikipedia.org/wiki/Sea_turtle' },
@@ -508,15 +511,21 @@ export const marineSpecies: MarineSpecies[] = [
 
 type MediaFile = { species: Record<string, MarineMedia[]>; photos?: Record<string, MarinePhoto[]> };
 
-export const trips: Trip[] = marineTrips.trips.map(({ id, place, short, from, to, places, region }) => ({
+export const trips: Trip[] = marineTrips.trips.map(({ id, place, short, from, to, legs, region }) => ({
   id,
   place,
   short,
   from,
   to,
-  places,
+  legs,
   region,
 }));
+
+/** The island or town a clip's date falls on. */
+export function legFor(date?: string): Leg | undefined {
+  if (!date) return undefined;
+  return tripFor(date)?.legs.find((l) => date >= l.from && date <= l.to);
+}
 
 /** A Google Earth view of a place, from above at a height that frames an island or a bay. */
 export function earthUrl(p: { lat: number; lon: number }, distance = 35000): string {
@@ -561,6 +570,7 @@ export function momentOf(species: MarineSpecies, m: MarineMedia): Moment {
   const b = m.seen?.behaviour && m.seen.behaviour !== 'unclear' ? m.seen.behaviour : undefined;
   return {
     trip: tripFor(m.date),
+    leg: legFor(m.date),
     behaviour: b ? BEHAVIOUR_WORDS[b] : undefined,
     meaning: b ? species.moments?.[b] : undefined,
     count: m.seen?.count && m.seen.count > 1 ? m.seen.count : undefined,
@@ -654,58 +664,68 @@ export function playlist(): MarineReelItem[] {
   );
 }
 
-/** One animal on one trip: a journal entry. */
+/** One animal at one island or town: a journal entry. */
 export type JournalEntry = {
   species: MarineSpecies;
   trip: Trip;
-  /** This trip's clips of the animal, best first. */
+  leg: Leg;
+  /** The clips of the animal there, best first. */
   clips: MarineReelItem[];
-  /** The day it first appears on this trip. */
+  /** The day it first appears there. */
   date: string;
-  /** False when the animal already appeared on an earlier trip. */
+  /** False when the animal already appeared earlier in the journal. */
   first: boolean;
-  /** What this trip's footage shows. */
+  /** What the footage there shows. */
   seen?: string;
   /** Facts about the animal where it was met on this trip. */
   local: string[];
-  /** The anchor on the page. */
+  /** The anchor on the page, and the key for its caption in marineJournal.ts. */
   anchor: string;
 };
 
-/** A trip: its entries in the order the animals were first filmed. */
-export type Chapter = { trip: Trip; entries: JournalEntry[] };
+/** A trip: its islands or towns in order, each with its animals in the order first filmed. */
+export type Chapter = { trip: Trip; legs: { leg: Leg; entries: JournalEntry[] }[]; entries: JournalEntry[] };
 
-/** The journal: trips in order, and in each the animals in the order they were first filmed. */
+/** The journal: trips in order; in each, its islands or towns; in each, animals by the day first filmed. */
 export function journal(): Chapter[] {
   const clips = playlist();
   const met = new Set<string>();
+  const shownLocal = new Set<string>();
   return trips
     .map((trip) => {
-      const here = clips.filter((c) => tripFor(c.date)?.id === trip.id);
-      const entries = encountered()
-        .map((species) => {
-          const mine = here.filter((c) => c.speciesId === species.id);
-          if (!mine.length) return undefined;
-          const date = mine.map((c) => c.date!).sort()[0];
-          return { species, mine, date };
+      const legs = trip.legs
+        .map((leg) => {
+          const here = clips.filter((c) => legFor(c.date)?.id === leg.id);
+          const entries = encountered()
+            .map((species) => {
+              const mine = here.filter((c) => c.speciesId === species.id);
+              if (!mine.length) return undefined;
+              return { species, mine, date: mine.map((c) => c.date!).sort()[0] };
+            })
+            .filter((e): e is NonNullable<typeof e> => !!e)
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map(({ species, mine, date }): JournalEntry => {
+              const first = !met.has(species.id);
+              met.add(species.id);
+              const localKey = `${species.id}@${trip.id}`;
+              const local = shownLocal.has(localKey) ? [] : (species.local?.[trip.id] ?? []);
+              shownLocal.add(localKey);
+              return {
+                species,
+                trip,
+                leg,
+                clips: mine,
+                date,
+                first,
+                seen: species.seenIn?.[trip.id] ?? (first ? species.seen : undefined),
+                local,
+                anchor: first ? species.id : `${species.id}-${leg.id}`,
+              };
+            });
+          return { leg, entries };
         })
-        .filter((e): e is NonNullable<typeof e> => !!e)
-        .sort((a, b) => a.date.localeCompare(b.date))
-        .map(({ species, mine, date }) => {
-          const first = !met.has(species.id);
-          met.add(species.id);
-          return {
-            species,
-            trip,
-            clips: mine,
-            date,
-            first,
-            seen: species.seenIn?.[trip.id] ?? (first ? species.seen : undefined),
-            local: species.local?.[trip.id] ?? [],
-            anchor: first ? species.id : `${species.id}-${trip.id}`,
-          };
-        });
-      return { trip, entries };
+        .filter((l) => l.entries.length > 0);
+      return { trip, legs, entries: legs.flatMap((l) => l.entries) };
     })
     .filter((c) => c.entries.length > 0);
 }

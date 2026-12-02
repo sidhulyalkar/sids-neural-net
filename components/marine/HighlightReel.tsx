@@ -115,7 +115,7 @@ export function HighlightReel({ items }: { items: MarineReelItem[] }) {
         <div>
           <p className="text-2xl font-light tracking-tight text-white sm:text-4xl">{item.speciesName}</p>
           <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.2em] text-white/55">
-            {[longDate(item.date), item.moment.trip?.short].filter(Boolean).join(' · ')}
+            {[longDate(item.date), item.moment.leg?.name ?? item.moment.trip?.short].filter(Boolean).join(' · ')}
           </p>
         </div>
         <div className="pointer-events-auto flex gap-1.5">

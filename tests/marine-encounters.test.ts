@@ -5,12 +5,14 @@ import test from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { captions, interludes, legNotes } from '../src/data/marineJournal';
 import {
   bestOfEach,
   clipKey,
   earthUrl,
   journal,
   journalClips,
+  legFor,
   notYetShown,
   encountered,
   localFacts,
@@ -81,7 +83,7 @@ test('the journal: trips as chapters, animals by the day first filmed, each plac
     const dates = c.entries.map((e) => e.date);
     assert.deepEqual(dates, [...dates].sort());
     for (const e of c.entries) for (const clip of e.clips) assert.equal(tripFor(clip.date)?.id, c.trip.id);
-    for (const p of c.trip.places) assert.match(earthUrl(p), /^https:\/\/earth\.google\.com\/web\/@-?\d/);
+    for (const l of c.trip.legs) assert.match(earthUrl(l), /^https:\/\/earth\.google\.com\/web\/@-?\d/);
   }
   const anchors = chapters.flatMap((c) => c.entries.map((e) => e.anchor));
   assert.equal(new Set(anchors).size, anchors.length);
@@ -257,4 +259,22 @@ test('each animal leads with its own clip, and the reel never repeats one', () =
     const named = ['manta_ray', 'eagle_ray', 'stingray', 'shark', 'sea_turtle'].some((t) => ticks.includes(t));
     assert.ok(!named || ticks.includes('fish_school') || ticks.includes('needlefish'), `fish: ${m.video} ${ticks}`);
   }
+});
+
+test('French Polynesia: Mo’orea the first four days, Bora Bora after; each clip on its island', () => {
+  assert.equal(legFor('2024-12-21')?.name, "Mo'orea");
+  assert.equal(legFor('2024-12-23')?.id, 'moorea');
+  for (const d of ['2024-12-25', '2024-12-26', '2024-12-27']) assert.equal(legFor(d)?.id, 'bora-bora');
+  assert.equal(legFor('2025-12-21')?.id, 'los-cabos');
+  for (const c of journal()) for (const { leg, entries } of c.legs) for (const e of entries) for (const clip of e.clips) assert.equal(legFor(clip.date)?.id, leg.id);
+});
+
+test('every entry has a caption, and every caption, note and interlude belongs to something on the page', () => {
+  const anchors = journal().flatMap((c) => c.entries.map((e) => e.anchor));
+  for (const a of anchors) assert.ok(captions[a]?.caption, `no caption for ${a}`);
+  for (const k of Object.keys(captions)) assert.ok(anchors.includes(k), `caption for nothing: ${k}`);
+  const legs = journal().flatMap((c) => c.legs.map((l) => l.leg.id));
+  for (const k of [...Object.keys(legNotes), ...Object.keys(interludes)]) assert.ok(legs.includes(k), `note for no leg: ${k}`);
+  const links = [...Object.values(captions), ...Object.values(legNotes), ...Object.values(interludes)].flatMap((n) => n.sources ?? []);
+  for (const l of links) assert.match(l.href, /^https:\/\//);
 });

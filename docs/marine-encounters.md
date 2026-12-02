@@ -4,15 +4,25 @@ A field-notes page for the marine animals Sid has met first-hand, linked from th
 studies section of the Visual Cortex (`/photography`). It follows the rest of the site: mono
 eyebrows, light headings, hairline borders, the cyan accent, nothing decorative.
 
+## The words: `src/data/marineJournal.ts`
+
+Everything written in Sid's voice lives in one file, separate from the code, so he can rewrite it:
+`captions` (one per entry, keyed by its anchor, each opening into a `story`), `legNotes` (one
+per island or town: how Mo'orea got its shape, Bora Bora and motu and atolls) and `interludes`
+(black pearls, after Bora Bora; `photos` stays empty until Sid adds his own). Every fact there
+links to its source. A test fails if an entry has no caption or a caption points at nothing.
+
 ## Layout: an adventure journal
 
 1. **Opening reel:** the best clip of each animal (by Sid's own rating, which the page never
    shows), whale first. Each card says only the animal, the day and the place.
 2. **Contents:** one line of intro, then the trips as chapters, each listing its animals by the
    day they were first filmed.
-3. **Chapters** (`journal()` in `marineEncounters.ts`): one per trip in `marineTrips.json`. The
-   chapter header names the region, and each island or town opens in Google Earth.
-4. **Entries:** one per animal per trip, by date. The date stands in the margin, beside:
+3. **Chapters** (`journal()` in `marineEncounters.ts`): one per trip in `marineTrips.json`, split
+   into its islands or towns by date (`legs`: Mo'orea 21–24 Dec 2024, Bora Bora from 25 Dec, per
+   Sid). Each island opens in Google Earth and has its own note.
+4. **Entries:** one per animal per island, by date: name first, the day and island as a small
+   footnote, then the clip, the caption, and a "story & fun facts" toggle with:
    * the best clip of that trip;
    * `seen` (or `seenIn[trip]`): what the footage itself shows, written from the clips;
    * the facts as questions and answers (`asks` lines up with `remarkable`);
