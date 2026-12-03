@@ -9,6 +9,15 @@ export function pushFoot(phase:number):Vec3{
  if(p<.48)return mix(start,end,smooth((p-.12)/.36));
  const t=smooth((p-.48)/.52),v=mix(end,deck,t);v.y+=.13*Math.sin(Math.PI*t);return v;
 }
+/** Speed-sensitive rider posture and camera are visual only. */
+export function ridePosture(speed:number,lean:number,crouch:number,pushPhase:number|null){
+ const fast=clamp(Math.abs(speed)/10,0,1),stroke=pushPhase===null?0:Math.sin(Math.PI*clamp(pushPhase,0,1));
+ return {hipY:.60-.19*crouch-.065*stroke-.035*fast,hipZ:-.095-.025*fast,torsoPitch:.15+.25*crouch+.11*fast+.08*stroke,hipX:clamp(-lean*.075,-.045,.045)};
+}
+export function scooterCameraProfile(speed:number){
+ const fast=clamp(Math.abs(speed)/10,0,1);
+ return {distance:3.07+.65*fast,height:1.72+.16*fast,side:.65,lookAhead:.18+.85*fast,fovBoost:6*fast,followRate:8+2*fast};
+}
 export type Vec3={x:number;y:number;z:number};
 export type Limb={joint:Vec3;end:Vec3;reachError:number};
 /** Two-bone analytic IK with an explicit pole direction and fixed segment lengths.
