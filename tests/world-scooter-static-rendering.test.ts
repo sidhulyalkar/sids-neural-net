@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three/src/Three.Core.js";
-import {createNativeScooterRig} from "../components/world/scooter/nativeRig";
+import {createNativeScooterRig,createNativeScooterRigPool} from "../components/world/scooter/nativeRig";
 import {createJetSkiDock} from "../components/world/worldJetSkiDock";
 import {JET_SKI_PIER,jetSkiPierHeight} from "../lib/world/jetSkiPier";
 test("pier planks and pilings share one draw with original support heights",()=>{
@@ -28,4 +28,20 @@ test("native scooter batches rigid parts without dropping any modeled components
   assert.equal(parts,33);assert.equal(submissions,25);assert.equal(batches,6);
  }finally{rig.dispose();}
  assert.equal(scene.children.length,0);
+});
+
+test("native scooter visual pool creates once, detaches on exit, and disposes exactly once",()=>{
+ const scene=new THREE.Scene(),pool=createNativeScooterRigPool(scene);
+ assert.deepEqual(pool.stats,{allocations:0,resident:0,active:0});
+ const rig=pool.acquire(),geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();
+ rig.root.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});
+ let disposals=0;for(const g of geometries)g.addEventListener("dispose",()=>disposals++);for(const m of materials)m.addEventListener("dispose",()=>disposals++);
+ for(let i=0;i<20;i++){
+  pool.release();pool.release();assert.equal(scene.children.length,0);assert.deepEqual(pool.stats,{allocations:1,resident:1,active:0});
+  assert.equal(pool.acquire(),rig);assert.equal(pool.acquire(),rig);assert.equal(scene.children.length,1);
+  assert.equal(disposals,0);
+ }
+ pool.release();pool.dispose();pool.dispose();
+ assert.equal(scene.children.length,0);assert.equal(disposals,geometries.size+materials.size);
+ assert.deepEqual(pool.stats,{allocations:1,resident:0,active:0});assert.throws(()=>pool.acquire(),/disposed/);
 });

@@ -4,7 +4,7 @@ import * as THREE from 'three/src/Three.Core.js';
 import {createCoastalFishGeometry,createPinnipedGeometry,createAlpineSmallMammalGeometry,createFoliageBladeGeometry} from '../components/world/worldFaunaGeometry';
 import {createAlpineWildlife} from '../components/world/worldAlpineWildlife';
 import {ALPINE_WILDLIFE,alpineWildlifeSiteAllowed} from '../lib/world/alpineWildlife';
-import {southGeometry} from '../components/world/worldSouthCoastalEcology';
+import {southGeometry,createSouthCoastalEcology} from '../components/world/worldSouthCoastalEcology';
 
 test('new wildlife has finite attributes, bounds and bounded geometry cost',()=>{
  const sources=[...(['garibaldi','sheephead','kelp-bass'] as const).map(createCoastalFishGeometry),
@@ -92,4 +92,21 @@ test('alpine paws rest on actual rock or terrain surfaces',()=>{
   }
  }
  system.dispose();
+});
+
+test('south coastal animation performs no matrix writes while hidden and refreshes on reentry',()=>{
+ const parent=new THREE.Group(),ecology=createSouthCoastalEcology(parent);
+ const root=parent.getObjectByName("south-coastal-ecology")!;
+ const meshes:THREE.InstancedMesh[]=[];root.traverse(o=>{if(o instanceof THREE.InstancedMesh)meshes.push(o);});
+ const versions=()=>meshes.map(m=>m.instanceMatrix.version);
+ const initial=versions();parent.visible=false;
+ ecology.update(1);ecology.update(2);assert.deepEqual(versions(),initial);
+ parent.visible=true;ecology.update(2);
+ const resumed=versions();assert.ok(resumed.some((v,i)=>v>initial[i]));
+ ecology.update(2.01);assert.deepEqual(versions(),resumed);
+ ecology.update(2.02,undefined,true);
+ const frozen=versions();assert.ok(frozen.some((v,i)=>v>resumed[i]));
+ ecology.update(20,undefined,true);assert.deepEqual(versions(),frozen);
+ ecology.update(20.01,undefined,false);assert.ok(versions().some((v,i)=>v>frozen[i]));
+ ecology.dispose();assert.equal(parent.children.length,0);
 });

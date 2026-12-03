@@ -1,6 +1,7 @@
 import * as THREE from "three/src/Three.Core.js";
 import {createOctopusGeometry,createSeaOtterGeometry,createCoastalFishGeometry,createPinnipedGeometry,createSharkGeometry,createFoliageBladeGeometry} from "./worldFaunaGeometry";
 import {GeometryBatch} from "./worldGeometry";
+import {VisibleAnimationClock} from "@/lib/world/performance";
 import {buildShape} from "./worldMarineHabitatPatches";
 import {SEA_SURFACE,seaFloorHeight} from "@/lib/world/model";
 import {SOUTH_HABITATS,southHabitatPoint,southHabitatTotals,
@@ -143,22 +144,24 @@ export function createSouthCoastalEcology(parent:THREE.Group){
   }
   const visibilityGroups=(["southwest-reef","southeast-kelp"] as const).map(side=>({
     sub:root.getObjectByName(side)!,patches:SOUTH_HABITATS.filter(p=>p.side===side),
+    animated:batches.filter(b=>b.side===side&&(swimmers.has(b.kind)||growth.has(b.kind))),
+    clock:new VisibleAnimationClock(),
   }));
-  let last=-Infinity;
   function update(time:number,observer?:{x:number;z:number},reducedMotion=false) {
-    // Coldwater west and kelp east independently cull by observation distance.
-    let near=false;
-    for(const {sub,patches} of visibilityGroups){
-      if(observer&&patches.some(p=>Math.hypot(observer.x-p.x,observer.z-p.z)<25))near=true;
-      sub.visible=!observer || patches.some(p=>
-        Math.hypot(observer.x-p.x,observer.z-p.z)<65);
-    }
-    if(!parent.visible || time-last<1/(near?30:12))return;
-    last=time;
-    for(const b of batches){
-      if(!b.mesh.parent?.visible||!swimmers.has(b.kind)&&!growth.has(b.kind))continue;
-      for(let i=0;i<b.points.length;i++)set(b,i,reducedMotion?0:time);
-      b.mesh.instanceMatrix.needsUpdate=true;
+    // Each coast owns its presentation clock. Hidden parents avoid distance
+    // scans entirely; re-entry must refresh immediately, not show stale poses.
+    for(const {sub,patches,animated,clock} of visibilityGroups){
+      if(!parent.visible){clock.sample(time,false,12,reducedMotion);continue;}
+      let closest=Infinity;
+      if(observer)for(const p of patches)
+        closest=Math.min(closest,(observer.x-p.x)**2+(observer.z-p.z)**2);
+      sub.visible=!observer||closest<65**2;
+      const sample=clock.sample(time,sub.visible,closest<25**2?30:12,reducedMotion);
+      if(sample===null)continue;
+      for(const b of animated){
+        for(let i=0;i<b.points.length;i++)set(b,i,sample);
+        b.mesh.instanceMatrix.needsUpdate=true;
+      }
     }
   }
   return {

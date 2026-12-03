@@ -83,5 +83,23 @@ export function createNativeScooterRig(scene:THREE.Scene){
    joint.copy(leg.joint);foot.copy(leg.end);bone(bones[4+i*2],hip,joint,.052);bone(bones[5+i*2],joint,foot,.044);shoes[i].position.copy(foot);
   }
  }
- return {root,update,dispose(){scene.remove(root);batches.forEach(b=>b.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}};
+ let disposed=false;
+ return {root,update,dispose(){if(disposed)return;disposed=true;scene.remove(root);batches.forEach(b=>b.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}};
+}
+
+/** One lazy, retained visual per world. Physics is always constructed anew on
+ * mount. Detaching the visual keeps it out of scene traversal and draw calls. */
+export function createNativeScooterRigPool(scene:THREE.Scene){
+ let rig:ReturnType<typeof createNativeScooterRig>|null=null,active=false,disposed=false,allocations=0;
+ return {
+  acquire(){
+   if(disposed)throw new Error("Scooter rig pool disposed");
+   if(!rig){rig=createNativeScooterRig(scene);allocations++;}
+   else if(!active)scene.add(rig.root);
+   active=true;return rig;
+  },
+  release(){if(rig&&active)rig.root.removeFromParent();active=false;},
+  get stats(){return {allocations,resident:rig?1:0,active:active?1:0};},
+  dispose(){if(disposed)return;disposed=true;rig?.dispose();rig=null;active=false;},
+ };
 }
