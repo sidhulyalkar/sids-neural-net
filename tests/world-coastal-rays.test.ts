@@ -22,12 +22,12 @@ test('coping is three times the original length with fixed end clearance',()=>{
  assert.ok(Math.abs(HALFPIPE_GRIND_END_MARGIN*16.8-.78)<1e-8);
 });
 test('land access ramp clears sport routes and supports travel to the deck',()=>{
- for(let x=H.center.x+HALFPIPE_EDGE;x<=H.center.x+HALFPIPE_EDGE+4;x+=.1){
+ for(let x=H.center.x+HALFPIPE_EDGE;x<=H.center.x+HALFPIPE_EDGE+H.accessLength;x+=.1){
   const p={x,z:H.center.z};assert.equal(isWater(p),false);
   assert.equal(skimBeachClearance(p),false);assert.equal(discGolfCourseClearance(p,1),false);
   assert.equal(groundHeight(p),groveHalfpipeSurface(p));
  }
- let t:Travel={point:{x:H.center.x+HALFPIPE_EDGE+3.9,z:H.center.z},heading:{x:-1,z:0},speed:0};
+ let t:Travel={point:{x:H.center.x+HALFPIPE_EDGE+H.accessLength-.1,z:H.center.z},heading:{x:-1,z:0},speed:0};
  for(let i=0;i<180;i++)t=stepTravel(t,{x:-1,z:0},1/60,'run',[],false,null,0,groundHeight,false,groundHeight(t.point));
  assert.ok(t.point.x<H.center.x+HALFPIPE_EDGE-.5);
 });

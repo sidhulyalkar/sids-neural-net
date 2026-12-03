@@ -1,3 +1,5 @@
+import {beachSurfaceHeight} from "./beachSurface";
+import {isSnowBank,snowBankSurface} from "./snowBank";
 import {constrainHalfpipeMove,groveHalfpipeSurface,groveHalfpipeClearance,halfpipeTravelScale,halfpipeRollback} from "./groveHalfpipe";
 import {groveSpineSurface,groveSpineClearance} from "./groveSpine";
 import { desertTrackClearance, desertTrackGroundRoute, DESERT_JUMPS } from "./desertTrack";
@@ -366,7 +368,7 @@ export function groundHeight(p: Point) {
   if(halfpipe!==null)return halfpipe;
   const pier=jetSkiPierHeight(p);
   if(pier!==null)return pier;
-  let height = Math.max(worldFloorHeight(p.x, p.z),timberSupport(p));
+  let height = Math.max(beachSurfaceHeight(p)??worldFloorHeight(p.x,p.z),timberSupport(p));
   if (isWater(p)) return height;
   for (const ramp of RIDE_RAMPS){
     height = Math.max(height, rampSurface(ramp, p) ?? -Infinity);
@@ -760,6 +762,7 @@ export function sportClearance(p: Point) {
 
 /** Plank surface and support use the same sloped deck, ending at the launch point. */
 export function rampSurface(ramp: (typeof RIDE_RAMPS)[number], p: Point) {
+  if(isSnowBank(ramp))return snowBankSurface(ramp,p);
   // Once a timber kicker has been removed from the ski-face scene, its
   // exported support query must not resurrect a phantom deck either.
   // The Joshua step is earthen terrain, not a disconnected timber platform.

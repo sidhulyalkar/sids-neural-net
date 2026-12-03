@@ -1,3 +1,4 @@
+import {isSnowBank,snowBankSurface} from "@/lib/world/snowBank";
 import {COASTAL_RAY_COUNT,coastalRaySample} from "@/lib/world/coastalRays";
 import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shastaRamp";
 import {GROVE_HALFPIPE,HALFPIPE_GRIND_END_MARGIN,groveHalfpipeSurface,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall} from "@/lib/world/groveHalfpipe";
@@ -1125,6 +1126,20 @@ export function createWorld(
   for (const ramp of RIDE_RAMPS) {
     // Joshua basin uses a molded earthen lip; no timber planks above the tread.
     if (ramp.id.startsWith("desert-")) continue;
+    if(isSnowBank(ramp)){
+      const positions:number[]=[],indices:number[]=[],n=36;
+      const len=Math.hypot(ramp.heading.x,ramp.heading.z),fx=ramp.heading.x/len,fz=ramp.heading.z/len;
+      for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+        const a=-5+9*j/n,b=-2.5+5*i/n;
+        const p={x:ramp.point.x+fx*a+fz*b,z:ramp.point.z+fz*a-fx*b};
+        positions.push(p.x,(snowBankSurface(ramp,p)??terrainHeight(p.x,p.z))+.012,p.z);
+        if(i<n&&j<n){const k=j*(n+1)+i;indices.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);}
+      }
+      const bank=geo(new THREE.BufferGeometry());bank.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));bank.setIndex(indices);bank.computeVertexNormals();
+      const mound=mesh(bank,mat("#edf3f3",{roughness:.98,side:THREE.DoubleSide}),[0,0,0],[1,1,1]);
+      mound.name=`snowbank-${ramp.id}`;mound.receiveShadow=true;
+      continue;
+    }
     const headingLength = Math.hypot(ramp.heading.x, ramp.heading.z);
     const forward = {
       x: ramp.heading.x / headingLength,

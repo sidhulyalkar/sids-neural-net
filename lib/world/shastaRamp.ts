@@ -16,5 +16,5 @@ export function stepShastaRamp(previous:Point,point:Point,sliding:boolean,dt:num
 /** Route to an open flat-bottom apron instead of walking through tall fascia. */
 export function shastaRampWaypoint(p:Point,target:Point):Point{
  if(groveHalfpipeSurface(p)!==null||groveHalfpipeSurface(target)===null)return target;
- return {x:H.center.x+HALFPIPE_EDGE+3.5,z:H.center.z};
+ return {x:H.center.x+HALFPIPE_EDGE+H.accessLength-.5,z:H.center.z};
 }

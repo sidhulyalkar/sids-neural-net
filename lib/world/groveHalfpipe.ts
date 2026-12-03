@@ -1,7 +1,7 @@
 import {terrainHeight,type Point} from './model';
 /** 3.35 m / 11 ft tall, separate from the small spine and hollow log. */
 export const GROVE_HALFPIPE={center:{x:-36,z:48},height:3.35,baseY:1.35,
- flatHalf:1.9,halfWidth:8.4,deck:1.05,angle:80*Math.PI/180,apron:2.1} as const;
+ flatHalf:1.9,halfWidth:8.4,deck:1.05,angle:80*Math.PI/180,apron:2.1,accessLength:6,accessHalfWidth:1.8} as const;
 export const HALFPIPE_RADIUS=GROVE_HALFPIPE.height/(1-Math.cos(GROVE_HALFPIPE.angle));
 export const HALFPIPE_RUN=HALFPIPE_RADIUS*Math.sin(GROVE_HALFPIPE.angle);
 export const HALFPIPE_LIP=GROVE_HALFPIPE.flatHalf+HALFPIPE_RUN;
@@ -15,9 +15,9 @@ export function groveHalfpipeSurface(p:Point):number|null{
  const x=Math.abs(p.x-GROVE_HALFPIPE.center.x),z=Math.abs(p.z-GROVE_HALFPIPE.center.z);
  // A landward access ramp reaches the east deck through a guard opening.
  const signedX=p.x-GROVE_HALFPIPE.center.x;
- if(signedX>HALFPIPE_EDGE&&signedX<=HALFPIPE_EDGE+4+1e-5&&z<=.9+1e-5){
-  const t=Math.min(1,(signedX-HALFPIPE_EDGE)/4),blend=t*t*(3-2*t);
-  const landing=terrainHeight(GROVE_HALFPIPE.center.x+HALFPIPE_EDGE+4,p.z);
+ if(signedX>HALFPIPE_EDGE&&signedX<=HALFPIPE_EDGE+GROVE_HALFPIPE.accessLength+1e-5&&z<=GROVE_HALFPIPE.accessHalfWidth+1e-5){
+  const t=Math.min(1,(signedX-HALFPIPE_EDGE)/GROVE_HALFPIPE.accessLength),blend=t*t*(3-2*t);
+  const landing=terrainHeight(GROVE_HALFPIPE.center.x+HALFPIPE_EDGE+GROVE_HALFPIPE.accessLength,p.z);
   return (GROVE_HALFPIPE.baseY+GROVE_HALFPIPE.height)*(1-blend)+landing*blend;
  }
  if(x>HALFPIPE_EDGE+1e-5||z>GROVE_HALFPIPE.halfWidth+1e-5)return null;
@@ -53,13 +53,13 @@ export function constrainHalfpipeMove(from:Point,to:Point,riderY:number){
  const p={...to},fx=from.x-H.center.x,fz=from.z-H.center.z;
  const on=groveHalfpipeSurface(from)!==null;
  if(on&&(!Number.isFinite(riderY)||riderY<H.baseY+H.height+1.1)){
-  if(fx>HALFPIPE_EDGE)p.z=H.center.z+Math.max(-.55,Math.min(.55,p.z-H.center.z));
+  if(fx>HALFPIPE_EDGE)p.z=H.center.z+Math.max(-H.accessHalfWidth+.35,Math.min(H.accessHalfWidth-.35,p.z-H.center.z));
   if(fx<=HALFPIPE_EDGE)
    p.z=H.center.z+Math.max(-H.halfWidth+margin,Math.min(H.halfWidth-margin,p.z-H.center.z));
   // Guardrails stop the rider envelope while below their top. Air above
   // the guard remains free; there is no invisible ceiling over the ramp.
   if(!Number.isFinite(riderY)||riderY<H.baseY+H.height+1.1)
-   if(!(fx>0&&Math.abs(fz)<.8&&Math.abs(to.z-H.center.z)<.8))p.x=H.center.x+Math.max(-HALFPIPE_EDGE+margin,Math.min(HALFPIPE_EDGE-margin,p.x-H.center.x));
+   if(!(fx>0&&Math.abs(fz)<H.accessHalfWidth-.3&&Math.abs(to.z-H.center.z)<H.accessHalfWidth-.3))p.x=H.center.x+Math.max(-HALFPIPE_EDGE+margin,Math.min(HALFPIPE_EDGE-margin,p.x-H.center.x));
  }else if(Math.abs(to.x-H.center.x)>H.flatHalf&&
    Math.abs(to.x-H.center.x)<HALFPIPE_EDGE+margin&&
    Math.abs(to.z-H.center.z)<H.halfWidth+margin&&

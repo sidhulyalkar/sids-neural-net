@@ -20,7 +20,7 @@ export function createGroveHalfpipe(scene:THREE.Scene){
  // Split at tangent/crest boundaries, so no triangles shortcut the flat or deck.
  const breaks=[-HALFPIPE_EDGE,-HALFPIPE_LIP,-H.flatHalf,H.flatHalf,HALFPIPE_LIP,HALFPIPE_EDGE];
  for(let i=0;i<breaks.length-1;i++)patch(H.center.x+breaks[i],H.center.x+breaks[i+1],H.center.z-H.halfWidth,H.center.z+H.halfWidth,64,8);
- patch(H.center.x+HALFPIPE_EDGE,H.center.x+HALFPIPE_EDGE+4,H.center.z-.9,H.center.z+.9,32,8);
+ patch(H.center.x+HALFPIPE_EDGE,H.center.x+HALFPIPE_EDGE+H.accessLength,H.center.z-H.accessHalfWidth,H.center.z+H.accessHalfWidth,32,8);
  const surface=new THREE.BufferGeometry();surface.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));surface.setIndex(indices);surface.computeVertexNormals();geos.push(surface);
  const mesh=new THREE.Mesh(surface,wood);mesh.name='halfpipe-riding-surface';mesh.receiveShadow=true;root.add(mesh);
  // Exposed end fascia closes the underside of each transition, so the tall
@@ -43,14 +43,14 @@ export function createGroveHalfpipe(scene:THREE.Scene){
   const lip=side*HALFPIPE_LIP,back=side*HALFPIPE_EDGE,top=H.baseY+H.height;
   rails.push({a:v(lip,top+.055,-H.halfWidth),b:v(lip,top+.055,H.halfWidth),r:.055});
   // Deck backing railings, supporting posts and cross braces stay behind coping.
-  for(const z of Array.from({length:7},(_,i)=>-H.halfWidth+i*H.halfWidth/3).filter(z=>side<0||Math.abs(z)>.95)){
+  for(const z of Array.from({length:7},(_,i)=>-H.halfWidth+i*H.halfWidth/3).filter(z=>side<0||Math.abs(z)>H.accessHalfWidth+.05)){
    const foot=worldFloorHeight(H.center.x+back,H.center.z+z);
    beams.push({a:v(back,foot,z),b:v(back,top+1,z),r:.075});
    beams.push({a:v(lip,foot,z),b:v(lip,top-.08,z),r:.07});
   }
   for(const y of [top+.45,top+1]){
    if(side<0)beams.push({a:v(back,y,-H.halfWidth),b:v(back,y,H.halfWidth),r:.055});
-   else for(const sign of [-1,1])beams.push({a:v(back,y,sign*.95),b:v(back,y,sign*H.halfWidth),r:.055});
+   else for(const sign of [-1,1])beams.push({a:v(back,y,sign*(H.accessHalfWidth+.05)),b:v(back,y,sign*H.halfWidth),r:.055});
   }
   for(const z of [-H.halfWidth,H.halfWidth]){
    beams.push({a:v(lip,top-.18,z),b:v(back,top-.18,z),r:.1});
@@ -62,8 +62,8 @@ export function createGroveHalfpipe(scene:THREE.Scene){
   const z=sign*H.halfWidth;
   beams.push({a:v(-H.flatHalf,H.baseY+.9,z),b:v(H.flatHalf,H.baseY+.9,z),r:.055});
  }
- for(const sign of [-1,1])for(let i=0;i<8;i++){
-  const x0=HALFPIPE_EDGE+i*.5,x1=x0+.5,z=sign*.9;
+ for(const sign of [-1,1])for(let i=0;i<12;i++){
+  const x0=HALFPIPE_EDGE+i*.5,x1=x0+.5,z=sign*H.accessHalfWidth;
   const y0=groveHalfpipeSurface({x:H.center.x+x0,z:H.center.z+z})!;
   const y1=groveHalfpipeSurface({x:H.center.x+x1,z:H.center.z+z})!;
   beams.push({a:v(x0,y0+.9,z),b:v(x1,y1+.9,z),r:.045});

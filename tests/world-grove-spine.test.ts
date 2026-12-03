@@ -1,3 +1,4 @@
+import {beachSurfaceHeight} from "../lib/world/beachSurface";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three/src/Three.Core.js';
@@ -13,9 +14,9 @@ test('spine has two concave ground-level entries and one connected coping',()=>{
    const p={x:s.center.x,z:s.center.z+side*s.halfRun*(1-i/36)};
    assert.equal(isWater(p),false);
    const y=groveSpineSurface(p)!;
-   assert.ok(y-terrainHeight(p.x,p.z)>=previous-1e-8);
+   assert.ok(y-(beachSurfaceHeight(p)??terrainHeight(p.x,p.z))>=previous-1e-8);
    assert.ok(Math.abs(groundHeight(p)-y)<1e-7);
-   previous=y-terrainHeight(p.x,p.z);
+   previous=y-(beachSurfaceHeight(p)??terrainHeight(p.x,p.z));
   }
  }
  const rail=SKATE_PARK_RAILS.find(r=>r.id==='grove-spine-coping')!;
