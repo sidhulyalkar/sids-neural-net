@@ -55,7 +55,9 @@ function Course({practice}:{practice:Practice}){
   const g=surface.current;if(!g)return;
   const positions=g.getAttribute("position");
   for(let i=0;i<positions.count;i++){
-   const x=positions.getX(i),z=-positions.getY(i);
+   // Derive the immutable grid coordinates; repeated effects must not
+   // reinterpret a previously written terrain height as planar Z.
+   const x=positions.getX(i),z=(Math.floor(i/145)/144-.5)*practice.size;
    positions.setXYZ(i,x,practice.course.height(x,z),z);
   }
   positions.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
@@ -128,9 +130,9 @@ const Stage=memo(function Stage({practice,readControls,onHud}:{practice:Practice
    segment(4+i*2,t.hip,t.knee,.052);segment(5+i*2,t.knee,t.foot,.044);
    const shoe=bones.current[8+i];if(shoe){shoe.position.copy(t.foot);shoe.rotation.y=i===0?.13:-.15;}
   }
-  // Critically damped exponential camera follows travel, not a rotating trick deck.
+  // Exponential camera follows travel, not a rotating trick deck.
   const travelYaw=s.phase==="grind"&&s.rail?Math.atan2((s.rail.b.x-s.rail.a.x)*s.railDir,(s.rail.b.z-s.rail.a.z)*s.railDir):Math.hypot(s.vx,s.vz)>.5&&s.phase==="air"?Math.atan2(s.vx,s.vz):s.yaw+(s.speed<-.2?Math.PI:0);
-  t.cam.set(s.x-Math.sin(travelYaw)*3.8,s.y+2.25,s.z-Math.cos(travelYaw)*3.8);
+  t.cam.set(s.x-Math.sin(travelYaw)*3.45+Math.cos(travelYaw)*.7,s.y+1.9,s.z-Math.cos(travelYaw)*3.45-Math.sin(travelYaw)*.7);
   t.cam.y=Math.max(t.cam.y,practice.course.height(t.cam.x,t.cam.z)+.55);
   const a=1-Math.exp(-Math.min(dt,.1)*6);
   if(lastFrame.current===0){camera.position.copy(t.cam);t.look.set(s.x,s.y+.72,s.z);lastFrame.current=1;}
@@ -194,19 +196,21 @@ export default function ScooterLab(){
  },[]);
  const hold=(key:string)=>({onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>{e.currentTarget.setPointerCapture(e.pointerId);controls.current.keys.add(key);},onPointerUp:()=>{if(controls.current.keys.delete(key)&&key===" ")controls.current.hop=true;},onPointerCancel:()=>{controls.current.keys.delete(key);},onLostPointerCapture:()=>{controls.current.keys.delete(key);}});
  const buttons=[["a","Left"],["w","Kick"],["d","Right"],["s","Brake"],[" ","Hop"],["shift","Pump"],["f","Grind"]];
- return <main className={styles.page}>
+ return <section className={styles.page}>
   <header className={styles.header}><Link href="/world">← Return to iLand</Link><span>Experimental · not a production sport</span></header>
   <section className={styles.intro}><p className={styles.eyebrow}>ILAND / SPORT DYNAMICS 01</p><h1>Freestyle scooter lab</h1><p>Find your line. Kick, carve the transitions, hop onto a rail and land a clean trick.</p></section>
   <div className={styles.locations} role="group" aria-label="Practice location">{practiceIds.map(id=><button key={id} aria-pressed={practiceId===id} onClick={()=>changePractice(id)}>{id==="lab"?"Practice park":id==="halfpipe"?"Grove halfpipe":"Grove spine"}</button>)}</div>
   <p className={styles.note}>{practice.description}</p>
   <div ref={host} tabIndex={0} data-testid="scooter-stage" data-course={practiceId} data-x={hud.x} data-z={hud.z} data-y={hud.y} data-phase={hud.phase} data-speed={hud.speed} data-score={hud.score} className={styles.stage} aria-label="Scooter practice course. Focus to ride with the keyboard." onPointerDown={e=>{if(!(e.target instanceof HTMLElement&&e.target.closest("button")))host.current?.focus({preventScroll:true});}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node)){controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;controls.current.cancel=true;}}}>
+   <div className={styles.viewport}>
    {supported?<Canvas shadows dpr={[1,1.5]} camera={{fov:58,near:.05,far:60,position:[0,2,-8]}} gl={{antialias:true}}><Stage key={practiceId} practice={practice} readControls={readControls} onHud={updateHud}/></Canvas>:<p className={styles.fallback}>{supported===null?"Loading practice course…":"WebGL 2 is unavailable. Return to iLand or try a supported browser."}</p>}
    <div className={styles.hud}><span>{hud.speed.toFixed(0)} <small>km/h</small></span><span>{hud.phase}</span><span>{hud.score} <small>pts</small></span></div>
    <div className={styles.feedback} role="status">{hud.message}</div>
    <button className={styles.reset} onClick={()=>{controls.current.keys.clear();controls.current.hop=false;controls.current.trick=null;controls.current.reset=true;controls.current.cancel=true;host.current?.focus();}}>Reset ride</button>
+   </div>
    <div className={styles.touch} aria-label="Scooter controls">{buttons.map(([key,label])=><button key={key} {...hold(key)}>{label}</button>)}{([["whip","Whip"],["heel","Heel"],["bar","Barspin"]] as const).map(([trick,label])=><button key={trick} onClick={()=>{controls.current.trick=trick;}}>{label}</button>)}</div>
   </div>
   <div className={styles.guide}><div><b>Ride</b><span>W kick · S brake · A/D steer</span></div><div><b>Air</b><span>Release Space to hop · Q/E whip · R barspin · A/D spin</span></div><div><b>Flow</b><span>Shift pump · F hold to grind · Space to exit</span></div></div>
   <p className={styles.note}>Practice park and sampled island-surface qualification views; physics and rider motion are provisional. Click the course to focus. This sandbox does not modify the island or save personal data.</p>
- </main>;
+ </section>;
 }

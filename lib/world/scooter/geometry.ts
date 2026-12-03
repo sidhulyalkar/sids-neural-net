@@ -5,6 +5,9 @@ export const SCOOTER = Object.freeze({
   barWidth: .56, barHeight: .865, mass: 3.36,
   headsetY: .16, headsetZ: .205, headsetTilt: 14 * Math.PI / 180,
 });
+/** Native island avatar uses authored world units, not calibrated meters.
+ * Apply uniformly to geometry, terrain sampling and world-space handoff. */
+export const NATIVE_SCOOTER_WORLD_SCALE=1.45;
 export const GRAVITY = 9.81;
 export const TICK = 1 / 120;
 export const TAU = 2 * Math.PI;
