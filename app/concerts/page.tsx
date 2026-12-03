@@ -104,7 +104,7 @@ export default function ConcertsPage() {
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan/70">set log · every show I have been to</p>
           <p className="mt-3 text-sm leading-7 text-text-secondary">
             Ten years of bass music, from EDC and Ultra to Houston club nights at Stereo Live and 9PM. The poster bills every
-            artist I have seen by how often; the rest of the page is what I listen to between shows, from my SoundCloud. In the
+            artist I have seen by how often; the rest of the page is what I listen to between shows, from my SoundCloud. There is also <Link href="/lineups" className="text-white/75 hover:text-cyan">a lineup for every year</Link> of my listening. In the
             set log, a filled dot means a ticket or lineup date backed by my own videos from that night.
           </p>
           <p className="mt-3 text-[13px] text-white/45">
@@ -189,6 +189,9 @@ export default function ConcertsPage() {
       <nav className="mt-20 flex flex-wrap gap-6 border-t border-white/8 pt-8 font-mono text-[10px] uppercase tracking-[0.16em]">
         <Link href="/travel" className="text-white/45 hover:text-cyan">
           ← Travels
+        </Link>
+        <Link href="/lineups" className="text-white/45 hover:text-cyan">
+          Lineups by year →
         </Link>
         <Link href="/life" className="text-white/45 hover:text-cyan">
           Life
