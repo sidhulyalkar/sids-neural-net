@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {mkdir,writeFile} from "node:fs/promises";
+import path from "node:path";
+const root=process.env.PLAYWRIGHT_MODULE_ROOT;
+if(!root)throw Error("Set PLAYWRIGHT_MODULE_ROOT");
+const require=createRequire(path.join(root,"package.json"));
+const {chromium}=require("playwright");
+const base=process.env.WORLD_BASE_URL||"http://127.0.0.1:3000";
+const out=process.env.WORLD_AUDIT_DIR||"artifacts/scooter";
+await mkdir(out,{recursive:true});
+const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"]});
+const errors=[],results=[];
+try{
+ const page=await browser.newPage({viewport:{width:1366,height:900}});
+ page.on("pageerror",error=>errors.push(error.message));
+ const response=await page.goto(base+"/world/scooter-lab");
+ assert.equal(response.status(),200);
+ const stage=page.getByTestId("scooter-stage");
+ await stage.locator("canvas").waitFor({timeout:30000});
+ await stage.focus();
+ await page.keyboard.down("w");
+ try{await page.waitForFunction(()=>Number(document.querySelector('[data-testid="scooter-stage"]').dataset.speed)>2,{},{timeout:25000});}
+ finally{await page.keyboard.up("w");}
+ results.push("keyboard kick");
+ await page.getByRole("button",{name:"Reset ride"}).click();
+ await page.waitForFunction(()=>Number(document.querySelector('[data-testid="scooter-stage"]').dataset.speed)===0);
+ await page.keyboard.down("Space");await page.keyboard.up("Space");
+ await page.waitForFunction(()=>document.querySelector('[data-testid="scooter-stage"]').dataset.phase==="air",{},{timeout:12000});
+ await page.screenshot({path:out+"/airborne.png"});
+ await page.waitForFunction(()=>document.querySelector('[data-testid="scooter-stage"]').dataset.phase==="ground",{},{timeout:15000});
+ results.push("hop and landing");
+ await page.screenshot({path:out+"/desktop.png"});
+ await page.getByRole("button",{name:"Grove halfpipe",exact:true}).click();
+ await page.waitForFunction(()=>{const s=document.querySelector('[data-testid="scooter-stage"]');return s.dataset.course==="halfpipe"&&Number(s.dataset.y)>1;},{},{timeout:20000});
+ await stage.focus();await page.keyboard.down("w");
+ try{await page.waitForFunction(()=>Number(document.querySelector('[data-testid="scooter-stage"]').dataset.x)>.2,{},{timeout:25000});}finally{await page.keyboard.up("w");}
+ await page.screenshot({path:out+"/grove-halfpipe.png"});
+ await page.getByRole("button",{name:"Grove spine",exact:true}).click();
+ await page.waitForFunction(()=>{const s=document.querySelector('[data-testid="scooter-stage"]');return s.dataset.course==="spine"&&Number(s.dataset.z)<-3;},{},{timeout:20000});
+ await page.screenshot({path:out+"/grove-spine.png"});
+ results.push("authored island surface selection and halfpipe traversal start");
+ const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ mobile.on("pageerror",error=>errors.push(error.message));
+ await mobile.goto(base+"/world/scooter-lab");
+ await mobile.getByTestId("scooter-stage").locator("canvas").waitFor({timeout:30000});
+ assert.equal(await mobile.getByRole("button",{name:"Camera signals",exact:true}).count(),0);
+ const controls=mobile.getByLabel("Scooter controls");
+ const bounds=await controls.evaluate(el=>{const canvas=document.querySelector('[data-testid="scooter-stage"] canvas');const c=canvas.getBoundingClientRect();return [...el.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect();return {name:b.textContent,x:r.x,y:r.y,width:r.width,height:r.height,canvasBottom:c.bottom,viewportWidth:innerWidth};});});
+ assert.equal(bounds.length,10);
+ assert.ok(bounds.every(r=>r.y>=r.canvasBottom-1&&r.x>=0&&r.x+r.width<=r.viewportWidth&&r.height>=44),JSON.stringify(bounds));
+ results.push("mobile controls separated from canvas; sensing overlay absent");
+ const kick=mobile.getByRole("button",{name:"Kick",exact:true});
+ // Mouse pointer path exercises the same capture handlers used by touch;
+ // actual device multitouch is a separate release gate.
+ await kick.hover();await mobile.mouse.down();
+ try{await mobile.waitForFunction(()=>Number(document.querySelector('[data-testid="scooter-stage"]').dataset.speed)>2,{},{timeout:25000});}
+ finally{await mobile.mouse.up();}
+ results.push("mobile-sized pointer control");
+ await mobile.screenshot({path:out+"/mobile.png"});
+ await mobile.close();await page.close();
+ const native=await browser.newPage({viewport:{width:1280,height:800}});
+ native.on("pageerror",error=>errors.push(error.message));
+ await native.goto(base+"/world?scooter=0");
+ await native.getByRole("button",{name:"Explore world",exact:true}).click();
+ await native.locator("canvas").waitFor({timeout:45000});
+ assert.equal(await native.getByRole("button",{name:"Scootering (experimental)"}).count(),0);
+ await native.goto(base+"/world");
+ await native.getByRole("button",{name:"Explore world",exact:true}).click();
+ const mount=native.getByRole("button",{name:"Scootering (experimental)"});
+ await mount.click({timeout:60000});
+ await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="true",{},{timeout:60000});
+ await native.keyboard.down("w");
+ try{await native.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.speed)>.3,{},{timeout:60000});}finally{await native.keyboard.up("w");}
+ await native.screenshot({path:out+"/native-scooter.png"});
+ await native.locator("canvas").focus();await native.keyboard.down("Space");await native.keyboard.up("Space");
+ await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterPhase==="air",{},{timeout:60000});
+ await native.waitForFunction(()=>["ground","recover"].includes(document.querySelector("canvas")?.dataset.scooterPhase),{},{timeout:60000});
+ results.push("native hop and touchdown");
+ await native.getByRole("button",{name:"Dismount",exact:true}).click();
+ await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="false",{},{timeout:60000});
+ assert.equal(await native.getByLabel("Scooter ride status").count(),0);
+ await mount.click();await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="true",{},{timeout:60000});
+ assert.equal(await native.getByLabel("Scooter ride status").count(),1);
+ await native.getByRole("button",{name:"Trail running",exact:true}).click();
+ await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="false",{},{timeout:60000});
+ assert.equal(await native.getByLabel("Scooter ride status").count(),0);
+ results.push("native opt-in mount, kick and repeated dismount; explicit flag-off URL hidden; ordinary URL includes scooter");await native.close();
+ assert.deepEqual(errors,[]);
+}finally{
+ await writeFile(out+"/result.json",JSON.stringify({results,errors},null,2));
+ await browser.close();
+}
