@@ -103,4 +103,3 @@ export function createNativeScooterRigPool(scene:THREE.Scene){
   dispose(){if(disposed)return;disposed=true;rig?.dispose();rig=null;active=false;},
  };
 }
-}
