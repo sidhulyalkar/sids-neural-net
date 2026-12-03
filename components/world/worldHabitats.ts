@@ -28,6 +28,9 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
     branch = new THREE.CylinderGeometry(0.7, 1, 1, 5),
     leaf = new THREE.ConeGeometry(1, 1, 4);
   const blade = createFoliageBladeGeometry();
+  // Small leaves keep the same curved silhouette and placements, with fewer
+  // longitudinal segments. Hero fronds retain the full eight-row mesh.
+  const smallBlade = createFoliageBladeGeometry(4);
   const birdWing = createFoldedBirdWingGeometry();
   const material = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -53,7 +56,7 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
     rx = 0,
     ry = 0,
     rz = 0,
-  ) => b.add(g, c, V(x, y, z), V(sx, sy, sz), new THREE.Euler(rx, ry, rz));
+  ) => b.add(g===blade&&sy<=1.1?smallBlade:g, c, V(x, y, z), V(sx, sy, sz), new THREE.Euler(rx, ry, rz));
   const stem = (
     b: GeometryBatch,
     c: string,
@@ -75,7 +78,6 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
       ),
     );
   };
-  const roots: { mesh: THREE.Mesh; center: Point; radius: number }[] = [];
   const finish = (b: GeometryBatch, label: string) => {
     const g = b.finish();
     if (!g.getAttribute("position").count) {
@@ -84,15 +86,11 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
     }
     resources.push(g);
     g.computeBoundingBox();
-    const bounds = g.boundingBox!;
-    const center = { x: (bounds.min.x + bounds.max.x) / 2, z: (bounds.min.z + bounds.max.z) / 2 };
-    const radius = Math.hypot(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) / 2;
     const m = new THREE.Mesh(g, material);
     m.name = label;
     m.receiveShadow = true;
     scene.add(m);
     meshes.push(m);
-    roots.push({ mesh: m, center, radius });
     return m;
   };
   const washX = (z: number) => 27 + -z * 0.08 + Math.sin(z * 0.11) * 1.6;
@@ -912,7 +910,7 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
   sphere.dispose();
   branch.dispose();
   leaf.dispose();
-  blade.dispose();
+  blade.dispose();smallBlade.dispose();
   birdWing.dispose();
   return {
     cameraOccluders:cameraOccluders as readonly CameraVolume[],
@@ -924,7 +922,8 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
       // These are already a handful of large static batches. Let Three.js frustum
       // culling handle them instead of toggling entire biome chunks at a short
       // distance threshold, which caused rainforest rows to visibly disappear.
-      for (const r of roots) r.mesh.visible = true;
+      // Static habitat batches remain visible; the renderer owns culling.
+      // Do not overwrite visibility set by underwater or interior policies.
     },
     dispose() {
       for (const m of meshes) scene.remove(m);
