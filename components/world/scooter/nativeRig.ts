@@ -1,7 +1,7 @@
 import * as THREE from "three/src/Three.Core.js";
 import {SCOOTER as G,NATIVE_SCOOTER_WORLD_SCALE as SCALE} from "@/lib/world/scooter/geometry";
 import {scooterWorldPosition} from "@/lib/world/scooter/native";
-import {pushFoot,solveLimb} from "@/lib/world/scooter/pose";
+import {pushFoot,ridePosture,solveLimb} from "@/lib/world/scooter/pose";
 import type {Ride} from "@/lib/world/scooter/simulation";
 /** Allocated only after native scooter mount; owns and disposes all resources. */
 export function createNativeScooterRig(scene:THREE.Scene){
@@ -47,6 +47,14 @@ export function createNativeScooterRig(scene:THREE.Scene){
  }
  tube(fork,[0,-.035,.009],[0,.04,-.01],.024,teal);
  const front=wheel(fork,G.wheelRadius-G.headsetY,G.wheelbase/2-G.headsetZ);
+ // Batch only rigid siblings with identical geometry/material; preserve articulation.
+ const batches:THREE.InstancedMesh[]=[];
+ function batchRigid(parent:THREE.Group){
+  const buckets=new Map<string,THREE.Mesh[]>();
+  for(const child of parent.children){if(!(child instanceof THREE.Mesh))continue;const key=child.geometry.uuid+":"+(child.material as THREE.Material).uuid;const group=buckets.get(key)??[];group.push(child);buckets.set(key,group);}
+  for(const group of buckets.values()){if(group.length<2)continue;const batch=new THREE.InstancedMesh(group[0].geometry,group[0].material,group.length);for(let i=0;i<group.length;i++){group[i].updateMatrix();batch.setMatrixAt(i,group[i].matrix);parent.remove(group[i]);}batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();parent.add(batch);batches.push(batch);}
+ }
+ for(const group of [deckFrame,fork,front,rear])batchRigid(group);
  const body=mesh(root,cyl,jacket,0,0,0,.135,.38,.11);
  const head=mesh(root,sphere,skin,0,0,0,.10,.11,.10);
  const helmet=mesh(root,sphere,dark,0,0,0,.108,.065,.108);
@@ -58,22 +66,22 @@ export function createNativeScooterRig(scene:THREE.Scene){
   root.position.set(position.x,position.y,position.z);root.rotation.set(-s.pitch,s.yaw,s.lean,"YXZ");
   deck.quaternion.setFromAxisAngle(axis,s.deck);fork.quaternion.setFromAxisAngle(axis,s.bar+s.steer);
   front.rotation.x=rear.rotation.x=s.wheel;
-  const hy=.64-.22*s.crouch-(s.pushActive?.06*Math.sin(Math.PI*s.kickPhase):0),sy=hy+.4;
-  body.position.set(0,hy+.22,-.075);body.rotation.x=.15+.25*s.crouch;
-  head.position.set(0,sy+.16,.015);helmet.position.set(0,sy+.218,.015);
+  const pose=ridePosture(s.speed,s.lean,s.crouch,s.pushActive?s.kickPhase:null),hy=pose.hipY,sy=hy+.4;
+  body.position.set(pose.hipX,hy+.22,pose.hipZ+.02);body.rotation.x=pose.torsoPitch;
+  head.position.set(pose.hipX,sy+.16,.015);helmet.position.set(pose.hipX,sy+.218,.015);
   for(let i=0;i<2;i++){
    const side=i===0?-1:1;
-   shoulder.set(side*.155,sy,-.045);
+   shoulder.set(pose.hipX+side*.155,sy,-.045);
    hand.set(side*(G.barWidth/2-.045),gripY,gripZ).applyQuaternion(fork.quaternion).add(pivot);
    if(s.trick==="bar"&&s.trickTime>.12&&s.trickTime<.86&&i===1)hand.set(.27,sy-.09,.12);
    const arm=solveLimb(shoulder,hand,{x:side*.7,y:-1,z:.1},.25,.25);
    joint.copy(arm.joint);hand.copy(arm.end);bone(bones[i*2],shoulder,joint,.038);bone(bones[i*2+1],joint,hand,.031);
-   hip.set(side*.08,hy,-.095);foot.set(0,G.deckTop+.034,i===0?.012:-.145).sub(pivot).applyQuaternion(deck.quaternion).add(pivot);
+   hip.set(pose.hipX+side*.08,hy,pose.hipZ);foot.set(0,G.deckTop+.034,i===0?.012:-.145).sub(pivot).applyQuaternion(deck.quaternion).add(pivot);
    if((s.trick==="whip"||s.trick==="heel")&&s.trickTime<.94)foot.set(side*.12,.21+.16*Math.sin(Math.PI*s.trickTime),-.09);
    if(i===1&&s.phase==="ground"&&s.pushActive)foot.copy(pushFoot(s.kickPhase));
    const leg=solveLimb(hip,foot,{x:side*.15,y:0,z:1},.30,.30);
    joint.copy(leg.joint);foot.copy(leg.end);bone(bones[4+i*2],hip,joint,.052);bone(bones[5+i*2],joint,foot,.044);shoes[i].position.copy(foot);
   }
  }
- return {root,update,dispose(){scene.remove(root);geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}};
+ return {root,update,dispose(){scene.remove(root);batches.forEach(b=>b.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}};
 }
