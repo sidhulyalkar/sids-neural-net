@@ -22,6 +22,8 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
+*.env
+*-token*.env
 
 # Vercel
 .vercel
@@ -63,3 +65,4 @@ Thumbs.db
 
 # Generated data (keep tracked for now, can add to CI later)
 # data/generated/
+public/marine/.klip-import.json
