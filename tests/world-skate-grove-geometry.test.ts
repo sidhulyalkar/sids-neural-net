@@ -4,6 +4,7 @@ import * as THREE from "three/src/Three.Core.js";
 import {createWorldSkateGrove} from "../components/world/worldSkateGroveGeometry";
 import {skateParkSurface,SKATE_PARK,REDWOOD_BOWL,redwoodBowlBankRise,SKATE_PARK_RAILS,railLiftAt,insideCanyonFlow} from "../lib/world/skatepark";
 import {groundHeight} from "../lib/world/activities";
+import {groveRailRenderProfile} from "../lib/world/scooter/railProfiles";
 
 test("authored wood geometry is static, named, low-draw and disposable",()=>{
  const scene=new THREE.Scene();
@@ -196,4 +197,25 @@ test("runtime compact grove preserves every opaque instance matrix, geometry and
   const draws=(root:THREE.Object3D)=>{let count=0;root.traverse(o=>{if(o instanceof THREE.Mesh)count++;});return count;};
   assert.ok(draws(compact.root)<draws(original.root));
  }finally{original.dispose();compact.dispose();}
+});
+
+test("shared rail profiles reconstruct the actual rendered beam and cap instance matrices",()=>{
+ const scene=new THREE.Scene(),grove=createWorldSkateGrove(scene,groundHeight);
+ try{
+  const rails=SKATE_PARK_RAILS.filter(r=>!r.id.startsWith("halfpipe-coping-")).map(r=>groveRailRenderProfile(r,groundHeight));
+  const check=(name:string,parts:typeof rails[number]["beam"][])=>{
+   const mesh=grove.root.getObjectByName(name);assert.ok(mesh instanceof THREE.InstancedMesh);assert.equal(mesh.count,parts.length);
+   const matrix=new THREE.Matrix4(),pos=new THREE.Vector3(),scale=new THREE.Vector3(),q=new THREE.Quaternion();
+   parts.forEach((p,i)=>{
+    mesh.getMatrixAt(i,matrix);matrix.decompose(pos,q,scale);
+    const a=new THREE.Vector3(p.a.x,p.a.y,p.a.z),b=new THREE.Vector3(p.b.x,p.b.y,p.b.z);
+    assert.ok(pos.distanceTo(a.clone().add(b).multiplyScalar(.5))<1e-5);
+    assert.ok(Math.abs(scale.x-p.radius)<1e-6&&Math.abs(scale.y-a.distanceTo(b))<1e-5&&Math.abs(scale.z-p.radius)<1e-6);
+    assert.ok(new THREE.Vector3(0,1,0).applyQuaternion(q).distanceTo(b.sub(a).normalize())<1e-5);
+   });
+  };
+  check("redwood-log-grind",rails.filter(r=>r.kind==="log").map(r=>r.beam));
+  check("split-timber-hybrid-rails",rails.filter(r=>r.kind==="hybrid").map(r=>r.beam));
+  check("durable-grind-caps",rails.map(r=>r.cap));
+ }finally{grove.dispose();}
 });

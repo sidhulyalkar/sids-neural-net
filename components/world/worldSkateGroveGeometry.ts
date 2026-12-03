@@ -12,6 +12,7 @@ import {sequoiaTubePoint,TUBE_TAU} from "@/lib/world/skateTunnel";
 import {beginSkateLoop,skateLoopSample,LOOP_TAU} from "@/lib/world/skateLoop";
 import {biomeAt,BIOME_COLORS} from "@/lib/world/biomes";
 import {compactStaticInstancePools} from "./staticInstancePools";
+import {groveRailRenderProfile} from "@/lib/world/scooter/railProfiles";
 
 /**
  * Static, self-owned forest skate geometry. Everything that looks like a
@@ -689,13 +690,12 @@ export function createWorldSkateGrove(scene:THREE.Scene,support:(p:Point)=>numbe
  const logRails:Part[]=[],hybridRails:Part[]=[],railCaps:Part[]=[],railPosts:Part[]=[];
  for(const rail of SKATE_PARK_RAILS){
   if(rail.id.startsWith("halfpipe-coping-"))continue;
-  const a=new THREE.Vector3(rail.a.x,support(rail.a)+rail.lift,rail.a.z);
-  const b=new THREE.Vector3(rail.b.x,support(rail.b)+railLiftAt(rail,1),rail.b.z);
-  const log=rail.id==="park-flat-bar"||rail.id.startsWith("root-")||rail.id.startsWith("canyon-root-");
-  (log?logRails:hybridRails).push(beam(a,b,log ? 0.14 : 0.085));
-  const capOffset=log ? 0.1 : 0.058;
-  railCaps.push(beam(a.clone().add(new THREE.Vector3(0,capOffset,0)),
-   b.clone().add(new THREE.Vector3(0,capOffset,0)),.023));
+  const profile=groveRailRenderProfile(rail,support);
+  const a=new THREE.Vector3(profile.beam.a.x,profile.beam.a.y,profile.beam.a.z);
+  const b=new THREE.Vector3(profile.beam.b.x,profile.beam.b.y,profile.beam.b.z);
+  (profile.kind==="log"?logRails:hybridRails).push(beam(a,b,profile.beam.radius));
+  railCaps.push(beam(new THREE.Vector3(profile.cap.a.x,profile.cap.a.y,profile.cap.a.z),
+   new THREE.Vector3(profile.cap.b.x,profile.cap.b.y,profile.cap.b.z),profile.cap.radius));
   for(const [index,p] of [rail.a,rail.b].entries()){
    if(index===0&&rail.segment!==undefined&&rail.segment>0)continue;
    const h=railLiftAt(rail,index);
