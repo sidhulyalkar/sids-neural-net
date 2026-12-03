@@ -13,11 +13,12 @@ test('11-foot halfpipe has a level flat, mirrored concave walls and level decks'
  assert.ok(Math.abs(halfpipeProfile(HALFPIPE_LIP)-H.height)<1e-10);
  assert.equal(halfpipeProfile(HALFPIPE_EDGE),H.height);
 });
-test('complete ramp and entry apron stay on dry land with reserved approaches',()=>{
+test('waterfront ramp remains solid above the water with reserved approaches',()=>{
  for(let x=H.center.x-HALFPIPE_EDGE;x<=H.center.x+HALFPIPE_EDGE;x+=.25)
  for(let z=H.center.z-H.halfWidth-H.apron;z<=H.center.z+H.halfWidth+H.apron;z+=.25){
   if(groveHalfpipeSurface({x,z})===null)continue;
-  assert.equal(isWater({x,z}),false,JSON.stringify({x,z}));
+
+  assert.equal(groundHeight({x,z}),groveHalfpipeSurface({x,z}));
   assert.ok(sportClearance({x,z}));
  }
 });
@@ -61,7 +62,8 @@ test('relocated footprint clears skimboarding, disc golf, log and spine',async()
  for(let x=H.center.x-HALFPIPE_EDGE;x<=H.center.x+HALFPIPE_EDGE;x+=.3)
  for(let z=H.center.z-H.halfWidth-H.apron;z<=H.center.z+H.halfWidth+H.apron;z+=.3){
   const p={x,z};
-  if(groveHalfpipeSurface(p)!==null)assert.equal(insideSkatePark(p,.2),false);
+  if(groveHalfpipeSurface(p)===null)continue;
+  assert.equal(insideSkatePark(p,.2),false);
   assert.equal(skimBeachClearance(p),false);
   assert.equal(discGolfCourseClearance(p,1),false);
   assert.equal(groveSpineSurface(p),null);
@@ -101,15 +103,15 @@ test('drop-in stance transitions continuously and remains frame-rate independent
  assert.ok(exit>0&&exit<values[0]);
 });
 
-test('rider envelope cannot leave tall sides or pass through deck guards; flat exits stay open',async()=>{
+test('rider envelope cannot leave tall sides or pass through deck guards; access gate stays open',async()=>{
  const {constrainHalfpipeMove}=await import('../lib/world/groveHalfpipe');
  for(const side of [-1,1]){
   const from={x:H.center.x+side*(HALFPIPE_LIP+.1),z:H.center.z};
   const p=constrainHalfpipeMove(from,{x:H.center.x+side*(HALFPIPE_EDGE+2),z:H.center.z+8},H.baseY+H.height);
   assert.ok(Math.abs(p.x-H.center.x)<=HALFPIPE_EDGE-.71);
   assert.ok(Math.abs(p.z-H.center.z)<=H.halfWidth-.71);
-  const flat={x:H.center.x,z:H.center.z+H.halfWidth-.1};
-  const exit={x:flat.x,z:flat.z+.3};
+  const flat={x:H.center.x+HALFPIPE_EDGE-.1,z:H.center.z};
+  const exit={x:flat.x+.3,z:flat.z};
   assert.deepEqual(constrainHalfpipeMove(flat,exit,H.baseY),exit);
   const air={x:from.x+side*.1,z:from.z};
   assert.deepEqual(constrainHalfpipeMove(from,air,H.baseY+H.height+2),air);

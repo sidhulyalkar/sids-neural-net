@@ -362,6 +362,8 @@ export type GrindRail = SkateRail | (typeof FALLEN_LOGS)[number];
 export const SWIM_SPEED = 4.6;
 
 export function groundHeight(p: Point) {
+  const halfpipe=groveHalfpipeSurface(p);
+  if(halfpipe!==null)return halfpipe;
   const pier=jetSkiPierHeight(p);
   if(pier!==null)return pier;
   let height = Math.max(worldFloorHeight(p.x, p.z),timberSupport(p));
@@ -482,7 +484,7 @@ export function stepTravel(
   );
   const point=constrainHalfpipeMove(current.point,unconstrainedPoint,riderY);
   if (
-    (!isWater(point)||jetSkiPierHeight(point)!==null) &&
+    (!isWater(point)||jetSkiPierHeight(point)!==null||groveHalfpipeSurface(point)!==null) &&
     contactSupport(point) > contactSupport(current.point) + Math.max(0.6, airborne)
   )
     return { ...current, speed: 0 };

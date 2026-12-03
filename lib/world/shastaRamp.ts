@@ -1,5 +1,5 @@
 import {type Point} from './model';
-import {GROVE_HALFPIPE as H,HALFPIPE_LIP,groveHalfpipeSurface,constrainHalfpipeMove} from './groveHalfpipe';
+import {GROVE_HALFPIPE as H,HALFPIPE_LIP,HALFPIPE_EDGE,groveHalfpipeSurface,constrainHalfpipeMove} from './groveHalfpipe';
 import {skateParkSurface} from './skatepark';
 import {discGolfSurfaceHeight} from './discGolfSurface';
 /** Shared solid surface, including authored skate structures. */
@@ -16,6 +16,5 @@ export function stepShastaRamp(previous:Point,point:Point,sliding:boolean,dt:num
 /** Route to an open flat-bottom apron instead of walking through tall fascia. */
 export function shastaRampWaypoint(p:Point,target:Point):Point{
  if(groveHalfpipeSurface(p)!==null||groveHalfpipeSurface(target)===null)return target;
- const side=p.z>=H.center.z?1:-1;
- return {x:H.center.x,z:H.center.z+side*(H.halfWidth+.5)};
+ return {x:H.center.x+HALFPIPE_EDGE+3.5,z:H.center.z};
 }

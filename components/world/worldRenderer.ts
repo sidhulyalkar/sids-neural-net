@@ -1,5 +1,6 @@
+import {COASTAL_RAY_COUNT,coastalRaySample} from "@/lib/world/coastalRays";
 import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shastaRamp";
-import {GROVE_HALFPIPE,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall} from "@/lib/world/groveHalfpipe";
+import {GROVE_HALFPIPE,HALFPIPE_GRIND_END_MARGIN,groveHalfpipeSurface,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall} from "@/lib/world/groveHalfpipe";
 import {halfpipeStallPose,skateSurfaceContact,onSkateTransition,advanceHalfpipeStance} from "./halfpipeSkateContact";
 import {createGroveHalfpipe} from "./worldGroveHalfpipe";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
@@ -3169,6 +3170,9 @@ export function createWorld(
     baseY: number;
   };
   const tropicalRays: TropicalRay[] = [];
+  const coastalRays:TropicalRay[]=[];
+  const coastalRayRoot=new THREE.Group();coastalRayRoot.name="shore-visible-mantas";scene.add(coastalRayRoot);
+  const coastalRayMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
   function makeTropicalRay(
     kind: TropicalRay["kind"],
     color: string,
@@ -3177,6 +3181,7 @@ export function createWorld(
     speed: number,
     phase: number,
     baseY: number,
+    coastal=false,
   ) {
     const group = new THREE.Group();
     const scale =
@@ -3241,13 +3246,18 @@ export function createWorld(
         });
       instances(shastaBodyGeo, mat("#d8e1d5", { flatShading: false }), spots, false, group);
     }
-    tropicalReefRoot.add(group);
-    tropicalRays.push({ object: group, kind, radiusX, radiusZ, speed, phase, baseY });
+    (coastal?coastalRayRoot:tropicalReefRoot).add(group);
+    (coastal?coastalRays:tropicalRays).push({ object: group, kind, radiusX, radiusZ, speed, phase, baseY });
   }
   makeTropicalRay("manta", "#526870", 8.5, 13.5, 0.075, 0.2, -5.4);
   makeTropicalRay("eagle", "#65716a", 7.2, 10.5, 0.095, 2.1, -4.2);
   makeTropicalRay("sting", "#a48e6b", 5.8, 8.2, 0.11, 4.0, -3.6);
 
+  for(let i=0;i<COASTAL_RAY_COUNT;i++){
+    makeTropicalRay("manta",i%2?"#344e58":"#243e49",3,5,.075,i*2.1,SEA_SURFACE-.9,true);
+    const ray=coastalRays[i].object,sample=coastalRaySample(i,0);
+    ray.scale.setScalar(i%2?.78:1);ray.position.set(sample.x,sample.y,sample.z);ray.rotation.y=sample.yaw;
+  }
   const tropicalSharks: THREE.Group[] = [];
   for (let i = 0; i < 3; i++) {
     const shark = new THREE.Group();
@@ -3455,7 +3465,7 @@ export function createWorld(
   function stallGrind(style:"boardslide"|"fifty-fifty"){
     if(!halfpipeStall||state.paused||!state.entered)return;
     const rail=SKATE_PARK_RAILS.find(r=>r.id===`halfpipe-coping-${halfpipeStall!.side}`)!;
-    grind={log:rail,t:THREE.MathUtils.clamp((player.z-rail.a.z)/(rail.b.z-rail.a.z),.15,.85),direction:1,style,mode:"skate",covered:0};
+    grind={log:rail,t:THREE.MathUtils.clamp((player.z-rail.a.z)/(rail.b.z-rail.a.z),HALFPIPE_GRIND_END_MARGIN+.01,1-HALFPIPE_GRIND_END_MARGIN-.01),direction:1,style,mode:"skate",covered:0};
     halfpipeStall=null;halfpipeStallCooldown=elapsed+1.2;
     travel.speed=3.8;airHeight=verticalSpeed=0;
   }
@@ -3548,7 +3558,7 @@ export function createWorld(
     airHeight=exitingFlight?preservedAir:0;
     verticalSpeed=exitingFlight?preservedVelocity:0;
     travel={...travel,speed:exitingFlight?Math.min(travel.speed,12):0};
-    if(isWater(player)&&jetSkiPierHeight(player)===null&&!exitingFlight){
+    if(isWater(player)&&jetSkiPierHeight(player)===null&&groveHalfpipeSurface(player)===null&&!exitingFlight){
       swimDepth=targetDepth=0;setAquaticMode("surface");playerY=SEA_SURFACE-.42;
     }else{
       setAquaticMode("land");
@@ -4779,16 +4789,16 @@ export function createWorld(
           grind.t=next.t;
           grind.covered+=next.covered;
           finished=next.finished;
-          if(original.id.startsWith("halfpipe-coping")&&(grind.t<=.14||grind.t>=.86)){
-            grind.t=THREE.MathUtils.clamp(grind.t,.14,.86);finished=true;
+          if(original.id.startsWith("halfpipe-coping")&&(grind.t<=HALFPIPE_GRIND_END_MARGIN||grind.t>=1-HALFPIPE_GRIND_END_MARGIN)){
+            grind.t=THREE.MathUtils.clamp(grind.t,HALFPIPE_GRIND_END_MARGIN,1-HALFPIPE_GRIND_END_MARGIN);finished=true;
           }
         }else{
           const length=Math.hypot(original.b.x-original.a.x,
             original.b.z-original.a.z)||1;
           const nextT=grind.t+grind.direction*grindSpeed*dt/length;
           const copingEnd=grind.log.id.startsWith("halfpipe-coping");
-          finished=copingEnd?(nextT<=.14||nextT>=.86):(nextT<=0||nextT>=1);
-          const clippedT=THREE.MathUtils.clamp(nextT,copingEnd?.14:0,copingEnd?.86:1);
+          finished=copingEnd?(nextT<=HALFPIPE_GRIND_END_MARGIN||nextT>=1-HALFPIPE_GRIND_END_MARGIN):(nextT<=0||nextT>=1);
+          const clippedT=THREE.MathUtils.clamp(nextT,copingEnd?HALFPIPE_GRIND_END_MARGIN:0,copingEnd?1-HALFPIPE_GRIND_END_MARGIN:1);
           grind.covered+=Math.abs(clippedT-grind.t)*length;
           grind.t=clippedT;
         }
@@ -4860,7 +4870,7 @@ export function createWorld(
             (isWater(player)&&playerY<=SEA_SURFACE+.05);
           if(touchedDown){
             airHeight=verticalSpeed=0;
-            if(isWater(player)&&jetSkiPierHeight(player)===null){
+            if(isWater(player)&&jetSkiPierHeight(player)===null&&groveHalfpipeSurface(player)===null){
               swimDepth=targetDepth=0;setAquaticMode("surface");
               playerY=SEA_SURFACE-.42;
             }else playerY=safeY;
@@ -5077,7 +5087,7 @@ export function createWorld(
           // Starting at the seam retains 3D track support this same frame.
           playerY=skateLoopSample(skateLoopRide).y;
           airHeight=verticalSpeed=0;
-        } else if (isWater(player)&&jetSkiPierHeight(player)===null) {
+        } else if (isWater(player)&&jetSkiPierHeight(player)===null&&groveHalfpipeSurface(player)===null) {
           const steppedIn = !isWater(previousPoint) && airHeight < 0.12;
           if (steppedIn) {
             setAquaticMode("surface");
@@ -7079,7 +7089,7 @@ export function createWorld(
       z: dog.z + dogVelocity.z * dogMotionDt,
     };
     const candidate = constrainMove(dog, requestedDogStep, dogLocalObstacles);
-    if (!discGolfSurfaceIsWater(candidate)) {
+    if (!discGolfSurfaceIsWater(candidate)||groveHalfpipeSurface(candidate)!==null) {
       dog = candidate;
       const requestedDistance = distance(dogBefore, requestedDogStep);
       const actualDistance = distance(dogBefore, dog);
@@ -7665,6 +7675,12 @@ export function createWorld(
       snowAttribute.needsUpdate = true;
     }
 
+    coastalRayRoot.visible=galleryPhase!=="inside"&&caveLayer==="surface";
+    coastalRays.forEach((ray,i)=>{
+      const p=coastalRaySample(i,coastalRayMotion.matches?0:elapsed);
+      ray.object.position.set(p.x,p.y,p.z);ray.object.rotation.set(0,p.yaw,p.bank);
+    });
+    canvas.dataset.coastalRayCount=String(COASTAL_RAY_COUNT);
     // Reef animals move on simple deterministic paths so the coast feels alive.
     // Skip all aquatic animation work while the reef group is hidden on land.
     if (reefRoot.visible) {
@@ -8466,6 +8482,7 @@ export function createWorld(
       arcadeGraffiti.dispose();
       mysticElectricity.dispose();
       mysticForest.dispose();
+      scene.remove(coastalRayRoot);
       stallControls.remove();
       skateGrove.dispose();groveHalfpipe.dispose();
       mobileJoysticks.dispose();

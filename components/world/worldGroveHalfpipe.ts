@@ -1,6 +1,6 @@
 import * as THREE from 'three/src/Three.Core.js';
 import {GROVE_HALFPIPE as H,HALFPIPE_LIP,HALFPIPE_EDGE,groveHalfpipeSurface,halfpipeProfile} from '@/lib/world/groveHalfpipe';
-import {terrainHeight} from '@/lib/world/model';
+import {worldFloorHeight} from '@/lib/world/model';
 
 export function createGroveHalfpipe(scene:THREE.Scene){
  const root=new THREE.Group();root.name='Beach timber halfpipe';scene.add(root);
@@ -13,15 +13,14 @@ export function createGroveHalfpipe(scene:THREE.Scene){
   const base=positions.length/3;
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
    const x=x0+(x1-x0)*i/nx,z=z0+(z1-z0)*j/nz;
-   positions.push(x,groveHalfpipeSurface({x,z})??terrainHeight(x,z),z);
+   positions.push(x,groveHalfpipeSurface({x,z})??worldFloorHeight(x,z),z);
    if(i<nx&&j<nz){const a=base+j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;indices.push(a,c,b,b,c,d);}
   }
  }
  // Split at tangent/crest boundaries, so no triangles shortcut the flat or deck.
  const breaks=[-HALFPIPE_EDGE,-HALFPIPE_LIP,-H.flatHalf,H.flatHalf,HALFPIPE_LIP,HALFPIPE_EDGE];
  for(let i=0;i<breaks.length-1;i++)patch(H.center.x+breaks[i],H.center.x+breaks[i+1],H.center.z-H.halfWidth,H.center.z+H.halfWidth,64,8);
- for(const side of [-1,1])patch(H.center.x-H.flatHalf,H.center.x+H.flatHalf,
-  H.center.z+side*H.halfWidth,H.center.z+side*(H.halfWidth+H.apron),16,24);
+ patch(H.center.x+HALFPIPE_EDGE,H.center.x+HALFPIPE_EDGE+4,H.center.z-.9,H.center.z+.9,32,8);
  const surface=new THREE.BufferGeometry();surface.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));surface.setIndex(indices);surface.computeVertexNormals();geos.push(surface);
  const mesh=new THREE.Mesh(surface,wood);mesh.name='halfpipe-riding-surface';mesh.receiveShadow=true;root.add(mesh);
  // Exposed end fascia closes the underside of each transition, so the tall
@@ -30,7 +29,7 @@ export function createGroveHalfpipe(scene:THREE.Scene){
  for(const side of [-1,1])for(let i=0;i<=160;i++){
   const x=-HALFPIPE_EDGE+2*HALFPIPE_EDGE*i/160,z=H.center.z+side*H.halfWidth;
   const a=fascia.length/3;
-  fascia.push(H.center.x+x,terrainHeight(H.center.x+x,z),z,
+  fascia.push(H.center.x+x,worldFloorHeight(H.center.x+x,z),z,
    H.center.x+x,H.baseY+halfpipeProfile(x)-.015,z);
   if(i<160)fi.push(a,a+1,a+2,a+1,a+3,a+2);
  }
@@ -44,17 +43,31 @@ export function createGroveHalfpipe(scene:THREE.Scene){
   const lip=side*HALFPIPE_LIP,back=side*HALFPIPE_EDGE,top=H.baseY+H.height;
   rails.push({a:v(lip,top+.055,-H.halfWidth),b:v(lip,top+.055,H.halfWidth),r:.055});
   // Deck backing railings, supporting posts and cross braces stay behind coping.
-  for(const z of [-H.halfWidth,0,H.halfWidth]){
-   const foot=terrainHeight(H.center.x+back,H.center.z+z);
+  for(const z of Array.from({length:7},(_,i)=>-H.halfWidth+i*H.halfWidth/3).filter(z=>side<0||Math.abs(z)>.95)){
+   const foot=worldFloorHeight(H.center.x+back,H.center.z+z);
    beams.push({a:v(back,foot,z),b:v(back,top+1,z),r:.075});
    beams.push({a:v(lip,foot,z),b:v(lip,top-.08,z),r:.07});
   }
-  for(const y of [top+.45,top+1])beams.push({a:v(back,y,-H.halfWidth),b:v(back,y,H.halfWidth),r:.055});
+  for(const y of [top+.45,top+1]){
+   if(side<0)beams.push({a:v(back,y,-H.halfWidth),b:v(back,y,H.halfWidth),r:.055});
+   else for(const sign of [-1,1])beams.push({a:v(back,y,sign*.95),b:v(back,y,sign*H.halfWidth),r:.055});
+  }
   for(const z of [-H.halfWidth,H.halfWidth]){
    beams.push({a:v(lip,top-.18,z),b:v(back,top-.18,z),r:.1});
    beams.push({a:v(lip,top+.9,z),b:v(back,top+.9,z),r:.055});
    beams.push({a:v(back,H.baseY,z),b:v(lip,top-.2,z),r:.065});
   }
+ }
+ for(const sign of [-1,1]){
+  const z=sign*H.halfWidth;
+  beams.push({a:v(-H.flatHalf,H.baseY+.9,z),b:v(H.flatHalf,H.baseY+.9,z),r:.055});
+ }
+ for(const sign of [-1,1])for(let i=0;i<8;i++){
+  const x0=HALFPIPE_EDGE+i*.5,x1=x0+.5,z=sign*.9;
+  const y0=groveHalfpipeSurface({x:H.center.x+x0,z:H.center.z+z})!;
+  const y1=groveHalfpipeSurface({x:H.center.x+x1,z:H.center.z+z})!;
+  beams.push({a:v(x0,y0+.9,z),b:v(x1,y1+.9,z),r:.045});
+  if(i%2===0)beams.push({a:v(x0,y0,z),b:v(x0,y0+.9,z),r:.05});
  }
  // Thin transverse joints give the wide timber surface a readable scale.
  for(let x=-HALFPIPE_LIP+.12;x<HALFPIPE_LIP;x+=.32){
