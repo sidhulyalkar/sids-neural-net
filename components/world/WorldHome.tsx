@@ -102,7 +102,9 @@ type SportShortcut = "disc" | "race" | "jet" | "jump" | "park";
 const subscribeHydration = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
-const scooterOptIn = () => new URLSearchParams(window.location.search).get("scooter")==="1";
+// Integrated preview: visible by default, still explicitly mounted by the visitor.
+// Keep an explicit URL kill switch for flag-off regression and safe fallback.
+const scooterOptIn = () => new URLSearchParams(window.location.search).get("scooter")!=="0";
 
 export function WorldHome({ content }: { content: WorldContent }) {
   const router=useRouter();

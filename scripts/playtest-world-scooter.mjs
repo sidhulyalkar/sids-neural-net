@@ -61,11 +61,11 @@ try{
  await mobile.close();await page.close();
  const native=await browser.newPage({viewport:{width:1280,height:800}});
  native.on("pageerror",error=>errors.push(error.message));
- await native.goto(base+"/world");
+ await native.goto(base+"/world?scooter=0");
  await native.getByRole("button",{name:"Explore world",exact:true}).click();
  await native.locator("canvas").waitFor({timeout:45000});
  assert.equal(await native.getByRole("button",{name:"Scootering (experimental)"}).count(),0);
- await native.goto(base+"/world?scooter=1");
+ await native.goto(base+"/world");
  await native.getByRole("button",{name:"Explore world",exact:true}).click();
  const mount=native.getByRole("button",{name:"Scootering (experimental)"});
  await mount.click({timeout:60000});
@@ -85,7 +85,7 @@ try{
  await native.getByRole("button",{name:"Trail running",exact:true}).click();
  await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="false",{},{timeout:60000});
  assert.equal(await native.getByLabel("Scooter ride status").count(),0);
- results.push("native opt-in mount, kick and repeated dismount; default URL hidden");await native.close();
+ results.push("native opt-in mount, kick and repeated dismount; explicit flag-off URL hidden; ordinary URL includes scooter");await native.close();
  assert.deepEqual(errors,[]);
 }finally{
  await writeFile(out+"/result.json",JSON.stringify({results,errors},null,2));

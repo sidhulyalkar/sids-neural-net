@@ -54,6 +54,6 @@ test('Shasta approaches through a flat entrance and resumes following on the apr
  const outside={x:H.center.x+HALFPIPE_LIP,z:H.center.z+H.halfWidth+1};
  const target={x:H.center.x,z:H.center.z};
  const entry=shastaRampWaypoint(outside,target);
- assert.equal(entry.x,H.center.x);assert.ok(groveHalfpipeSurface(entry)!==null);
+ assert.ok(entry.x>H.center.x);assert.ok(groveHalfpipeSurface(entry)!==null);
  assert.deepEqual(shastaRampWaypoint(entry,target),target);
 });

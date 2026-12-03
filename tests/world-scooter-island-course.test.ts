@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {createIslandScooterCourse} from "../lib/world/scooter/islandCourse";
+import {createIslandScooterCourse,scooterDrySupport} from "../lib/world/scooter/islandCourse";
+import {isWater} from "../lib/world/model";
 import {GROVE_HALFPIPE,groveHalfpipeSurface,HALFPIPE_LIP} from "../lib/world/groveHalfpipe";
 import {GROVE_SPINE,groveSpineSurface} from "../lib/world/groveSpine";
 import {contact,createRide,neutral,step} from "../lib/world/scooter/simulation";
@@ -30,4 +31,19 @@ test("world scale and injected support are explicit",()=>{
  assert.equal(course.height(1,2),18);
  const s=createRide(course,0,0,0);
  assert.ok(Number.isFinite(step(s,neutral,course).y));
+});
+
+test("expanded waterfront halfpipe is dry authored support even over geographic water",()=>{
+ const h=GROVE_HALFPIPE,course=createIslandScooterCourse(h.center,{limit:14});
+ let waterDeck=0;
+ for(const x of [-1,0,1])for(const z of [-6,0,6]){
+  const p={x:h.center.x+x,z:h.center.z+z};
+  if(isWater(p))waterDeck++;
+  assert.ok(scooterDrySupport(p));
+  assert.equal(course.height(x,z),h.baseY);
+  assert.equal(course.allowsMove!({x,z},{x:x+.01,z},h.baseY,false),true);
+ }
+ assert.ok(waterDeck>0,"test must cover geographic water below the pipe");
+ const sea={x:h.center.x-25,z:h.center.z};assert.equal(isWater(sea),true);assert.equal(scooterDrySupport(sea),false);
+ assert.equal(course.allowsMove!({x:0,z:0},{x:-25,z:0},h.baseY,true),false);
 });

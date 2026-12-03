@@ -1,5 +1,6 @@
 import {groundHeight} from "../activities";
-import {constrainHalfpipeMove} from "../groveHalfpipe";
+import {constrainHalfpipeMove,groveHalfpipeSurface} from "../groveHalfpipe";
+import {jetSkiPierHeight} from "../jetSkiPier";
 import {constrainMove,isWater,nextCaveLayer, type Obstacle} from "../model";
 import type {Course,Point} from "./geometry";
 /**
@@ -9,6 +10,8 @@ import type {Course,Point} from "./geometry";
  * halfpipe fixture, not a claim that all avatar/terrain geometry is physically scaled.
  * Rail capture is intentionally disabled until shared mesh-contact surfaces are verified.
  */
+/** Water classification is geographic; an authored elevated deck is still dry support. */
+export function scooterDrySupport(p:Point){return !isWater(p)||groveHalfpipeSurface(p)!==null||jetSkiPierHeight(p)!==null;}
 export function createIslandScooterCourse(origin:Point,options:{
  support?:(p:Point)=>number;obstacles?:Obstacle[];scale?:number;limit?:number;
 }={}):Course{
@@ -22,7 +25,7 @@ export function createIslandScooterCourse(origin:Point,options:{
   height:(x,z)=>support(world({x,z}))/scale,
   allowsMove:(from,to,y,airborne)=>{
    const a=world(from),b=world(to),worldY=y*scale;
-   if(isWater(b)||nextCaveLayer("surface",a,b,worldY)!=="surface")return false;
+   if(!scooterDrySupport(b)||nextCaveLayer("surface",a,b,worldY)!=="surface")return false;
    if(!airborne&&support(b)>worldY+.35*scale)return false;
    const solids=airborne?obstacles.filter(o=>o.topY===undefined||worldY<=o.topY+.45):obstacles;
    const constrained=constrainHalfpipeMove(a,constrainMove(a,b,solids),worldY);

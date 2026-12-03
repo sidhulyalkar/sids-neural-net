@@ -1,13 +1,16 @@
+import {groundHeight} from "@/lib/world/activities";
+import {onBeachSurface} from "@/lib/world/beachSurface";
 import * as THREE from 'three/src/Three.Core.js';
 import {REDWOOD_BOWL,skateParkSurface} from '@/lib/world/skatepark';
 import type {Point} from '@/lib/world/model';
 import {GROVE_HALFPIPE as H,HALFPIPE_LIP,HALFPIPE_RADIUS,groveHalfpipeSurface,halfpipeProfile} from '@/lib/world/groveHalfpipe';
 
 export function onSkateTransition(p:Point){
- return groveHalfpipeSurface(p)!==null||Math.hypot(p.x-REDWOOD_BOWL.center.x,p.z-REDWOOD_BOWL.center.z)<REDWOOD_BOWL.barkRadius;
+ return onBeachSurface(p)||groveHalfpipeSurface(p)!==null||Math.hypot(p.x-REDWOOD_BOWL.center.x,p.z-REDWOOD_BOWL.center.z)<REDWOOD_BOWL.barkRadius;
 }
 export function skateSurfaceContact(p:Point,heading:Point){
  if(groveHalfpipeSurface(p)!==null)return halfpipeSkateContact(p,heading);
+ if(onBeachSurface(p))return surfaceWheelContact(p,heading,groundHeight);
  return onSkateTransition(p)?surfaceWheelContact(p,heading,skateParkSurface):null;
 }
 export function halfpipeSkateContact(p:Point,heading:Point){return surfaceWheelContact(p,heading,groveHalfpipeSurface);}

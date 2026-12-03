@@ -1,3 +1,5 @@
+import {beachSurfaceHeight} from "./beachSurface";
+import {isSnowBank,snowBankSurface} from "./snowBank";
 import {constrainHalfpipeMove,groveHalfpipeSurface,groveHalfpipeClearance,halfpipeTravelScale,halfpipeRollback} from "./groveHalfpipe";
 import {groveSpineSurface,groveSpineClearance} from "./groveSpine";
 import { desertTrackClearance, desertTrackGroundRoute, DESERT_JUMPS } from "./desertTrack";
@@ -57,7 +59,7 @@ export const ACTIVITIES = [
     acceleration: 7,
     braking: 4,
     action: "Hop",
-    hint: "WASD ski · Space hop · Shift+Space trick hop · A/D spin · W/S flip",
+    hint: "WASD ski · Space jump · Q/E 180° · Shift+Q/E 360°",
   },
   {
     id: "boulder",
@@ -362,9 +364,11 @@ export type GrindRail = SkateRail | (typeof FALLEN_LOGS)[number];
 export const SWIM_SPEED = 4.6;
 
 export function groundHeight(p: Point) {
+  const halfpipe=groveHalfpipeSurface(p);
+  if(halfpipe!==null)return halfpipe;
   const pier=jetSkiPierHeight(p);
   if(pier!==null)return pier;
-  let height = Math.max(worldFloorHeight(p.x, p.z),timberSupport(p));
+  let height = Math.max(beachSurfaceHeight(p)??worldFloorHeight(p.x,p.z),timberSupport(p));
   if (isWater(p)) return height;
   for (const ramp of RIDE_RAMPS){
     height = Math.max(height, rampSurface(ramp, p) ?? -Infinity);
@@ -482,7 +486,7 @@ export function stepTravel(
   );
   const point=constrainHalfpipeMove(current.point,unconstrainedPoint,riderY);
   if (
-    (!isWater(point)||jetSkiPierHeight(point)!==null) &&
+    (!isWater(point)||jetSkiPierHeight(point)!==null||groveHalfpipeSurface(point)!==null) &&
     contactSupport(point) > contactSupport(current.point) + Math.max(0.6, airborne)
   )
     return { ...current, speed: 0 };
@@ -758,6 +762,7 @@ export function sportClearance(p: Point) {
 
 /** Plank surface and support use the same sloped deck, ending at the launch point. */
 export function rampSurface(ramp: (typeof RIDE_RAMPS)[number], p: Point) {
+  if(isSnowBank(ramp))return snowBankSurface(ramp,p);
   // Once a timber kicker has been removed from the ski-face scene, its
   // exported support query must not resurrect a phantom deck either.
   // The Joshua step is earthen terrain, not a disconnected timber platform.
