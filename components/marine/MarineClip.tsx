@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Maximize2, Pause, Play } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import type { MarineMedia } from '@/src/data/marineEncounters';
+import { useTheatre } from './MarineTheatre';
 
 /**
  * Footage that plays itself, muted and looping, only while it is on screen. The poster is
@@ -12,12 +13,15 @@ import type { MarineMedia } from '@/src/data/marineEncounters';
 export function MarineClip({
   media,
   label,
+  openKey,
   priority = false,
   showCaption = true,
   className = '',
 }: {
   media: MarineMedia;
   label: string;
+  /** clipKey of this clip, to open it in the page's viewer. */
+  openKey?: string;
   priority?: boolean;
   showCaption?: boolean;
   className?: string;
@@ -25,6 +29,7 @@ export function MarineClip({
   const frame = useRef<HTMLDivElement | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
   const reduceMotion = useReducedMotion();
+  const theatre = useTheatre();
   const [armed, setArmed] = useState(false);
   const [visible, setVisible] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -70,17 +75,18 @@ export function MarineClip({
   };
 
   const fullscreen = () => {
+    if (theatre && openKey) {
+      video.current?.pause();
+      theatre.open(openKey);
+      return;
+    }
     const el = video.current;
     if (el?.requestFullscreen) void el.requestFullscreen().catch(() => undefined);
   };
 
   return (
     <figure className={`group relative m-0 ${className}`}>
-      <div
-        ref={frame}
-        className="relative overflow-hidden bg-black"
-        style={{ aspectRatio: media.aspectRatio }}
-      >
+      <div ref={frame} className="relative overflow-hidden bg-black" style={{ aspectRatio: media.aspectRatio }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={media.poster}
@@ -114,7 +120,7 @@ export function MarineClip({
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5" fill="currentColor" />}
           </button>
-          {armed && (
+          {(armed || (theatre && openKey)) && (
             <button
               type="button"
               onClick={fullscreen}

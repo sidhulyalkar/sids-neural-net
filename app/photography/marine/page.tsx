@@ -1,305 +1,333 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
+import { ClipGrid } from '@/components/marine/ClipGrid';
+import { HighlightReel } from '@/components/marine/HighlightReel';
 import { MarineClip } from '@/components/marine/MarineClip';
-import { ScaleDrawing } from '@/components/marine/ScaleDrawing';
-import { StickyNote, StickyNotes } from '@/components/marine/StickyNotes';
+import { MarineTheatre } from '@/components/marine/MarineTheatre';
+import { ShoreStills } from '@/components/wild/ShoreStills';
 import {
-  encountered,
-  marineSpecies,
+  bestOfEach,
+  clipKey,
+  earthUrl,
+  journal,
   notYetShown,
-  type MarineMedia,
-  type MarineSpecies,
+  type Chapter,
+  type JournalEntry,
+  type Leg,
 } from '@/src/data/marineEncounters';
+import { captions, interludes, legNotes, type Note, type Source } from '@/src/data/marineJournal';
 
 export const metadata: Metadata = {
   title: 'Marine Encounters',
   description:
-    'Field notes on the marine animals I have met first-hand, from a blue whale off Los Cabos to rays, sharks and turtles on the reef.',
+    'A journal of the animals I have met in the ocean: blacktip reef sharks and stingrays on a Mo’orea sandbar, manta rays and a hawksbill in Bora Bora, and a blue whale off Los Cabos.',
   alternates: { canonical: '/photography/marine' },
   openGraph: {
     title: 'Marine Encounters | Sids Neural Net',
-    description: 'First-hand footage and field notes on the animals I have met in the ocean.',
+    description: 'A journal of the animals I have met in the ocean, in my own footage.',
     url: '/photography/marine',
     images: ['/marine/blue-whale.jpg'],
   },
 };
 
-type Species = MarineSpecies & { media: MarineMedia[] };
-
-const pad = (n: number) => String(n).padStart(2, '0');
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const short = (date: string) => `${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3)}`;
+const month = (date: string) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
 // Genus and species names are italic; family and class names are not.
-const isTaxonItalic = (name: string) => /^[A-Z][a-z]+( [a-z]+)?$/.test(name) && !/(idae|ii)$/.test(name);
+const italic = (name: string) => /^[A-Z][a-z]+( [a-z]+)?$/.test(name) && !/(idae|ii)$/.test(name);
+const label = 'font-mono text-[8px] uppercase tracking-[0.2em] text-white/35';
+const link = 'transition hover:text-cyan';
 
-function FieldNote({ species }: { species: MarineSpecies }) {
+function Earth({ leg, className = '' }: { leg: Leg; className?: string }) {
   return (
-    <article id={species.id} className="relative scroll-mt-24 border border-white/8 bg-black/25 p-5 pt-6">
-      {species.stickies?.[0] && (
-        <ul aria-label="Note at a glance" className="absolute -right-2 -top-5 m-0 p-0">
-          <StickyNote note={species.stickies[0]} index={1} className="w-[8.5rem]" />
-        </ul>
-      )}
-      <p className="pr-28 font-mono text-[8px] uppercase tracking-[0.18em] text-cyan/50">{species.family}</p>
-      <h3 className="mt-2 pr-28 text-xl font-light tracking-tight text-white">{species.commonName}</h3>
-      <p className={`text-xs text-white/35 ${isTaxonItalic(species.scientificName) ? 'italic' : ''}`}>
-        {species.scientificName}
-      </p>
-      <p className="mt-4 text-sm leading-6 text-white/55">{species.recognize}</p>
-      <details className="group mt-4">
-        <summary className="cursor-pointer list-none font-mono text-[8px] uppercase tracking-[0.16em] text-white/40 transition hover:text-cyan">
-          <span className="group-open:hidden">more notes +</span>
-          <span className="hidden group-open:inline">fewer notes −</span>
-        </summary>
-        <dl className="mt-3 space-y-3">
-          {(
-            [
-              ['life stage', species.lifeStage],
-              ['reading its behaviour', species.behaviour],
-            ] as const
-          ).map(([term, text]) => (
-            <div key={term}>
-              <dt className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/30">{term}</dt>
-              <dd className="mt-1 text-sm leading-6 text-white/50">{text}</dd>
-            </div>
-          ))}
-        </dl>
-        {species.stickies && species.stickies.length > 1 && (
-          <StickyNotes notes={species.stickies.slice(1)} className="mt-5 mb-2 pl-1" />
+    <a href={earthUrl(leg)} target="_blank" rel="noreferrer" className={`${link} ${className}`} title={`${leg.name} in Google Earth`}>
+      {leg.name} ↗
+    </a>
+  );
+}
+
+function Sources({ sources, lead = 'read more' }: { sources?: Source[]; lead?: string }) {
+  if (!sources?.length) return null;
+  return (
+    <p className={`mt-5 leading-5 ${label}`}>
+      {lead}:{' '}
+      {sources.map((s, i) => (
+        <span key={s.href}>
+          {i > 0 && ' · '}
+          <a href={s.href} target="_blank" rel="noreferrer" className={`text-white/50 ${link}`}>
+            {s.label} ↗
+          </a>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** A collapsible note in the journal's voice: the island notes and the "more" under each caption. */
+function More({ summary, children }: { summary: string; children: React.ReactNode }) {
+  return (
+    <details className="group mt-4 max-w-2xl">
+      <summary className={`inline-flex cursor-pointer list-none items-center gap-2 ${label} ${link}`}>
+        {summary}
+        <span aria-hidden="true" className="transition group-open:rotate-45">
+          +
+        </span>
+      </summary>
+      <div className="mt-4 space-y-4 text-[15px] leading-7 text-white/60">{children}</div>
+    </details>
+  );
+}
+
+function IslandNote({ note }: { note: Note }) {
+  return (
+    <More summary={note.title}>
+      {note.body.map((p) => (
+        <p key={p} className="m-0">
+          {p}
+        </p>
+      ))}
+      <Sources sources={note.sources} />
+    </More>
+  );
+}
+
+function Entry({ entry, firstMet }: { entry: JournalEntry; firstMet?: Chapter }) {
+  const { species, clips, first, local, leg } = entry;
+  const [lead, ...more] = clips;
+  const tall = lead.aspectRatio.split('/').map(Number).reduce((w, h) => w / h) < 1;
+  const words = captions[entry.anchor];
+  const facts = first ? species.remarkable.slice(0, 4) : [];
+  const notes: [string, string | undefined][] = first
+    ? [
+        ['how to spot one', species.recognize],
+        ['reading its behaviour', species.behaviour],
+        ['growing up', species.lifeStage],
+        ['eats', species.fieldCard?.eats],
+        ['status', species.status ?? species.fieldCard?.status],
+      ]
+    : [];
+
+  return (
+    <article
+      id={entry.anchor}
+      aria-labelledby={`${entry.anchor}-name`}
+      className="grid scroll-mt-24 gap-5 py-14 sm:py-16 lg:grid-cols-12 lg:gap-10"
+    >
+      <header className="self-start lg:sticky lg:top-24 lg:col-span-3">
+        <h4 id={`${entry.anchor}-name`} className="text-2xl font-light tracking-tight text-white sm:text-3xl">
+          {species.commonName}
+        </h4>
+        <p className={`mt-1 text-sm text-white/40 ${italic(species.scientificName) ? 'italic' : ''}`}>
+          {species.sources?.[0] ? (
+            <a href={species.sources[0].href} target="_blank" rel="noreferrer" className={link}>
+              {species.scientificName}
+            </a>
+          ) : (
+            species.scientificName
+          )}
+        </p>
+        <p className={`mt-3 ${label}`}>
+          <time dateTime={entry.date}>{short(entry.date)}</time> · <Earth leg={leg} />
+        </p>
+        {!first && firstMet && (
+          <a href={`#${species.id}`} className={`mt-2 inline-block ${label} ${link}`}>
+            first met in {firstMet.trip.region} ↑
+          </a>
         )}
-        <ul className="mt-3 space-y-2">
-          {species.remarkable.map((fact) => (
-            <li key={fact} className="flex gap-3 text-sm leading-6 text-white/50">
-              <span aria-hidden="true" className="mt-[11px] h-px w-3 shrink-0 bg-cyan/40" />
-              <span>{fact}</span>
-            </li>
+      </header>
+
+      <div className="min-w-0 lg:col-span-9">
+        <MarineClip
+          media={lead}
+          openKey={clipKey(lead)}
+          label={`${species.commonName}, ${short(lead.date!)}`}
+          showCaption={false}
+          className={tall ? 'max-w-[380px]' : ''}
+        />
+
+        <p className="mt-5 max-w-2xl text-lg font-light leading-8 text-white/90">{words?.caption ?? entry.seen}</p>
+
+        <More summary={first ? 'the story & fun facts' : 'the story'}>
+          {words?.story?.map((p) => (
+            <p key={p} className="m-0">
+              {p}
+            </p>
           ))}
-        </ul>
-      </details>
+          {facts.length > 0 && (
+            <dl className="!mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2">
+              {facts.map((fact, i) => (
+                <div key={fact}>
+                  <dt className="text-[15px] leading-6 text-white/85">{species.asks?.[i] ?? 'Did you know?'}</dt>
+                  <dd className="m-0 mt-1 text-sm leading-6 text-white/50">{fact}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {local.map((fact) => (
+            <p key={fact} className="m-0 text-sm leading-6 text-white/55">
+              <span className={`mr-2 ${label}`}>only here</span>
+              {fact}
+            </p>
+          ))}
+          {notes
+            .filter((n): n is [string, string] => !!n[1])
+            .map(([term, text]) => (
+              <p key={term} className="m-0 text-sm leading-6 text-white/50">
+                <span className={`mr-2 ${label}`}>{term}</span>
+                {text}
+              </p>
+            ))}
+          <Sources sources={[...(words?.sources ?? []), ...(first ? (species.sources ?? []) : [])]} lead="check the facts" />
+        </More>
+
+        <ClipGrid items={more} name={species.commonName} />
+      </div>
     </article>
   );
 }
 
-function Plate({ species, index }: { species: Species; index: number }) {
-  const [lead, ...more] = species.media;
-  const tall = lead.aspectRatio.split('/').map(Number).reduce((w, h) => w / h) < 1;
-  const flip = index % 2 === 1;
-  const where = [species.encounter.place, species.encounter.when].filter(Boolean).join(' · ');
-
+function Interlude({ id }: { id: string }) {
+  const it = interludes[id];
+  if (!it) return null;
   return (
-    <article
-      id={species.id}
-      aria-labelledby={`${species.id}-name`}
-      className="scroll-mt-24 border-t border-white/8 py-14 sm:py-20"
-    >
-      <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
-        <div className={`${tall ? 'lg:col-span-4' : 'lg:col-span-7'} ${flip ? 'lg:order-2' : ''}`}>
-          <MarineClip
-            media={lead}
-            label={`${species.commonName}, ${lead.caption ?? 'footage'}`}
-            className={tall ? 'mx-auto max-w-[360px]' : ''}
-            showCaption={!species.stickies}
-          />
-          {species.stickies && (
-            <>
-              <StickyNotes
-                notes={species.stickies}
-                className={`-mt-6 px-3 sm:-mt-8 ${tall ? 'mx-auto max-w-[400px] justify-center' : 'justify-start sm:px-5'}`}
-              />
-              {lead.caption && (
-                <p className={`mt-4 font-mono text-[8px] uppercase tracking-[0.16em] text-white/30 ${tall ? 'text-center' : ''}`}>
-                  {lead.caption}
-                </p>
-              )}
-            </>
-          )}
-          {more.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {more.map((m) => (
-                <MarineClip key={m.video} media={m} label={`${species.commonName}, ${m.caption ?? 'more footage'}`} />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className={`${tall ? 'lg:col-span-8' : 'lg:col-span-5'} ${flip ? 'lg:order-1' : ''}`}>
-          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">
-            {pad(index + 1)} · {species.family}
-          </p>
-          <h2 id={`${species.id}-name`} className="mt-3 text-3xl font-light tracking-tight text-white sm:text-4xl">
-            {species.commonName}
-          </h2>
-          <p className={`mt-1 text-sm text-white/40 ${isTaxonItalic(species.scientificName) ? 'italic' : ''}`}>
-            {species.scientificName}
-          </p>
-          <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.16em] text-white/35">
-            {species.encounter.how}
-            {where ? ` · ${where}` : ''}
-          </p>
-
-          {species.seen && (
-            <p className="mt-6 border-l border-cyan/30 pl-4 text-[15px] leading-7 text-text-secondary">{species.seen}</p>
-          )}
-
-          <dl className="mt-8 space-y-5">
-            {(
-              [
-                ['how to recognise it', species.recognize],
-                ['life stage', species.lifeStage],
-                ['reading its behaviour', species.behaviour],
-              ] as const
-            ).map(([term, text]) => (
-              <div key={term}>
-                <dt className="font-mono text-[8px] uppercase tracking-[0.18em] text-white/35">{term}</dt>
-                <dd className="mt-1.5 text-sm leading-6 text-white/60">{text}</dd>
-              </div>
+    <aside aria-label={it.title} className="my-6 border-y border-white/10 py-12 lg:grid lg:grid-cols-12 lg:gap-10">
+      <p className={`lg:col-span-3 ${label} text-cyan/60`}>{it.title}</p>
+      <div className="mt-4 lg:col-span-9 lg:mt-0">
+        {!!it.photos?.length && (
+          <div className="mb-8 flex flex-wrap items-end gap-4">
+            {it.photos.map((p) => (
+              <figure key={p.src} className="m-0" style={{ width: `min(100%, ${Math.round((280 * p.width) / p.height)}px)` }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={p.src}
+                  alt={p.alt}
+                  width={p.width}
+                  height={p.height}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-auto w-full opacity-90"
+                />
+                {p.caption && <figcaption className={`mt-2 normal-case ${label}`}>{p.caption}</figcaption>}
+              </figure>
             ))}
-          </dl>
-
-          <div className="mt-8">
-            <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-white/35">what makes it remarkable</p>
-            <ul className="mt-3 space-y-2.5">
-              {species.remarkable.map((fact) => (
-                <li key={fact} className="flex gap-3 text-sm leading-6 text-white/60">
-                  <span aria-hidden="true" className="mt-[11px] h-px w-3 shrink-0 bg-cyan/50" />
-                  <span>{fact}</span>
-                </li>
-              ))}
-            </ul>
           </div>
-
-          {species.status && (
-            <p className="mt-7 inline-block border border-white/10 px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.16em] text-white/45">
-              {species.status}
+        )}
+        <p className="max-w-2xl text-lg font-light leading-8 text-white/90">{it.caption}</p>
+        <More summary="what I learned">
+          {it.body.map((p) => (
+            <p key={p} className="m-0">
+              {p}
             </p>
-          )}
-        </div>
+          ))}
+          <Sources sources={it.sources} />
+        </More>
       </div>
-    </article>
+    </aside>
   );
 }
 
 export default function MarinePage() {
-  const species = encountered();
-  const notesOnly = notYetShown();
-  const filmed = new Set(species.map((s) => s.id));
-  const hero = species.find((s) => s.id === 'blue_whale')?.media[0] ?? species[0]?.media[0];
+  const chapters = journal();
+  const unfilmed = notYetShown();
+  const firstChapter = (id: string) => chapters.find((c) => c.entries.some((e) => e.first && e.species.id === id));
+  // The viewer steps through the journal in order; each entry's best clip carries its caption.
+  const clips = chapters.flatMap((c) =>
+    c.entries.flatMap((e) => e.clips.map((m, i) => (i === 0 && captions[e.anchor] ? { ...m, caption: captions[e.anchor].caption } : m))),
+  );
 
   return (
     <ComicSectionLayout eyebrow="visual cortex · ocean" title="marine encounters">
-      {hero && (
-        <section className="relative -mx-4 mt-8 sm:mx-0" aria-label="Blue whale off Los Cabos">
-          <MarineClip media={hero} label="A blue whale surfacing off Los Cabos" priority />
-          <div className="pointer-events-none absolute left-5 top-5 font-mono text-[8px] uppercase tracking-[0.18em] text-white/60 sm:left-7 sm:top-7">
-            blue whale · los cabos · dec 2025
-          </div>
+      <MarineTheatre items={clips}>
+        <section className="relative -mx-4 sm:mx-0" aria-label="The best clip of each animal">
+          <HighlightReel items={bestOfEach()} />
         </section>
-      )}
 
-      <section className="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">field notes</p>
-          <h2 className="mt-3 text-2xl font-light leading-snug tracking-tight text-white sm:text-3xl">
-            The animals I have been lucky enough to meet in the water, and what I have learned about them.
-          </h2>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-text-secondary">
-            Every clip here is my own footage, from a boat or with a camera in hand while snorkeling. For each animal I wrote down
-            how to recognise it, what its behaviour in the moment means, what stage of life it might be at, and what makes it
-            remarkable. The clips themselves were found by Klip, a video-understanding pipeline I built to search hours of
-            footage for the moments worth keeping.
+        <section className="mt-14 grid gap-12 sm:mt-20 lg:grid-cols-12">
+          <p className="max-w-xl text-[15px] leading-7 text-text-secondary lg:col-span-5">
+            Every animal I have met in the water and filmed myself, in the order I met them. Tap a place to fly there in
+            Google Earth; open any caption for the story and what I looked up afterwards.
           </p>
-        </div>
-        <dl className="grid grid-cols-2 gap-4 self-end border-l border-white/8 pl-6 lg:col-span-3 lg:col-start-10">
-          {(
-            [
-              [pad(marineSpecies.length), 'animals met'],
-              [pad(species.reduce((n, s) => n + s.media.length, 0)), 'clips'],
-            ] as const
-          ).map(([value, label]) => (
-            <div key={label} className="flex flex-col-reverse">
-              <dt className="mt-1 font-mono text-[8px] uppercase tracking-[0.18em] text-white/35">{label}</dt>
-              <dd className="text-3xl font-extralight tracking-tight text-white">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <nav aria-label="Animals on this page" className="mt-12 flex flex-wrap gap-2">
-        {[...species, ...notesOnly].map((s, i) => (
-          <a
-            key={s.id}
-            href={`#${s.id}`}
-            className={`border px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] transition hover:border-cyan/40 hover:text-cyan ${
-              filmed.has(s.id) ? 'border-white/15 text-white/65' : 'border-white/8 text-white/35'
-            }`}
-          >
-            <span className="text-white/25">{pad(i + 1)}</span> {s.commonName}
-            {filmed.has(s.id) && <span aria-label="on film" className="ml-2 inline-block h-1 w-1 translate-y-[-2px] rounded-full bg-cyan/70" />}
-          </a>
-        ))}
-      </nav>
-
-      <div className="mt-10">
-        {species.map((s, i) => {
-          // The hero already plays this clip; the plate leads with the species' next one.
-          const rest = s.media.filter((m) => m.video !== hero?.video);
-          return <Plate key={s.id} species={{ ...s, media: rest.length ? rest : s.media }} index={i} />;
-        })}
-      </div>
-
-      {notesOnly.length > 0 && (
-        <section className="border-t border-white/8 py-14" aria-labelledby="also-met">
-          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">also met on the reef</p>
-          <h2 id="also-met" className="mt-3 text-2xl font-light tracking-tight text-white">
-            Field notes, footage still in review
-          </h2>
-          <div className="mt-10 grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {notesOnly.map((s) => (
-              <FieldNote key={s.id} species={s} />
+          <nav aria-label="Contents" className="grid gap-8 sm:grid-cols-2 lg:col-span-6 lg:col-start-7">
+            {chapters.map((c, i) => (
+              <div key={c.trip.id}>
+                <a href={`#${c.trip.id}`} className={`${label} ${link}`}>
+                  {ROMAN[i]} · {c.trip.region}
+                </a>
+                <ol className="m-0 mt-3 list-none space-y-1.5 p-0">
+                  {c.entries.map((e) => (
+                    <li key={e.anchor}>
+                      <a href={`#${e.anchor}`} className={`flex gap-3 text-sm text-white/60 ${link}`}>
+                        <span className="w-12 shrink-0 font-mono text-[10px] leading-5 text-white/30">{short(e.date)}</span>
+                        {e.species.commonName}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             ))}
-          </div>
+          </nav>
         </section>
-      )}
 
-      <section className="border-t border-white/8 py-14" aria-labelledby="scale">
-        <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">scale</p>
-        <h2 id="scale" className="mt-3 text-2xl font-light tracking-tight text-white">
-          Every animal here, against a snorkeler
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/45">
-          Typical adult sizes, not the individuals in the clips. Underwater, without something of known size nearby, almost
-          everything looks closer and smaller than it is.
-        </p>
-        <ScaleDrawing species={marineSpecies} filmed={filmed} />
-      </section>
+        {chapters.map((c, i) => (
+          <section key={c.trip.id} id={c.trip.id} aria-labelledby={`${c.trip.id}-title`} className="mt-24 scroll-mt-24">
+            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 border-b border-white/15 pb-5">
+              <span className="font-mono text-[10px] tracking-[0.2em] text-cyan/70">{ROMAN[i]}</span>
+              <h2 id={`${c.trip.id}-title`} className="text-4xl font-extralight tracking-tight text-white sm:text-5xl">
+                {c.trip.region}
+              </h2>
+              <p className={`w-full sm:ml-auto sm:w-auto ${label}`}>{month(c.trip.from)}</p>
+            </div>
+            {c.legs
+              .filter(({ leg, entries }) => entries.length > 0 || legNotes[leg.id] || interludes[leg.id])
+              .map(({ leg, entries }) => (
+                <div key={leg.id} id={leg.id} className="scroll-mt-24">
+                  <div className="mt-12 lg:grid lg:grid-cols-12 lg:gap-10">
+                    <h3 className="text-xl font-light tracking-tight text-white/80 lg:col-span-3">
+                      <Earth leg={leg} />
+                    </h3>
+                    <div className="lg:col-span-9">{legNotes[leg.id] && <IslandNote note={legNotes[leg.id]} />}</div>
+                  </div>
+                  <div className="divide-y divide-white/8">
+                    {entries.map((e) => (
+                      <Entry key={e.anchor} entry={e} firstMet={e.first ? undefined : firstChapter(e.species.id)} />
+                    ))}
+                  </div>
+                  <Interlude id={leg.id} />
+                </div>
+              ))}
+          </section>
+        ))}
 
-      <section className="mb-10 border-t border-white/8 pt-10">
-        <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">how these clips were found</p>
-        <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {(
-            [
-              ['search', 'Every two seconds of footage is scored against each animal with an image–text model, so candidate moments surface without anyone watching hours of video.'],
-              ['verify', 'A local vision-language model checks each candidate frame by frame: which animal, how many, how clearly.'],
-              ['judge', 'I rate the candidates, tick what is really there and mark the exact start and end of the best moment.'],
-              ['cut', 'The kept moments are cut frame-accurately from the originals, with location metadata removed before anything is published.'],
-            ] as const
-          ).map(([step, text], i) => (
-            <li key={step}>
-              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/40">
-                {pad(i + 1)} · {step}
-              </p>
-              <p className="mt-2 text-sm leading-6 text-white/50">{text}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-10 flex flex-wrap gap-5 font-mono text-[9px] uppercase tracking-[0.16em]">
-          <Link href="/photography" className="text-white/45 transition hover:text-cyan">
-            ← visual cortex
-          </Link>
-          <a href="https://github.com/sidhulyalkar/adventure-klip" className="text-white/45 transition hover:text-cyan">
-            klip on github ↗
-          </a>
-        </div>
-      </section>
+        <ShoreStills />
+
+        {unfilmed.length > 0 && (
+          <section aria-label="Also met" className="mt-16 border-t border-white/8 py-10">
+            <p className={label}>also met · footage still in review</p>
+            <p className="mt-3 text-sm leading-7 text-white/45">{unfilmed.map((s) => s.commonName).join(' · ')}</p>
+          </section>
+        )}
+
+        <footer className="mb-10 mt-16 border-t border-white/8 pt-10">
+          <p className="max-w-2xl text-sm leading-7 text-white/40">
+            Found in hours of my own footage by{' '}
+            <a href="https://github.com/sidhulyalkar/adventure-klip" className={`text-white/60 ${link}`}>
+              Klip
+            </a>
+            , a video-understanding pipeline I built, then chosen and trimmed by me. Natural history from FishBase, GBIF,
+            OBIS, NOAA Fisheries and the Manta Trust; geology and pearls from the papers linked in each note.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-5 font-mono text-[9px] uppercase tracking-[0.16em]">
+            <Link href="/photography" className={`text-white/45 ${link}`}>
+              ← visual cortex
+            </Link>
+            <Link href="/photography/wild" className={`text-white/45 ${link}`}>
+              wild animals →
+            </Link>
+          </div>
+        </footer>
+      </MarineTheatre>
     </ComicSectionLayout>
   );
 }
