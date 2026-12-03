@@ -1,3 +1,4 @@
+import {beginOceanBalance,oceanBalanceKey,stepOceanBalance,oceanBalancePose,oceanRailPoint,OCEAN_RAIL_LENGTH,type OceanBalance} from "@/lib/world/oceanBalanceRail";
 import {isSnowBank,snowBankSurface} from "@/lib/world/snowBank";
 import {COASTAL_RAY_COUNT,coastalRaySample} from "@/lib/world/coastalRays";
 import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shastaRamp";
@@ -595,7 +596,8 @@ export function createWorld(
     const x = pos.getX(i),
       z = pos.getZ(i);
     const wet = isWater({ x, z });
-    const y = worldFloorHeight(x, z);
+    let y = worldFloorHeight(x, z);
+    for(const ramp of RIDE_RAMPS)if(isSnowBank(ramp))y=Math.max(y,snowBankSurface(ramp,{x,z})??-Infinity);
     pos.setY(i, y);
     const trail = Math.min(
       ...REGIONS.slice(1).map((r) =>
@@ -1126,20 +1128,7 @@ export function createWorld(
   for (const ramp of RIDE_RAMPS) {
     // Joshua basin uses a molded earthen lip; no timber planks above the tread.
     if (ramp.id.startsWith("desert-")) continue;
-    if(isSnowBank(ramp)){
-      const positions:number[]=[],indices:number[]=[],n=36;
-      const len=Math.hypot(ramp.heading.x,ramp.heading.z),fx=ramp.heading.x/len,fz=ramp.heading.z/len;
-      for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
-        const a=-5+9*j/n,b=-2.5+5*i/n;
-        const p={x:ramp.point.x+fx*a+fz*b,z:ramp.point.z+fz*a-fx*b};
-        positions.push(p.x,(snowBankSurface(ramp,p)??terrainHeight(p.x,p.z))+.012,p.z);
-        if(i<n&&j<n){const k=j*(n+1)+i;indices.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);}
-      }
-      const bank=geo(new THREE.BufferGeometry());bank.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));bank.setIndex(indices);bank.computeVertexNormals();
-      const mound=mesh(bank,mat("#edf3f3",{roughness:.98,side:THREE.DoubleSide}),[0,0,0],[1,1,1]);
-      mound.name=`snowbank-${ramp.id}`;mound.receiveShadow=true;
-      continue;
-    }
+    if(isSnowBank(ramp))continue;
     const headingLength = Math.hypot(ramp.heading.x, ramp.heading.z);
     const forward = {
       x: ramp.heading.x / headingLength,
@@ -1186,6 +1175,15 @@ export function createWorld(
   // Static procedural wood art is isolated and fully disposable.
   const skateGrove=createWorldSkateGrove(scene,groundHeight);
   const groveHalfpipe=createGroveHalfpipe(scene);
+  const oceanRails:Instance[]=[];
+  for(const side of [-1,1] as const){
+    for(let d=0;d<OCEAN_RAIL_LENGTH;d+=2){
+      const a=oceanRailPoint(side,d),b=oceanRailPoint(side,d+2);
+      oceanRails.push(segment(new THREE.Vector3(a.x,a.y,a.z),new THREE.Vector3(b.x,b.y,b.z),.07));
+    }
+  }
+  instances(cylinder,mat("#a2b3b4",{metalness:.7,roughness:.35}),oceanRails);
+
   canvas.dataset.mountainHalfpipe="absent";
   canvas.dataset.glacierCave="absent";
   canvas.dataset.mountainHalfpipeTriangles="0";
@@ -3464,6 +3462,33 @@ export function createWorld(
     try{window.localStorage.setItem(skateBestKey,String(next.best));}
     catch{/* Gameplay keeps its in-memory best. */}
   }
+  let oceanBalance:OceanBalance|null=null;
+  let oceanRailNoticeUntil=0;
+  const oceanRailHud=document.createElement("div");
+  oceanRailHud.style.cssText="display:none;position:absolute;bottom:145px;left:50%;transform:translateX(-50%);padding:8px 12px;border-radius:10px;background:#163d40ed;color:white;z-index:14;font:14px system-ui;text-align:center";
+  host.appendChild(oceanRailHud);
+  oceanRailHud.onclick=()=>{startOceanRail();canvas.focus();};
+  oceanRailHud.style.cursor="pointer";
+  oceanRailHud.setAttribute("role","status");
+  const oceanKeys=document.createElement("div");
+  oceanKeys.style.cssText="display:none;position:absolute;bottom:88px;left:50%;transform:translateX(-50%);gap:12px;z-index:15";
+  for(const key of ["a","d"] as const){
+    const button=document.createElement("button");button.textContent=key.toUpperCase();
+    button.style.cssText="padding:12px 24px;background:#163d40;color:white;border:1px solid #fff8;border-radius:10px;touch-action:manipulation";
+    button.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(oceanBalance&&!state.paused)oceanBalance=oceanBalanceKey(oceanBalance,key);canvas.focus();};
+    oceanKeys.appendChild(button);
+  }
+  host.appendChild(oceanKeys);
+  const splashMaterial=mat("#e0f7f5",{transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+  const oceanSplash=new THREE.Mesh(geo(new THREE.RingGeometry(.5,.7,32)),splashMaterial);
+  oceanSplash.rotation.x=-Math.PI/2;oceanSplash.visible=false;scene.add(oceanSplash);
+  let oceanSplashAt=-Infinity;
+  function startOceanRail(){
+    if(state.activity!=="skate"||oceanBalance||state.paused||aquatic!=="land"||airHeight>.1)return;
+    const side=([-1,1] as const).find(side=>distance(player,oceanRailPoint(side,0))<2&&Math.abs(playerY-oceanRailPoint(side,0).y)<1);
+    if(side===undefined)return;
+    oceanBalance=beginOceanBalance(side);halfpipeStall=null;grind=null;destination=null;clearInput();
+  }
   let halfpipeStall:HalfpipeStall|null=null;
   let halfpipeStallCooldown=0;
   let stallVisual:{position:THREE.Vector3;rotation:THREE.Quaternion}|null=null;
@@ -4054,6 +4079,13 @@ export function createWorld(
     if(e.target!==canvas&&!galleryTarget&&!(jetSki&&
       (e.target===document.body||host.contains(e.target as Node))))return;
     const key = e.key.toLowerCase();
+    if(oceanBalance){
+      if(key==="escape"){e.preventDefault();oceanBalance={...oceanBalance,phase:"falling",reason:"Bailed"};}
+      if(key==="a"||key==="d"){e.preventDefault();oceanBalance=oceanBalanceKey(oceanBalance,key,e.repeat);}
+      return;
+    }
+    if(key==="r"&&!e.repeat&&state.activity==="skate"){startOceanRail();if(oceanBalance){e.preventDefault();return;}}
+
     // F aligns the lens to an identical museum viewing pose near a framed
     // photograph. ESC returns to ordinary first-person walking immediately.
     if(galleryPhase==="inside"){
@@ -4223,6 +4255,7 @@ export function createWorld(
     return true;
   }
   function launchSkateTrick(name:SkateTrickName,assisted=false){
+    if(oceanBalance)return;
     if(state.activity!=="skate"||!state.entered||state.paused||document.hidden||
       aquatic!=="land"||jetSki||jetChoosing||discGolf.phase!=="off"||
       trial.phase==="armed"||trial.phase==="running"||
@@ -4266,6 +4299,7 @@ export function createWorld(
     }
   }
   function performAction() {
+    if(oceanBalance)return;
     if(skateLoopRide||skateRailGapRide)return;
     if(skateTunnelRide){launchAssistedSkateTrick();return;}
     if(skimHeat.phase==="riding"){doSkimAction("pop");return;}
@@ -4408,6 +4442,15 @@ export function createWorld(
       dt = worldFrameDelta(rawDelta);
     last = now;
     elapsed += dt;
+    oceanKeys.style.display=oceanBalance?.phase==="riding"?"flex":"none";
+    const splashAge=elapsed-oceanSplashAt;
+    oceanSplash.visible=splashAge<.9;
+    if(oceanSplash.visible){oceanSplash.scale.setScalar(1+splashAge*5);splashMaterial.opacity=.7*(1-splashAge/.9);}
+    if(!oceanBalance&&elapsed>oceanRailNoticeUntil){
+      const near=state.activity==="skate"&&aquatic==="land"&&([-1,1] as const).some(side=>distance(player,oceanRailPoint(side,0))<2&&Math.abs(playerY-oceanRailPoint(side,0).y)<1);
+      oceanRailHud.style.display=near?"block":"none";
+      if(near)oceanRailHud.textContent="Ocean rail · Tap here or R to start · Alternate A / D · Repeated key = splash";
+    }
     mobileJoysticks.setVisible(state.entered&&!state.paused&&!jetSki&&!jetChoosing&&
       discGolf.phase==="off"&&skimHeat.phase==="off");
     if(mobileJoysticks.enabled){
@@ -4782,6 +4825,19 @@ export function createWorld(
             commitSkateTrick(scoreSkateRailGap(skateTrick,advanced.ride.id,
               elapsed,advanced.ride.speed));
           }
+        }
+      } else if(oceanBalance){
+        oceanBalance=stepOceanBalance(oceanBalance,dt);
+        const p=oceanBalancePose(oceanBalance);
+        player={x:p.x,z:p.z};playerY=p.y;travel={point:player,heading:{x:-24/Math.hypot(24,4),z:oceanBalance.side*4/Math.hypot(24,4)},speed:4};
+        airHeight=oceanBalance.phase==="riding"?0:Math.max(.04,p.y-SEA_SURFACE);verticalSpeed=-12*oceanBalance.fallTime;
+        oceanRailHud.textContent=`A ↔ D · ${oceanBalance.distance.toFixed(1)} / ${OCEAN_RAIL_LENGTH} m · Balance ${Math.round(oceanBalance.stability*100)}%`;
+        oceanRailHud.style.display="block";
+        if(oceanBalance.phase==="done"){
+          oceanRailHud.textContent=`${oceanBalance.reason} · ${oceanBalance.distance.toFixed(1)} m · Splash! Dive to explore`;
+          oceanSplash.position.set(p.x,SEA_SURFACE+.06,p.z);oceanSplashAt=elapsed;
+          oceanRailNoticeUntil=elapsed+5;oceanBalance=null;travel.speed=0;clearInput();
+          swimDepth=targetDepth=0;airHeight=verticalSpeed=0;playerY=SEA_SURFACE-.42;setAquaticMode("surface");
         }
       } else if (halfpipeStall && state.activity==="skate" && distance(player,halfpipeStall.point)<1) {
         player={...halfpipeStall.point};travel={point:player,heading:{x:halfpipeStall.side,z:0},speed:0};
@@ -5174,6 +5230,7 @@ export function createWorld(
               lastRampAt = elapsed;
               lastRampId = ramp.id;
               verticalSpeed = ramp.impulse;
+              if(modeForRamp==="ski"&&isSnowBank({id:ramp.id,point:player,heading:travel.heading}))travel.speed*=.55;
               airHeight = 0.03;
               // A fast, deliberate quarterpipe launch earns a stylish trick
               // without requiring a second, midair keypress from visitors.
@@ -5252,7 +5309,7 @@ export function createWorld(
       if(isRideMode(watchedRideMode)&&caveLayer==="surface"&&
          aquatic==="land"&&!jetSki&&!jetChoosing&&
          discGolf.phase==="off"&&skimHeat.phase==="off"){
-        const controlled=(watchedRideMode==="skate"&&onSkateTransition(player))||!!ride||!!grind||!!climb||!!skateLoopRide||
+        const controlled=!!oceanBalance||(watchedRideMode==="skate"&&onSkateTransition(player))||!!ride||!!grind||!!climb||!!skateLoopRide||
           !!skateTunnelRide||!!skateRailGapRide||
           bigAir.phase==="armed"||bigAir.phase==="flying";
         const grounded=airHeight<=.03&&Math.abs(verticalSpeed)<.15;
@@ -5633,6 +5690,10 @@ export function createWorld(
         if(pipeContact){
           explorer.position.copy(pipeContact.position);
           explorer.quaternion.copy(pipeContact.rotation);
+        }
+        if(oceanBalance){
+          const p=oceanBalancePose(oceanBalance);explorer.position.set(p.x,p.y+.1311,p.z);
+          explorer.rotation.set(oceanBalance.phase==="falling"?-.55:0,-Math.PI/2,Math.sin(elapsed*9)*(1-oceanBalance.stability)*.25);
         }
         if(halfpipeStall&&mode==="skate"){
           const stallPose=halfpipeStallPose(halfpipeStall);
@@ -8065,6 +8126,7 @@ export function createWorld(
       const requestedAction = next.actionSerial !== lastAction;
       const requestedWaterAction = next.waterActionSerial !== lastWaterAction;
       if (changedActivity) {
+        oceanBalance=null;oceanRailHud.style.display="none";
         halfpipeStall=null;stallControls.style.display="none";
         classicSkiSpin=initialClassicSkiSpin();
         skiTrickNotice.style.display="none";skiTrickNoticeUntil=0;
@@ -8482,7 +8544,7 @@ export function createWorld(
         }
       }
       if (state.paused) {
-        stallControls.style.display="none";
+        stallControls.style.display="none";oceanKeys.style.display="none";oceanRailHud.style.display="none";
         mobileJoysticks.setVisible(false);
         clearInput();
         resetRideBoost();
@@ -8498,6 +8560,7 @@ export function createWorld(
       mysticElectricity.dispose();
       mysticForest.dispose();
       scene.remove(coastalRayRoot);
+      oceanRailHud.remove();oceanKeys.remove();
       stallControls.remove();
       skateGrove.dispose();groveHalfpipe.dispose();
       mobileJoysticks.dispose();

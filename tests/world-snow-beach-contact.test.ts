@@ -5,7 +5,7 @@ import {beachSurfaceHeight,BEACH_GRID} from '../lib/world/beachSurface';
 import {terrainHeight,worldFloorHeight} from '../lib/world/model';
 import {northShoreZ} from '../lib/world/skimboarding';
 import {RIDE_RAMPS,rampSurface,groundHeight,stepTravel,type Travel} from '../lib/world/activities';
-import {isSnowBank,snowBankSurface} from '../lib/world/snowBank';
+import {isSnowBank,snowBankSurface,snowBankTerrainSurface} from '../lib/world/snowBank';
 import {skateSurfaceContact} from '../components/world/halfpipeSkateContact';
 import {GROVE_HALFPIPE as H,HALFPIPE_EDGE} from '../lib/world/groveHalfpipe';
 test('snow mounds meet terrain at every edge and share collision profiles',()=>{
@@ -13,7 +13,7 @@ test('snow mounds meet terrain at every edge and share collision profiles',()=>{
  for(const r of banks){
   for(const a of [-5,-3,0,2,4])for(const b of [-2.5,-1,0,1,2.5]){
    const p={x:r.point.x+b,z:r.point.z+a};const y=snowBankSurface(r,p)!;
-   assert.equal(rampSurface(r,p),y);assert.ok(groundHeight(p)>=y-1e-8);
+   assert.equal(rampSurface(r,p),snowBankTerrainSurface(r,p));assert.ok(groundHeight(p)>=(snowBankTerrainSurface(r,p)??0)-1e-8);
    assert.ok(y>=terrainHeight(p.x,p.z));
    if(a===-5||a===4||Math.abs(b)===2.5)assert.equal(y,terrainHeight(p.x,p.z));
   }

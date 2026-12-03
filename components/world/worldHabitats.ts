@@ -7,7 +7,7 @@ import { discGolfOpeningClearance, discGolfCourseClearance } from "@/lib/world/d
 import { RAINFOREST_CANOPY_WILDLIFE, RAINFOREST_REPTILES, DESERT_ECOLOGY_ANCHORS } from "@/lib/world/ecology";
 import { skimBeachClearance } from "@/lib/world/skimboarding";
 import { DESERT_JUMPS, desertGapBypassPoints, jumpWorld } from "@/lib/world/desertTrack";
-import {joshuaTreeSites} from "@/lib/world/joshuaTrees";
+import {joshuaHabitat,joshuaTreeSites} from "@/lib/world/joshuaTrees";
 import {
   terrainHeight,
   distance,
@@ -258,7 +258,7 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
         continue;
       const y = terrainHeight(x, z),
         upper = z < -22;
-      if (upper && i % 2 === 0) {
+      if (upper && i % 2 === 0 && joshuaHabitat(p)) {
         const h = 2.5 + random() * 2;
         stem(b, "#847666", V(x, y, z), V(x, y + h, z), 0.19);
         // Bark ribs on irregular branching trunks, blue-green spiky crowns.
@@ -393,15 +393,15 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
         const root=V(x,y+height*(.48+arm*.035),z);
         const tip=V(x+Math.cos(a)*(.70+arm*.12),
           y+height*(.86+arm*.03),z+Math.sin(a)*(.70+arm*.12));
-        stem(b,arm%2?"#847463":"#746657",root,tip,.115);
-        for(let spike=0;spike<14;spike++){
-          const angle=spike*Math.PI*2/14+index*.31;
-          const rise=.18+(.1*(spike%3));
-          const length=.53+(spike%4)*.07;
-          const end=V(tip.x+Math.cos(angle)*length,
-            tip.y+rise,tip.z+Math.sin(angle)*length);
-          stem(b,spike%3===0?"#a2ac7a":spike%2?"#728b7c":"#8e9e78",
-            tip,end,.031);
+        const elbow=V((root.x+tip.x)*.5,root.y+(tip.y-root.y)*.25,(root.z+tip.z)*.5);
+        stem(b,"#746657",root,elbow,.15);stem(b,"#847463",elbow,tip,.10);
+        for(let spike=0;spike<28;spike++){
+          const angle=spike*2.39996+index*.31;
+
+
+
+          add(b,leaf,spike%3===0?"#a2ac7a":spike%2?"#728b7c":"#8e9e78",
+            tip.x,tip.y,tip.z,.055,.65,.055,Math.cos(angle)*1.1,angle,Math.sin(angle)*1.1);
         }
         add(b,leaf,arm%2?"#6f8074":"#879b7c",
           tip.x,tip.y-.12,tip.z,.22,.38,.22);

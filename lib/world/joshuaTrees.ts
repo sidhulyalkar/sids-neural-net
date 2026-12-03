@@ -1,8 +1,9 @@
 import {desertTrackSampleAt,desertTrackFrame,DESERT_TRACK_LENGTH,
  desertTrackClearance,desertBypassClearance,DESERT_JUMPS} from "./desertTrack";
 import {terrainHeight,isWater,REGIONS,type Point} from "./model";
-import {sportClearance} from "./activities";
+import {onSnow,sportClearance} from "./activities";
 
+export const joshuaHabitat=(p:Point)=>p.x>=24&&p.x<=58&&p.z>=-59&&p.z<=4&&!isWater(p)&&!onSnow(p)&&terrainHeight(p.x,p.z)<8;
 export type JoshuaTreeSite=Point&{height:number;arms:number;rotation:number};
 /** Restores a readable living Joshua forest along both sides of the course.
  * Sampling is DETERMINISTIC and follows the real serpentine centerline, not
@@ -11,7 +12,7 @@ export type JoshuaTreeSite=Point&{height:number;arms:number;rotation:number};
  */
 export function joshuaTreeSites():JoshuaTreeSite[]{
  const trees:JoshuaTreeSite[]=[];
- const steps=Math.ceil(DESERT_TRACK_LENGTH/5.0);
+ const steps=Math.ceil(DESERT_TRACK_LENGTH/1.5);
  for(let i=0;i<steps;i++){
   const s=(i+.41)*DESERT_TRACK_LENGTH/steps;
   const frame=desertTrackFrame(desertTrackSampleAt(s));
@@ -20,7 +21,7 @@ export function joshuaTreeSites():JoshuaTreeSite[]{
   const x=frame.center.x-side*frame.tangent.z*spread;
   const z=frame.center.z+side*frame.tangent.x*spread;
   const p={x,z};
-  if(x<19||x>58||z< -59||z>4||isWater(p)||
+  if(!joshuaHabitat(p)||
      desertTrackClearance(p)||desertBypassClearance(p)||
      sportClearance(p)||
      REGIONS.some(r=>Math.hypot(x-r.point.x,z-r.point.z)<4.8)||

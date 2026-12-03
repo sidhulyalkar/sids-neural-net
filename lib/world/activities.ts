@@ -1,5 +1,5 @@
 import {beachSurfaceHeight} from "./beachSurface";
-import {isSnowBank,snowBankSurface} from "./snowBank";
+import {isSnowBank,snowBankTerrainSurface} from "./snowBank";
 import {constrainHalfpipeMove,groveHalfpipeSurface,groveHalfpipeClearance,halfpipeTravelScale,halfpipeRollback} from "./groveHalfpipe";
 import {groveSpineSurface,groveSpineClearance} from "./groveSpine";
 import { desertTrackClearance, desertTrackGroundRoute, DESERT_JUMPS } from "./desertTrack";
@@ -624,7 +624,7 @@ export function rampImpulseAt(
       (heading.x * ramp.heading.x + heading.z * ramp.heading.z) /
       (headingLength * rampLength);
     if (dot < 0.25) continue;
-    return { id: ramp.id, impulse: Math.min(9, ramp.lift + speed * 0.16) };
+    return { id: ramp.id, impulse: isSnowBank(ramp)&&mode==="ski"?Math.min(10.5,ramp.lift+2+speed*.2):Math.min(9, ramp.lift + speed * 0.16) };
   }
   return null;
 }
@@ -762,7 +762,7 @@ export function sportClearance(p: Point) {
 
 /** Plank surface and support use the same sloped deck, ending at the launch point. */
 export function rampSurface(ramp: (typeof RIDE_RAMPS)[number], p: Point) {
-  if(isSnowBank(ramp))return snowBankSurface(ramp,p);
+  if(isSnowBank(ramp))return snowBankTerrainSurface(ramp,p);
   // Once a timber kicker has been removed from the ski-face scene, its
   // exported support query must not resurrect a phantom deck either.
   // The Joshua step is earthen terrain, not a disconnected timber platform.
