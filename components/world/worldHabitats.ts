@@ -1,5 +1,7 @@
+import {createHabitatAnimalGeometry,habitatAnimalTransform,type HabitatAnimal} from "./worldHabitatFauna";
 import * as THREE from "three/src/Three.Core.js";
 import type {CameraVolume} from "@/lib/world/cameraVisibility";
+import { createFoldedBirdWingGeometry, createFoliageBladeGeometry } from "./worldFaunaGeometry";
 import { GeometryBatch } from "./worldGeometry";
 import { biomeAt, DESERT_FORMATIONS, smooth, understoryDensityAt } from "@/lib/world/biomes";
 import { BOULDER_HOLDS, sportClearance } from "@/lib/world/activities";
@@ -25,11 +27,8 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
   const sphere = new THREE.SphereGeometry(1, 8, 5),
     branch = new THREE.CylinderGeometry(0.7, 1, 1, 5),
     leaf = new THREE.ConeGeometry(1, 1, 4);
-  const bladeShape = new THREE.Shape();
-  bladeShape.moveTo(0, 0);
-  bladeShape.quadraticCurveTo(-0.36, 0.45, 0, 1);
-  bladeShape.quadraticCurveTo(0.36, 0.45, 0, 0);
-  const blade = new THREE.ShapeGeometry(bladeShape, 2);
+  const blade = createFoliageBladeGeometry();
+  const birdWing = createFoldedBirdWingGeometry();
   const material = new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.95,
@@ -189,6 +188,16 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
         p.z,0.32,0.027,0.43,0,i*0.3);
     }
   }
+  const faunaGeometry=new Map<HabitatAnimal,THREE.BufferGeometry>();
+  const placeFauna=(batch:GeometryBatch,kind:HabitatAnimal,x:number,z:number,scale=1,heading=0)=>{
+    let geometry=faunaGeometry.get(kind);
+    if(!geometry){geometry=createHabitatAnimalGeometry(kind);faunaGeometry.set(kind,geometry);}
+    const feet:readonly (readonly [number,number])[]=kind==="roadrunner"?[[-.11,-.13],[.11,-.13],[-.11,.09],[.11,.09]]:
+      kind==="frog"?[[-.28,-.29],[.28,-.29],[-.18,.34],[.18,.34]]:
+      [[-.40,-.28],[.40,-.28],[-.40,.28],[.40,.28]];
+    const t=habitatAnimalTransform(x,z,heading,scale,terrainHeight,feet);
+    batch.add(geometry,null,t.position,t.scale,t.rotation);
+  };
   // Basking reptiles, small coiled snakes and one roadrunner are intentionally
   // still life. They never become bike hazards, threats or chase targets.
   for(const [i,animal] of DESERT_ECOLOGY_ANCHORS.entries()){
@@ -207,33 +216,8 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
       for(const side of [-1,1])
         add(granite,sphere,"#342e25",previous.x+side*.078,previous.y+.047,
           previous.z+.09,.022,.022,.018);
-    } else if(animal.kind==="roadrunner"){
-      add(granite,sphere,"#6d6257",x,y+.54,z,.22,.25,.49);
-      add(granite,sphere,"#817668",x,y+.9,z+.37,.15,.17,.19);
-      add(granite,leaf,"#bca97e",x,y+.86,z+.64,.10,.10,.31,Math.PI/2);
-      for(const side of [-1,1]){
-        stem(granite,"#8d6b53",V(x+side*.10,y+.32,z),
-          V(x+side*.13,y+.04,z+.07),.033);
-        stem(granite,"#7b705c",V(x+side*.12,y+.51,z-.3),
-          V(x+side*.24,y+.61,z-1.0),.05);
-      }
     } else {
-      const big=animal.kind==="chuckwalla";
-      add(granite,sphere,big?"#867f66":"#b5a27c",x,y+.17,z,
-        big?.37:.26,big?.22:.12,big?.53:.45);
-      add(granite,sphere,"#9b8f70",x,y+.20,z+.49,.17,.13,.23);
-      for(const side of [-1,1]){
-        for(const front of [-1,1])
-          stem(granite,"#7c765b",V(x+side*.23,y+.16,z+front*.26),
-            V(x+side*.42,y+.04,z+front*.4),.048);
-        add(granite,sphere,"#2f3027",x+side*.11,y+.28,z+.64,.025,.025,.022);
-      }
-      let prev=V(x,y+.12,z-.40);
-      for(let t=1;t<=7;t++){
-        const next=V(x+Math.sin(t*.33)*.10,y+.1-t*.009,z-.4-t*.18);
-        stem(granite,big?"#85795e":"#ab9d7e",prev,next,.09*(1-t/9));
-        prev=next;
-      }
+      placeFauna(granite,animal.kind,x,z,animal.scale,i*.7);
     }
   }
   finish(granite, "desert-granite");
@@ -569,9 +553,9 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
               x + Math.cos(a) * 1.9,
               y + h - 0.2 + Math.sin(a * 2) * 0.35,
               z + Math.sin(a) * 1.9,
-              3.0,
-              1.55,
-              2.9,
+              2.5,
+              0.92,
+              2.4,
             );
             // Every prominent leaf belongs to a real branch tip, not a
             // freestanding shape several metres above the ground.
@@ -771,6 +755,10 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
       stem(animals,"#574b3d",V(x+side*.14,y-.20,z),
         V(x+side*.2,monkeyPerch.y+.03,z+.15),.065);
     }
+    for(const side of [-1,1]) {
+      add(animals,sphere,"#292b24",x+side*.075,y+.40,z+.23,.018,.020,.016);
+      add(animals,sphere,"#a48f73",x+side*.21,y+.38,z+.06,.045,.065,.035);
+    }
     let previous=V(x,y-.2,z-.17);
     for(let k=1;k<=8;k++){
       const t=k/8,to=V(x+Math.sin(t*2.7)*.65,
@@ -783,33 +771,7 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
     [48, 39],
   ]) {
     if (clear({ x, z }) || biomeAt({ x, z }).weights.rainforest < 0.35) continue;
-    const y = terrainHeight(x, z) + 0.12;
-    add(animals, sphere, "#628444", x, y, z, 0.2, 0.12, 0.22);
-    add(animals, sphere, "#799255", x, y + 0.1, z + 0.12, 0.16, 0.1, 0.13);
-    for (const side of [-1, 1]) {
-      add(
-        animals,
-        sphere,
-        "#486e3e",
-        x + side * 0.19,
-        y - 0.02,
-        z - 0.1,
-        0.12,
-        0.08,
-        0.2,
-      );
-      add(
-        animals,
-        sphere,
-        "#202b20",
-        x + side * 0.09,
-        y + 0.18,
-        z + 0.19,
-        0.028,
-        0.03,
-        0.028,
-      );
-    }
+    placeFauna(animals,"frog",x,z,1,.4);
   }
   // Authored wildlife lives on actual branch forks. The previous lone toucan
   // was almost indistinguishable from a dark blob at walking distance.
@@ -839,8 +801,8 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
       add(animals, sphere, "#f0e4c8", bx, by + 0.83, bz + 0.29, 0.15, 0.12, 0.042);
       add(animals, sphere, "#292b24", bx, by + 0.72, bz + 0.34, 0.105, 0.09, 0.12);
       for (const side of [-1, 1]) {
-        add(animals, leaf, wing, bx + side * 0.25, by + 0.35, bz - 0.08,
-          0.15, 0.62, 0.19, side * 0.25, 0, side * 0.12);
+        add(animals, birdWing, wing, bx + side * 0.25, by + 0.65, bz - 0.08,
+          1, 0.68, 0.75, 0, 0, side * 0.08);
         add(animals, sphere, "#1d211d", bx + side * 0.105, by + 0.90, bz + 0.31, 0.020, 0.025, 0.017);
         stem(animals, "#3a3329", V(bx + side * 0.09, by + 0.12, bz),
           V(bx + side * 0.09, by - 0.08, bz + 0.09), 0.028);
@@ -871,8 +833,8 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
       add(animals,leaf,"#d4a35a",bx,by+.59,bz+.28,
         .09,.14,.21,Math.PI/2);
       for(const side of [-1,1]){
-        add(animals,leaf,side===1?"#287b68":"#416d90",
-          bx+side*.20,by+.28,bz-.13,.17,.43,.18,side*.24,0);
+        add(animals,birdWing,side===1?"#287b68":"#416d90",
+          bx+side*.20,by+.49,bz-.08,1,.48,.6,0,0,side*.08);
         add(animals,sphere,"#202c27",bx+side*.13,
           by+.76,bz+.23,.022,.024,.018);
         stem(animals,"#3f5141",V(bx+side*.08,by+.12,bz-.1),
@@ -946,10 +908,12 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
         V(prev.x+side*.079,prev.y+.18,prev.z+.11),.022);
   }
   finish(animals, "rainforest-canopy-fauna");
+  for(const geometry of faunaGeometry.values())geometry.dispose();
   sphere.dispose();
   branch.dispose();
   leaf.dispose();
   blade.dispose();
+  birdWing.dispose();
   return {
     cameraOccluders:cameraOccluders as readonly CameraVolume[],
     joshuaTreeCount:plantedJoshua.length,

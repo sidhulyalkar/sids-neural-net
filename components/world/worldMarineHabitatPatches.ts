@@ -1,6 +1,6 @@
 import * as THREE from "three/src/Three.Core.js";
 import { GeometryBatch } from "./worldGeometry";
-import { createFishGeometry } from "./worldFaunaGeometry";
+import { createTropicalFishGeometry, createFoliageBladeGeometry, createFishGeometry } from "./worldFaunaGeometry";
 import { SEA_SURFACE, seaFloorHeight } from "@/lib/world/model";
 import {
   MARINE_HABITAT_PATCHES, marineHabitatPoint,
@@ -27,32 +27,7 @@ export function buildShape(kind: MarineKind): THREE.BufferGeometry {
     g.dispose();
   };
   const stone = "#dddddd", pale = "#faf7ee";
-  if(kind==="clownfish"||kind==="angelfish"){
-    const clown=kind==="clownfish";
-    const body=clown?"#e6a24c":"#e8d99d";
-    add(new THREE.SphereGeometry(1,12,8),body,[0,0,0],
-      clown?[.25,.36,.59]:[.14,.66,.62]);
-    // Clownfish white bars are baked into each one-draw geometry.
-    if(clown)for(const z of [-.28,.22]){
-      add(new THREE.SphereGeometry(1,10,7),"#f8f3dc",[0,0,z],
-        [.252,.34,.11]);
-    }
-    add(new THREE.ConeGeometry(.31,.62,5),clown?"#b96d50":"#ccac74",
-      [0,0,-.75],[1,.8,.35],[Math.PI/2,0,0]);
-    for(const side of [-1,1]){
-      add(new THREE.SphereGeometry(.075,6,5),"#333735",
-        [side*(clown?.245:.14),.13,.43],[.7,.7,.7]);
-      add(new THREE.ConeGeometry(.32,.72,4),clown?"#be794f":"#e0c68e",
-        [side*(clown?.20:.12),.28,-.16],[.36,.70,.62],[0,0,side*.40]);
-    }
-    if(!clown){
-      add(new THREE.ConeGeometry(.44,1.16,4),"#dbc38b",
-        [0,.72,-.17],[.60,1,.32],[0,0,.10]);
-      add(new THREE.ConeGeometry(.39,.93,4),"#d6bca1",
-        [0,-.64,-.19],[.65,.85,.30],[0,0,Math.PI]);
-    }
-    return batch.finish();
-  }
+  if(kind==="clownfish"||kind==="angelfish")return createTropicalFishGeometry(kind);
   if (kind === "boulder") {
     add(new THREE.DodecahedronGeometry(1,0),stone,[0,0,0],[1.25,.76,1.02]);
     add(new THREE.IcosahedronGeometry(1,0),"#a7b9b2",[-.29,.22,-.32],[.72,.38,.62]);
@@ -66,9 +41,9 @@ export function buildShape(kind: MarineKind): THREE.BufferGeometry {
     add(new THREE.CylinderGeometry(.045,.09,2.7,5),"#b4c5a0",[0,1.35,0],[1,1,1]);
     for(let i=0;i<5;i++) {
       const angle=i*2.399963;
-      add(new THREE.ConeGeometry(.31,1.35,4),"#91ba83",
+      add(createFoliageBladeGeometry(),"#91ba83",
         [Math.sin(angle)*.24,.8+i*.39,Math.cos(angle)*.24],
-        [1,.84,1],[Math.cos(angle)*.35,angle,-Math.sin(angle)*.35]);
+        [.31,1.35,1],[Math.cos(angle)*.35,angle,-Math.sin(angle)*.35]);
     }
   } else if (kind === "branch-coral") {
     for(let i=0;i<7;i++) {
