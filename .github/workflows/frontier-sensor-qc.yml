@@ -50,6 +50,15 @@ jobs:
       - name: Warning-free lint
         run: npm run lint
 
+      - name: Ensure media fixture tools are available
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+
       - name: Full unit suite
         run: npm test
 

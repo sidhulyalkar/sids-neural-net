@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { captions, interludes, legNotes } from '../src/data/marineJournal';
 import {
@@ -182,9 +182,15 @@ test('species only filmed on Sid’s own footage are never listed as met without
 test('the import brings every kept clip of each animal, best first, each file once', () => {
   const dir = mkdtempSync(join(tmpdir(), 'klip-showcase-'));
   const out = mkdtempSync(join(tmpdir(), 'klip-media-'));
-  const mediaJson = join(process.cwd(), 'src/data/marineMedia.json');
-  const before = readFileSync(mediaJson, 'utf8');
+  const fixtureRoot = mkdtempSync(join(tmpdir(), 'klip-repository-'));
+  const mediaJson = join(fixtureRoot, 'src/data/marineMedia.json');
+  const importer = join(fixtureRoot, 'scripts/import-klip-marine.py');
   try {
+    mkdirSync(join(fixtureRoot, 'src/data'), { recursive: true });
+    mkdirSync(join(fixtureRoot, 'scripts'));
+    copyFileSync(join(process.cwd(), 'scripts/import-klip-marine.py'), importer);
+    copyFileSync(join(process.cwd(), 'src/data/marineMedia.json'), mediaJson);
+    copyFileSync(join(process.cwd(), 'src/data/marineTrips.json'), join(fixtureRoot, 'src/data/marineTrips.json'));
     mkdirSync(join(dir, 'media'));
     const clip = (id: string, animal: string, extra: object = {}) => ({
       id, animal, date: '2024-12-27', durationS: 4, width: 1920, height: 1080, ...extra,
@@ -209,7 +215,7 @@ test('the import brings every kept clip of each animal, best first, each file on
       JSON.parse(
         execFileSync(
           'python3',
-          ['scripts/import-klip-marine.py', '--showcase', dir, '--media-out', out,
+          [importer, '--showcase', dir, '--media-out', out,
             '--media-base', 'https://media.example.com/marine', ...extra],
           { encoding: 'utf8' },
         ),
@@ -231,7 +237,7 @@ test('the import brings every kept clip of each animal, best first, each file on
     assert.equal(floor.imported.shark, '3 clips: 5 4 4');
     const refused = (...extra: string[]) =>
       assert.throws(() =>
-        execFileSync('python3', ['scripts/import-klip-marine.py', '--showcase', dir, '--dry-run', ...extra], {
+        execFileSync('python3', [importer, '--showcase', dir, '--dry-run', ...extra], {
           stdio: 'pipe',
         }),
       );
@@ -243,7 +249,7 @@ test('the import brings every kept clip of each animal, best first, each file on
     writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ highlights }));
     refused(); // not a Klip showcase
   } finally {
-    writeFileSync(mediaJson, before);
+    rmSync(fixtureRoot, { recursive: true, force: true });
     rmSync(dir, { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });
   }
