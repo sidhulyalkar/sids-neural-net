@@ -1,6 +1,6 @@
 import { createAlpineWildlife } from "./worldAlpineWildlife";
 import {isSnowBank,snowBankSurface} from "@/lib/world/snowBank";
-import {COASTAL_RAY_COUNT,coastalRaySample} from "@/lib/world/coastalRays";
+import {createCoastalRayVisual} from "./worldCoastalRayVisual";
 import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shastaRamp";
 import {GROVE_HALFPIPE,HALFPIPE_GRIND_END_MARGIN,groveHalfpipeSurface,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall} from "@/lib/world/groveHalfpipe";
 import {halfpipeStallPose,skateSurfaceContact,onSkateTransition,advanceHalfpipeStance} from "./halfpipeSkateContact";
@@ -3202,8 +3202,7 @@ export function createWorld(
     baseY: number;
   };
   const tropicalRays: TropicalRay[] = [];
-  const coastalRays:TropicalRay[]=[];
-  const coastalRayRoot=new THREE.Group();coastalRayRoot.name="shore-visible-mantas";scene.add(coastalRayRoot);
+  const coastalRayVisual=createCoastalRayVisual(scene,rayGeo,shastaBodyGeo,cylinder,cone);
   const coastalRayMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
   function makeTropicalRay(
     kind: TropicalRay["kind"],
@@ -3213,7 +3212,6 @@ export function createWorld(
     speed: number,
     phase: number,
     baseY: number,
-    coastal=false,
   ) {
     const group = new THREE.Group();
     const scale =
@@ -3278,18 +3276,13 @@ export function createWorld(
         });
       instances(shastaBodyGeo, mat("#d8e1d5", { flatShading: false }), spots, false, group);
     }
-    (coastal?coastalRayRoot:tropicalReefRoot).add(group);
-    (coastal?coastalRays:tropicalRays).push({ object: group, kind, radiusX, radiusZ, speed, phase, baseY });
+    tropicalReefRoot.add(group);
+    tropicalRays.push({ object: group, kind, radiusX, radiusZ, speed, phase, baseY });
   }
   makeTropicalRay("manta", "#526870", 8.5, 13.5, 0.075, 0.2, -5.4);
   makeTropicalRay("eagle", "#65716a", 7.2, 10.5, 0.095, 2.1, -4.2);
   makeTropicalRay("sting", "#a48e6b", 5.8, 8.2, 0.11, 4.0, -3.6);
 
-  for(let i=0;i<COASTAL_RAY_COUNT;i++){
-    makeTropicalRay("manta",i%2?"#344e58":"#243e49",3,5,.075,i*2.1,SEA_SURFACE-.9,true);
-    const ray=coastalRays[i].object,sample=coastalRaySample(i,0);
-    ray.scale.setScalar(i%2?.78:1);ray.position.set(sample.x,sample.y,sample.z);ray.rotation.y=sample.yaw;
-  }
   const tropicalSharks: THREE.Group[] = [];
   for (let i = 0; i < 3; i++) {
     const shark = new THREE.Group();
@@ -7806,12 +7799,9 @@ export function createWorld(
       snowAttribute.needsUpdate = true;
     }
 
-    coastalRayRoot.visible=galleryPhase!=="inside"&&caveLayer==="surface";
-    if(coastalRayRoot.visible)coastalRays.forEach((ray,i)=>{
-      const p=coastalRaySample(i,coastalRayMotion.matches?0:elapsed);
-      ray.object.position.set(p.x,p.y,p.z);ray.object.rotation.set(0,p.yaw,p.bank);
-    });
-    canvas.dataset.coastalRayCount=String(COASTAL_RAY_COUNT);
+    coastalRayVisual.update(coastalRayMotion.matches?0:elapsed,galleryPhase!=="inside"&&caveLayer==="surface");
+    canvas.dataset.coastalRayCount=String(coastalRayVisual.count);
+    canvas.dataset.coastalRayBatches=String(coastalRayVisual.draws);
     // Reef animals move on simple deterministic paths so the coast feels alive.
     // Skip all aquatic animation work while the reef group is hidden on land.
     if (reefRoot.visible) {
@@ -8141,6 +8131,13 @@ export function createWorld(
       canvas.dataset.fps = fps.toFixed(0);
       canvas.dataset.drawCalls = String(renderer.info.render.calls);
       canvas.dataset.triangles = String(renderer.info.render.triangles);
+      if(perfAudit){
+        canvas.dataset.worldResourceCounts=JSON.stringify({
+          geometries:renderer.info.memory.geometries,
+          textures:renderer.info.memory.textures,
+          programs:renderer.info.programs?.length??0,
+        });
+      }
       let visibleRenderables = 0;
       scene.traverseVisible((object) => {
         if (object instanceof THREE.Mesh ||
@@ -8633,7 +8630,7 @@ export function createWorld(
       arcadeGraffiti.dispose();
       mysticElectricity.dispose();
       mysticForest.dispose();
-      scene.remove(coastalRayRoot);
+      coastalRayVisual.dispose();
       stallControls.remove();
       skateGrove.dispose();groveHalfpipe.dispose();
       mobileJoysticks.dispose();

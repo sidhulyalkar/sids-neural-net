@@ -88,6 +88,12 @@ try{
  await native.waitForFunction(()=>{const d=document.querySelector("canvas")?.dataset;return !!d?.worldPhaseTiming&&Object.values(JSON.parse(d.worldPhaseTiming)).every(p=>p.count>0&&Number.isFinite(p.p95));},{},{timeout:60000});
  const frameEvidence=await native.locator("canvas").evaluate(c=>({phases:JSON.parse(c.dataset.worldPhaseTiming),fps:c.dataset.fps,p95:c.dataset.frameP95,drawCalls:c.dataset.drawCalls,triangles:c.dataset.triangles,dpr:c.dataset.dpr,poses:c.dataset.worldWildlifePoses,skipped:c.dataset.worldWildlifeSkipped}));
  await writeFile(out+"/native-frame-phases.json",JSON.stringify(frameEvidence,null,2));
+ const resourceEvidence=await native.locator("canvas").evaluate(c=>JSON.parse(c.dataset.worldResourceCounts));
+ assert.ok(Number.isInteger(resourceEvidence.geometries)&&resourceEvidence.geometries>0);
+ assert.ok(Number.isInteger(resourceEvidence.textures)&&resourceEvidence.textures>=0);
+ assert.equal(await native.locator("canvas").getAttribute("data-coastal-ray-batches"),"4");
+ await writeFile(out+"/native-resource-counts.json",JSON.stringify(resourceEvidence,null,2));
+ results.push("unified graphics resource counters and coastal batch budget");
  results.push("native CPU frame-phase attribution");
  await native.screenshot({path:out+"/native-scooter.png"});
  await native.locator("canvas").focus();await native.keyboard.down("Space");await native.keyboard.up("Space");
