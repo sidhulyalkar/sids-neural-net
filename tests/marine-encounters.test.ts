@@ -5,13 +5,19 @@ import test from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { captions, interludes, legNotes } from '../src/data/marineJournal';
 import {
   bestOfEach,
   clipKey,
+  earthUrl,
+  journal,
+  journalClips,
+  legFor,
   notYetShown,
   encountered,
   localFacts,
   marineSpecies,
+  mediaFor,
   momentOf,
   photosFor,
   placesOf,
@@ -67,10 +73,36 @@ test('the reel has one best clip per filmed animal and the theatre has every cli
     shown.reduce((n, s) => n + s.media.length, 0),
   );
   for (const s of shown) assert.equal(reel.find((r) => r.speciesId === s.id)?.video, s.media[0].video);
+  assert.equal(journalClips().length, playlist().length);
+});
+
+test('the journal: trips as chapters, animals by the day first filmed, each place in Google Earth', () => {
+  const chapters = journal();
+  assert.deepEqual(chapters.map((c) => c.trip.id), ['french-polynesia-2024', 'los-cabos-2025']);
+  for (const c of chapters) {
+    const dates = c.entries.map((e) => e.date);
+    assert.deepEqual(dates, [...dates].sort());
+    for (const e of c.entries) for (const clip of e.clips) assert.equal(tripFor(clip.date)?.id, c.trip.id);
+    for (const l of c.trip.legs) assert.match(earthUrl(l), /^https:\/\/earth\.google\.com\/web\/@-?\d/);
+  }
+  const anchors = chapters.flatMap((c) => c.entries.map((e) => e.anchor));
+  assert.equal(new Set(anchors).size, anchors.length);
+  // an animal met on two trips gets its facts once, the first time
+  const fish = chapters.flatMap((c) => c.entries).filter((e) => e.species.id === 'fish');
+  assert.deepEqual(fish.map((e) => e.first), [true, false]);
+});
+
+test('every filmed animal links to where its facts come from, and every fact has its question', () => {
+  for (const s of encountered()) {
+    assert.ok(s.sources?.length, `${s.id} has no source`);
+    for (const src of s.sources!) assert.match(src.href, /^https:\/\//);
+    assert.ok(!s.asks || s.asks.length === s.remarkable.length, `${s.id}: ${s.asks?.length} questions for ${s.remarkable.length} facts`);
+  }
 });
 
 test('a clip is placed by its date, and a species by the trips its clips come from', () => {
-  assert.equal(tripFor('2024-12-26')?.short, "Bora Bora & Mo'orea");
+  assert.equal(tripFor('2024-12-26')?.short, 'French Polynesia');
+  assert.equal(legFor('2024-12-28')?.id, 'tahiti'); // the pearl museum afternoon, from photo locations
   assert.equal(tripFor('2025-12-21')?.short, 'Los Cabos');
   assert.equal(tripFor('2023-06-01'), undefined);
   assert.equal(tripFor(undefined), undefined);
@@ -79,7 +111,7 @@ test('a clip is placed by its date, and a species by the trips its clips come fr
     { video: 'a', poster: 'a', durationSeconds: 5, aspectRatio: '16 / 9', date: '2024-12-26' },
     { video: 'b', poster: 'b', durationSeconds: 5, aspectRatio: '16 / 9', date: '2024-12-27' },
   ] as const;
-  assert.deepEqual(placesOf(shark, [...media]), ["Bora Bora & Mo'orea, French Polynesia"]);
+  assert.deepEqual(placesOf(shark, [...media]), ["Tahiti, Mo'orea & Bora Bora, French Polynesia"]);
   assert.equal(localFacts(shark, [...media])[0].trip.id, 'french-polynesia-2024');
   assert.deepEqual(localFacts(shark, [{ ...media[0], date: '2025-12-21' }]), []);
   // the whale keeps its own place
@@ -166,33 +198,84 @@ test('the import brings every kept clip of each animal, best first, each file on
       clip('both', 'shark', { stars: 4, tier: 'keep', rank: 5 }),
       clip('t1', 'sea_turtle', { stars: 4, tier: 'keep', rank: 6, date: '2024-12-25' }),
       clip('w1', 'whale', { stars: 4, tier: 'keep', rank: 7 }),
+      clip('f1', 'shark', { stars: 5, tier: 'best', rank: 8, tags: ['shark', 'companion'] }),
     ];
-    writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ highlights }));
-    for (const id of ['s3', 's5', 's4', 'su', 'both', 't1', 'w1', 'seq-1']) {
+    writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ version: 'klip-highlight-showcase-v1', highlights }));
+    for (const id of ['s3', 's5', 's4', 'su', 'both', 't1', 'w1', 'f1', 'seq-1']) {
       execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=navy:s=64x36:d=1', '-y', join(dir, 'media', `${id}.mp4`)]);
       writeFileSync(join(dir, 'media', `${id}.jpg`), 'jpg');
     }
     const run = (...extra: string[]) =>
       JSON.parse(
-        execFileSync('python3', ['scripts/import-klip-marine.py', '--showcase', dir, '--media-out', out, ...extra], {
-          encoding: 'utf8',
-        }),
+        execFileSync(
+          'python3',
+          ['scripts/import-klip-marine.py', '--showcase', dir, '--media-out', out,
+            '--media-base', 'https://media.example.com/marine', ...extra],
+          { encoding: 'utf8' },
+        ),
       );
-    const summary = run();
+    const summary = run('--sequences');
     const media = JSON.parse(readFileSync(mediaJson, 'utf8'));
     const shark = media.species.shark.map((m: { klipId: string }) => m.klipId);
     assert.deepEqual(shark, ['s5', 's4', 'both', 's3', 'su']); // best, stars, Klip order, unrated last; no cap
-    assert.equal(media.species.shark[0].sequence.video, '/marine/klip-seq-1.mp4');
+    assert.equal(media.species.shark[0].sequence.video, 'https://media.example.com/marine/klip-seq-1.mp4');
     assert.deepEqual(media.species.stingray.map((m: { klipId: string }) => m.klipId), ['both']);
     assert.deepEqual(media.species.hawksbill_turtle.map((m: { klipId: string }) => m.klipId), ['t1']);
     assert.equal(media.species.blue_whale.length, 2); // hand-cut whale clips kept
     assert.deepEqual(summary.skippedAnimals, { whale: 1 });
+    assert.deepEqual(summary.leftOutWithAFriend, ['f1']); // other people stay off the site
     assert.equal(summary.filesPlaced, 13); // 6 clips and posters, one sequence; "both" copied once, whale skipped
+    const plain = run();
+    assert.equal(plain.filesPlaced, 12); // no sequence without --sequences
     const floor = run('--min-stars', '4');
     assert.equal(floor.imported.shark, '3 clips: 5 4 4');
+    const refused = (...extra: string[]) =>
+      assert.throws(() =>
+        execFileSync('python3', ['scripts/import-klip-marine.py', '--showcase', dir, '--dry-run', ...extra], {
+          stdio: 'pipe',
+        }),
+      );
+    refused('--media-out', out, '--media-base', 'https://photos.google.com/album/x'); // not a video host
+    refused('--media-out', out); // files outside the repo need a URL
+    writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ version: 'klip-highlight-showcase-v1',
+      highlights: [clip('../escape', 'shark', { stars: 5 })] }));
+    refused(); // ids become file names
+    writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ highlights }));
+    refused(); // not a Klip showcase
   } finally {
     writeFileSync(mediaJson, before);
     rmSync(dir, { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });
   }
+});
+
+test('each animal leads with its own clip, and the reel never repeats one', () => {
+  const reel = bestOfEach().map((r) => r.video);
+  assert.equal(new Set(reel).size, reel.length);
+  const leads = encountered().map((s) => s.media[0].video);
+  assert.equal(new Set(leads).size, leads.length);
+  for (const c of playlist()) assert.ok(!(c.ticks ?? []).includes('companion'), `friend in ${c.video}`);
+  for (const m of mediaFor('fish')) {
+    const ticks = m.ticks ?? [];
+    const named = ['manta_ray', 'eagle_ray', 'stingray', 'shark', 'sea_turtle'].some((t) => ticks.includes(t));
+    assert.ok(!named || ticks.includes('fish_school') || ticks.includes('needlefish'), `fish: ${m.video} ${ticks}`);
+  }
+});
+
+test('French Polynesia: Mo’orea the first four days, Bora Bora after; each clip on its island', () => {
+  assert.equal(legFor('2024-12-21')?.name, "Mo'orea");
+  assert.equal(legFor('2024-12-23')?.id, 'moorea');
+  for (const d of ['2024-12-25', '2024-12-26', '2024-12-27']) assert.equal(legFor(d)?.id, 'bora-bora');
+  assert.equal(legFor('2025-12-21')?.id, 'los-cabos');
+  for (const c of journal()) for (const { leg, entries } of c.legs) for (const e of entries) for (const clip of e.clips) assert.equal(legFor(clip.date)?.id, leg.id);
+});
+
+test('every entry has a caption, and every caption, note and interlude belongs to something on the page', () => {
+  const anchors = journal().flatMap((c) => c.entries.map((e) => e.anchor));
+  for (const a of anchors) assert.ok(captions[a]?.caption, `no caption for ${a}`);
+  for (const k of Object.keys(captions)) assert.ok(anchors.includes(k), `caption for nothing: ${k}`);
+  const legs = journal().flatMap((c) => c.legs.map((l) => l.leg.id));
+  for (const k of [...Object.keys(legNotes), ...Object.keys(interludes)]) assert.ok(legs.includes(k), `note for no leg: ${k}`);
+  const links = [...Object.values(captions), ...Object.values(legNotes), ...Object.values(interludes)].flatMap((n) => n.sources ?? []);
+  for (const l of links) assert.match(l.href, /^https:\/\//);
 });

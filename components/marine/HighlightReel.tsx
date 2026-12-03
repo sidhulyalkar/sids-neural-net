@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Maximize2, Pause, Play } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { clipKey, type MarineReelItem } from '@/src/data/marineEncounters';
-import { Stars, useTheatre } from './MarineTheatre';
+import { useTheatre } from './MarineTheatre';
+import { longDate } from './MomentNotes';
 
 const SEGMENT_SECONDS = 9; // a long clip gives way to the next animal after this
 
@@ -112,13 +113,10 @@ export function HighlightReel({ items }: { items: MarineReelItem[] }) {
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-4 sm:p-7">
         <div>
-          <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-cyan/70">
-            {single
-              ? 'first-hand footage'
-              : `best of each animal · ${String(index + 1).padStart(2, '0')} / ${String(items.length).padStart(2, '0')}`}
+          <p className="text-2xl font-light tracking-tight text-white sm:text-4xl">{item.speciesName}</p>
+          <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.2em] text-white/55">
+            {[longDate(item.date), item.moment.leg?.name ?? item.moment.trip?.short].filter(Boolean).join(' · ')}
           </p>
-          <p className="mt-1.5 text-2xl font-light tracking-tight text-white sm:text-4xl">{item.speciesName}</p>
-          <Stars stars={item.stars} best={item.best} className="mt-2 text-xs" />
         </div>
         <div className="pointer-events-auto flex gap-1.5">
           <button

@@ -15,21 +15,6 @@ export function useTheatre(): Theatre | null {
   return useContext(TheatreContext);
 }
 
-export function Stars({ stars, best, className = '' }: { stars?: number | null; best?: boolean; className?: string }) {
-  if (!stars && !best) return null;
-  const n = Math.round(stars ?? 5);
-  return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <span aria-label={`Sid's rating: ${n} out of 5`} className="tracking-[0.14em] text-amber/80">
-        {'★'.repeat(n)}
-        <span className="text-white/15">{'★'.repeat(5 - n)}</span>
-      </span>
-      {best && (
-        <span className="font-mono text-[7.5px] uppercase tracking-[0.18em] text-cyan/75">sid&rsquo;s pick</span>
-      )}
-    </span>
-  );
-}
 
 const fmt = (s: number) =>
   s >= 60 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : `${Math.round(s)} s`;
@@ -167,7 +152,6 @@ export function MarineTheatre({
               <aside className="min-h-0 overflow-y-auto border-t border-white/10 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
                 <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-cyan/55">{item.family}</p>
                 <h2 className="mt-2 text-3xl font-light tracking-tight text-white">{item.speciesName}</h2>
-                <Stars stars={item.stars} best={item.best} className="mt-3 text-sm" />
                 {item.caption && <p className="mt-3 text-sm leading-6 text-white/60">{item.caption}</p>}
                 <MomentNotes media={item} moment={item.moment} className="mt-4" />
                 <p className="mt-3 font-mono text-[8px] uppercase tracking-[0.16em] text-white/35">
