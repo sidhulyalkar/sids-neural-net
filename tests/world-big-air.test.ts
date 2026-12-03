@@ -7,6 +7,8 @@ import {
  bigAirBirdPositions,bigAirClearance,bigAirCrossedLip,bigAirTerrainOffset,
  launchBigAir,idleBigAir,mountainJumpEligible,mountainSkiTakeoff,mountainJumpOutwardGain,mountainJumpCameraPose,MOUNTAIN_JUMP_CENTER,type BigAirState,
 } from "../lib/world/bigAir";
+import {advanceApproach} from "../lib/world/frameTiming";
+import {groundHeight,stepTravel,type Travel} from "../lib/world/activities";
 import { createBigAirBirds } from "../components/world/worldBigAirBirds";
 
 const ground=(p:{x:number;z:number})=>terrainHeight(p.x,p.z);
@@ -207,5 +209,23 @@ test("flight camera stays behind the skier for all mountain departure headings",
   assert.ok(pose.camera.y>state.y+7);
   assert.ok(Object.values(pose.camera).every(Number.isFinite));
   assert.ok(Object.values(pose.look).every(Number.isFinite));
+ }
+});
+
+test("authored ski run-in reaches its real lip under bounded long-frame catch-up",()=>{
+ for(const dt of [.025,.3,.8]){
+  let travel:Travel={point:{...BIG_AIR.start},heading:{...BIG_AIR.heading},speed:0};
+  let crossed=false;
+  for(let frame=0;frame<Math.ceil(20/dt)&&!crossed;frame++){
+   const result=advanceApproach(travel,dt,(state,step)=>stepTravel(state,BIG_AIR.heading,step,"ski",[],false,null,0,groundHeight,false,groundHeight(state.point)),(a,b)=>{
+    crossed=bigAirCrossedLip(a.point,b.point,b.heading,"ski",b.speed,true);
+    return crossed||b.point.z>=BIG_AIR.lip.z||!bigAirClearance(b.point)||isWater(b.point);
+   });
+   travel=result.state;
+   if(travel.point.z>=BIG_AIR.lip.z)break;
+  }
+  assert.ok(crossed,`frame ${dt}: ${JSON.stringify(travel)}`);
+  assert.ok(travel.point.z>=BIG_AIR.lip.z&&travel.point.z<BIG_AIR.lip.z+.85);
+  assert.ok(mountainJumpEligible(travel.point,groundHeight(travel.point),travel.speed));
  }
 });

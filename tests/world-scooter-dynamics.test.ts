@@ -229,3 +229,33 @@ test("terrain-aware push foot keeps exact deck endpoints and corrects tilted gro
   assert.deepEqual(terrainPushFoot({...s,kickPhase:1},slope.height),pushFoot(1));
  }
 });
+
+test("smooth inclined contact converges with fewer than the legacy bisection height samples",()=>{
+ for(const grade of [-.5,-.22,.18,.5]){
+  let samples=0;
+  const course:Course={...flat,height:(x,z)=>{samples++;return grade*z+.03*x;}};
+  const fit=contact(course,.2,.3,0);
+  assert.ok(Math.abs(fit.pitch-Math.atan(grade))<.002);
+  assert.ok(fit.frontError<.001&&fit.rearError<.001);
+  assert.ok(samples<=170,`grade ${grade}: ${samples} height samples`);
+ }
+});
+test("sharp support transitions retain bounded finite contact and wheel clearance",()=>{
+ const course:Course={...flat,height:(_x,z)=>z>.1?.25:0};
+ for(let z=-.5;z<=.5;z+=.025){
+  const c=contact(course,0,z,0);
+  assert.ok(Number.isFinite(c.y)&&Number.isFinite(c.pitch)&&Math.abs(c.pitch)<=1.48);
+  assert.ok(c.frontError>=-1e-8&&c.rearError>=-1e-8);
+ }
+});
+
+test("curved transition retains wheel clearance while avoiding repeated bisection probes",()=>{
+ for(const z of [.2,.6,1.1,1.6]){
+  let samples=0;
+  const course:Course={...flat,height:(_x,z)=>{samples++;return .15*z*z;}};
+  const c=contact(course,0,z,0);
+  assert.ok(samples<=170,`transition ${z}: ${samples} probes`);
+  assert.ok(Math.max(c.frontError,c.rearError)<=1e-7);
+  assert.ok(Math.abs(c.pitch-Math.atan(.3*z))<.003);
+ }
+});

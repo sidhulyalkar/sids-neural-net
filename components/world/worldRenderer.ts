@@ -5,7 +5,7 @@ import {GROVE_HALFPIPE,HALFPIPE_GRIND_END_MARGIN,groveHalfpipeSurface,captureHal
 import {halfpipeStallPose,skateSurfaceContact,onSkateTransition,advanceHalfpipeStance} from "./halfpipeSkateContact";
 import {createGroveHalfpipe} from "./worldGroveHalfpipe";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
-import {worldFrameDelta} from "@/lib/world/frameTiming";
+import {worldFrameDelta,advanceApproach} from "@/lib/world/frameTiming";
 import {NativeScooter,canOwnScooter,scooterHandoff,scooterWorldPosition} from "@/lib/world/scooter/native";
 import {NATIVE_SCOOTER_WORLD_SCALE as SCOOTER_SCALE} from "@/lib/world/scooter/geometry";
 import {createNativeScooterRig} from "./scooter/nativeRig";
@@ -76,7 +76,7 @@ import {
   type DiscGolfSwingStage,
 } from "@/lib/world/discGolf";
 import {
-  BIG_AIR,bigAirBirdCallout,bigAirCrossedLip,launchBigAir,mountainJumpEligible,mountainJumpOutwardGain,shouldLaunchAuthoredSkiJump,
+  BIG_AIR,bigAirBirdCallout,bigAirClearance,bigAirCrossedLip,launchBigAir,mountainJumpEligible,mountainJumpOutwardGain,shouldLaunchAuthoredSkiJump,
   advanceBigAir,mountainJumpCameraPose,armBigAir,idleBigAir,type BigAirState,
 } from "@/lib/world/bigAir";
 import { createMarineSchools } from "./worldSchools";
@@ -4536,6 +4536,7 @@ export function createWorld(
         dx=0;dz=0;destination=null;
       }
       const previousPoint = { ...player };
+      let approachLipFrom:Point|null=null;
       const previousY = playerY;
       const scooterActive=scooterAllowed();
       if(!scooterActive&&nativeScooter)stopScooter(true);
@@ -5116,21 +5117,34 @@ export function createWorld(
         if(scooterHud&&elapsed-lastScooterHudAt>.1){lastScooterHudAt=elapsed;canvas.dataset.scooterStepPeakMs=scooterStepPeak.toFixed(2);canvas.dataset.scooterRigPeakMs=scooterRigPeak.toFixed(2);scooterStepPeak=0;scooterRigPeak=0;scooterHud.textContent=`${(scooterHandoff(s).speed*3.6).toFixed(0)} km/h · ${s.score} pts · ${s.phase==="ground"?(scooterStance(s)==="push"?"Pushing":"Riding"):s.message}`;}
       } else {
         const previousHeading={...travel.heading};
-        travel = stepTravel(
-          { ...travel, point: player },
-          { x: dx, z: dz },
-          dt,
+        const travelStep=(current:Travel,seconds:number)=>stepTravel(
+          current,{ x: dx, z: dz },seconds,
           skimHeat.phase==="ready" ? "run" : state.activity,
           caveLayer === "surface"
             ? (airHeight < 0.2 ? groundedObstacles : obstacles)
             : caveSolids,
-          keys.has("shift"),
-          destination,
-          airHeight,
-          supportHeight,
+          keys.has("shift"),destination,airHeight,supportHeight,
           activeRideBoost(rideBoost,elapsed) && isBoostActivity(state.activity),
           playerY,
         );
+        const startTravel={...travel,point:player};
+        // Only the menu-armed, grounded ski approach on its authored corridor
+        // may consume extra wall time. The existing movement/collision solver
+        // remains authoritative for each small substep.
+        if(bigAir.phase==="armed"&&state.activity==="ski"&&caveLayer==="surface"&&
+          aquatic==="land"&&airHeight<=.001&&verticalSpeed===0&&
+          !jetSki&&!jetChoosing&&!climb&&!grind&&discGolf.phase==="off"&&
+          skimHeat.phase==="off"&&trial.phase!=="armed"&&trial.phase!=="running"&&
+          !destination&&bigAirClearance(player)&&player.z<BIG_AIR.lip.z&&rawDelta>.05){
+          const advance=advanceApproach(startTravel,rawDelta,travelStep,(before,after)=>{
+            if(bigAirCrossedLip(before.point,after.point,after.heading,"ski",after.speed,true)){
+              approachLipFrom=before.point;return true;
+            }
+            return after.point.z>=BIG_AIR.lip.z||!bigAirClearance(after.point)||
+              isWater(after.point)||after.speed===0;
+          });
+          travel=advance.state;
+        }else travel=travelStep(startTravel,dt);
         if(state.activity==="skate"){
           const turn=Math.atan2(
             previousHeading.x*travel.heading.z-previousHeading.z*travel.heading.x,
@@ -5380,20 +5394,15 @@ export function createWorld(
         trial.phase!=="running"&&trial.phase!=="armed"&&
         !climb&&!grind&&aquatic==="land"&&airHeight<.1&&
         mountainJumpEligible(player,supportHeight(player),travel.speed);
-      const previousGround=supportHeight(previousPoint);
-      const ahead={x:player.x+travel.heading.x*2.1,
-        z:player.z+travel.heading.z*2.1};
-      const frontGround=supportHeight(ahead);
-      const downhillDrop=previousGround-frontGround;
       // Free skiing follows ordinary collision/gravity. Only the explicit
       // Ski Jump menu may arm the marked lip and trigger its flight/HUD.
       const markedLip=bigAir.phase==="armed"&&
-        bigAirCrossedLip(previousPoint,player,travel.heading,state.activity,
+        bigAirCrossedLip(approachLipFrom??previousPoint,player,travel.heading,state.activity,
           travel.speed,true);
       if(shouldLaunchAuthoredSkiJump(state.activity,bigAir.phase,
         skiEligible&&markedLip)){
         bigAir=launchBigAir(player,supportHeight(player),travel.speed,
-          travel.heading,!markedLip,Math.max(0,downhillDrop));
+          travel.heading,false);
         playerY=bigAir.y;
         airHeight=Math.max(.04,playerY-supportHeight(player));
         verticalSpeed=bigAir.verticalSpeed;
@@ -8370,6 +8379,7 @@ export function createWorld(
           dogGroundY=discGolfSurfaceHeight(dog);
           dogFootGround.fill(0);dogCameraAnchor=null;
           bigAir=armBigAir();
+          lastRampAt=elapsed-2;
           resetRideBoost();
           callbacks.onBigAir(bigAir);
           canvas.focus({preventScroll:true});
