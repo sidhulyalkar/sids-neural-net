@@ -9,7 +9,7 @@ import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlig
 import {worldFrameDelta,advanceApproach} from "@/lib/world/frameTiming";
 import {NativeScooter,canOwnScooter,scooterHandoff,scooterWorldPosition} from "@/lib/world/scooter/native";
 import {NATIVE_SCOOTER_WORLD_SCALE as SCOOTER_SCALE} from "@/lib/world/scooter/geometry";
-import {createNativeScooterRig} from "./scooter/nativeRig";
+import {createNativeScooterRigPool} from "./scooter/nativeRig";
 import {scooterCameraProfile} from "@/lib/world/scooter/pose";
 import {scooterDrySupport} from "@/lib/world/scooter/islandCourse";
 import {scooterStance,type Trick} from "@/lib/world/scooter/simulation";
@@ -3395,13 +3395,14 @@ export function createWorld(
     destination: Point | null = null;
   let caveLayer: CaveLayer = "surface";
   let nativeScooter:NativeScooter|null=null;
-  let nativeScooterRig:ReturnType<typeof createNativeScooterRig>|null=null;
+  const scooterRigPool=createNativeScooterRigPool(scene);
+  let nativeScooterRig:ReturnType<typeof scooterRigPool.acquire>|null=null;
   let lastScooterTrickSerial=0;
   let scooterHud:HTMLDivElement|null=null,lastScooterHudAt=-Infinity;
   let scooterStepPeak=0,scooterRigPeak=0;
   let scooterCamera=scooterCameraProfile(0);
   function stopScooter(notify=false){
-    nativeScooter?.cancelInput();nativeScooter=null;nativeScooterRig?.dispose();nativeScooterRig=null;
+    nativeScooter?.cancelInput();nativeScooter=null;scooterRigPool.release();nativeScooterRig=null;
     scooterHud?.remove();scooterHud=null;lastScooterHudAt=-Infinity;scooterStepPeak=0;scooterRigPeak=0;
     if(notify)callbacks.onScooterExit?.();
   }
@@ -5093,7 +5094,7 @@ export function createWorld(
       } else if(scooterActive){
         if(!nativeScooter){
           nativeScooter=new NativeScooter(player,travel.heading,groundedObstacles);
-          nativeScooterRig=createNativeScooterRig(scene);
+          nativeScooterRig=scooterRigPool.acquire();
           scooterHud=document.createElement("div");scooterHud.setAttribute("aria-label","Scooter ride status");
           scooterHud.style.cssText="position:absolute;left:50%;bottom:19%;transform:translateX(-50%);z-index:4;pointer-events:none;max-width:90%;padding:7px 12px;border:1px solid #ffffff55;border-radius:10px;background:#13252de0;color:#f3f6ef;font:600 13px/1.4 system-ui,sans-serif;text-align:center";
           host.appendChild(scooterHud);
@@ -8136,6 +8137,7 @@ export function createWorld(
           geometries:renderer.info.memory.geometries,
           textures:renderer.info.memory.textures,
           programs:renderer.info.programs?.length??0,
+          scooterRig:scooterRigPool.stats,
         });
       }
       let visibleRenderables = 0;
@@ -8623,7 +8625,7 @@ export function createWorld(
       } else schedule();
     },
     dispose() {
-      stopScooter();
+      stopScooter();scooterRigPool.dispose();
       skiTrickNotice.remove();
       tracks?.dispose();
       skiSoleVisuals.forEach(sole=>sole.dispose());
