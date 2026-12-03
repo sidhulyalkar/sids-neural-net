@@ -1,0 +1,1962 @@
+{
+  "schemaVersion": 1,
+  "contractStatus": "provisional-contract-unavailable",
+  "source": {
+    "commit": "258ab757622869c5da6991f6782315e93c793922",
+    "wildAnimalsBlob": "642efd96ccb23c9b0ca88aa1d02e045138d3c9aa"
+  },
+  "scope": "wildAnimals.ts photographic records; marine-only taxa and world geometry are outside this manifest",
+  "animals": [
+    {
+      "id": "aeolid-nudibranch",
+      "commonName": "Aeolid nudibranch",
+      "scientificName": "Aeolidida",
+      "group": "ocean",
+      "confidence": "group",
+      "archiveHref": "/photography/wild#aeolid-nudibranch",
+      "photos": [
+        {
+          "src": "/wild/aeolid-nudibranch-1.webp",
+          "thumb": "/wild/thumbs/aeolid-nudibranch-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "aeolid-nudibranch-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "intertidal-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "american-alligator",
+      "commonName": "American alligator",
+      "scientificName": "Alligator mississippiensis",
+      "group": "reptiles",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#american-alligator",
+      "photos": [
+        {
+          "src": "/wild/american-alligator-1.webp",
+          "thumb": "/wild/thumbs/american-alligator-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "american-alligator-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "freshwater-wetland",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "florida-2019",
+          "href": "/travel/florida-2019",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "american-black-bear",
+      "commonName": "American black bear",
+      "scientificName": "Ursus americanus",
+      "group": "mammals",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#american-black-bear",
+      "photos": [
+        {
+          "src": "/wild/american-black-bear-1.webp",
+          "thumb": "/wild/thumbs/american-black-bear-1.webp",
+          "width": 762,
+          "height": 1017,
+          "id": "american-black-bear-1"
+        },
+        {
+          "src": "/wild/american-black-bear-2.webp",
+          "thumb": "/wild/thumbs/american-black-bear-2.webp",
+          "width": 762,
+          "height": 1017,
+          "id": "american-black-bear-2"
+        }
+      ],
+      "habitat": {
+        "candidate": "forest",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "alaska-2018",
+          "href": "/travel/alaska-2018",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "american-bullfrog",
+      "commonName": "American bullfrog",
+      "scientificName": "Lithobates catesbeianus",
+      "group": "amphibians",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#american-bullfrog",
+      "photos": [
+        {
+          "src": "/wild/american-bullfrog-1.webp",
+          "thumb": "/wild/thumbs/american-bullfrog-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "american-bullfrog-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "freshwater-wetland",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "american-crocodile",
+      "commonName": "American crocodile",
+      "scientificName": "Crocodylus acutus",
+      "group": "reptiles",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#american-crocodile",
+      "photos": [
+        {
+          "src": "/wild/american-crocodile-1.webp",
+          "thumb": "/wild/thumbs/american-crocodile-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "american-crocodile-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": [
+        {
+          "id": "costa-rica-2023",
+          "href": "/travel/costa-rica-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "american-pika",
+      "commonName": "American pika",
+      "scientificName": "Ochotona princeps",
+      "group": "mammals",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#american-pika",
+      "photos": [
+        {
+          "src": "/wild/american-pika-1.webp",
+          "thumb": "/wild/thumbs/american-pika-1.webp",
+          "width": 890,
+          "height": 666,
+          "id": "american-pika-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "alpine-rock-meadow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "colorado-2023",
+          "href": "/travel/colorado-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "american-white-pelican",
+      "commonName": "American white pelican",
+      "scientificName": "Pelecanus erythrorhynchos",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#american-white-pelican",
+      "photos": [
+        {
+          "src": "/wild/american-white-pelican-1.webp",
+          "thumb": "/wild/thumbs/american-white-pelican-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "american-white-pelican-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "water-edge-unspecified",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "bald-eagle",
+      "commonName": "Bald eagle",
+      "scientificName": "Haliaeetus leucocephalus",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#bald-eagle",
+      "photos": [
+        {
+          "src": "/wild/bald-eagle-1.webp",
+          "thumb": "/wild/thumbs/bald-eagle-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "bald-eagle-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "banana-slug",
+      "commonName": "Banana slug",
+      "scientificName": "Ariolimax",
+      "group": "invertebrates",
+      "confidence": "group",
+      "archiveHref": "/photography/wild#banana-slug",
+      "photos": [
+        {
+          "src": "/wild/banana-slug-1.webp",
+          "thumb": "/wild/thumbs/banana-slug-1.webp",
+          "width": 763,
+          "height": 571,
+          "id": "banana-slug-1"
+        },
+        {
+          "src": "/wild/banana-slug-2.webp",
+          "thumb": "/wild/thumbs/banana-slug-2.webp",
+          "width": 571,
+          "height": 763,
+          "id": "banana-slug-2"
+        }
+      ],
+      "habitat": {
+        "candidate": "forest",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "black-crowned-night-heron",
+      "commonName": "Black-crowned night heron",
+      "scientificName": "Nycticorax nycticorax",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#black-crowned-night-heron",
+      "photos": [
+        {
+          "src": "/wild/black-crowned-night-heron-1.webp",
+          "thumb": "/wild/thumbs/black-crowned-night-heron-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "black-crowned-night-heron-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "water-edge-unspecified",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "oahu-2024",
+          "href": "/travel/oahu-2024",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "black-oystercatcher",
+      "commonName": "Black oystercatcher",
+      "scientificName": "Haematopus bachmani",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#black-oystercatcher",
+      "photos": [
+        {
+          "src": "/wild/black-oystercatcher-1.webp",
+          "thumb": "/wild/thumbs/black-oystercatcher-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "black-oystercatcher-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "coast-shore",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "black-phoebe",
+      "commonName": "Black phoebe",
+      "scientificName": "Sayornis nigricans",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#black-phoebe",
+      "photos": [
+        {
+          "src": "/wild/black-phoebe-1.webp",
+          "thumb": "/wild/thumbs/black-phoebe-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "black-phoebe-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "black-spiny-tailed-iguana",
+      "commonName": "Black spiny-tailed iguana",
+      "scientificName": "Ctenosaura similis",
+      "group": "reptiles",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#black-spiny-tailed-iguana",
+      "photos": [
+        {
+          "src": "/wild/spiny-tailed-iguana-1.webp",
+          "thumb": "/wild/thumbs/spiny-tailed-iguana-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "spiny-tailed-iguana-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": [
+        {
+          "id": "florida-2019",
+          "href": "/travel/florida-2019",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "blue-whale",
+      "commonName": "Blue whale",
+      "scientificName": "Balaenoptera musculus",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#blue-whale",
+      "photos": [
+        {
+          "src": "/wild/blue-whale-1.webp",
+          "thumb": "/wild/thumbs/blue-whale-1.webp",
+          "width": 1200,
+          "height": 900,
+          "id": "blue-whale-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "marine-open",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": {
+        "id": "blue_whale",
+        "href": "/photography/marine#blue_whale",
+        "status": "available"
+      },
+      "travel": [
+        {
+          "id": "los-cabos-2025",
+          "href": "/travel/los-cabos-2025",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "brittle-star",
+      "commonName": "Brittle star",
+      "scientificName": "Ophiuroidea",
+      "group": "ocean",
+      "confidence": "group",
+      "archiveHref": "/photography/wild#brittle-star",
+      "photos": [
+        {
+          "src": "/wild/brittle-star-1.webp",
+          "thumb": "/wild/thumbs/brittle-star-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "brittle-star-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "intertidal-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "brown-pelican",
+      "commonName": "Brown pelican",
+      "scientificName": "Pelecanus occidentalis",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#brown-pelican",
+      "photos": [
+        {
+          "src": "/wild/brown-pelican-1.webp",
+          "thumb": "/wild/thumbs/brown-pelican-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "brown-pelican-1"
+        },
+        {
+          "src": "/wild/brown-pelican-2.webp",
+          "thumb": "/wild/thumbs/brown-pelican-2.webp",
+          "width": 763,
+          "height": 571,
+          "id": "brown-pelican-2"
+        }
+      ],
+      "habitat": {
+        "candidate": "coast-shore",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "by-the-wind-sailor",
+      "commonName": "By-the-wind sailor",
+      "scientificName": "Velella velella",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#by-the-wind-sailor",
+      "photos": [
+        {
+          "src": "/wild/by-the-wind-sailor-1.webp",
+          "thumb": "/wild/thumbs/by-the-wind-sailor-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "by-the-wind-sailor-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "coast-shore",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "california-mussel",
+      "commonName": "California mussel",
+      "scientificName": "Mytilus californianus",
+      "group": "ocean",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#california-mussel",
+      "photos": [
+        {
+          "src": "/wild/california-mussel-1.webp",
+          "thumb": "/wild/thumbs/california-mussel-1.webp",
+          "width": 763,
+          "height": 571,
+          "id": "california-mussel-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "intertidal-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "california-scrub-jay",
+      "commonName": "California scrub-jay",
+      "scientificName": "Aphelocoma californica",
+      "group": "birds",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#california-scrub-jay",
+      "photos": [
+        {
+          "src": "/wild/california-scrub-jay-1.webp",
+          "thumb": "/wild/thumbs/california-scrub-jay-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "california-scrub-jay-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "california-sea-lion",
+      "commonName": "California sea lion",
+      "scientificName": "Zalophus californianus",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#california-sea-lion",
+      "photos": [
+        {
+          "src": "/wild/california-sea-lion-1.webp",
+          "thumb": "/wild/thumbs/california-sea-lion-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "california-sea-lion-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "coast-shore",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "los-cabos-2025",
+          "href": "/travel/los-cabos-2025",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "canada-goose",
+      "commonName": "Canada goose",
+      "scientificName": "Branta canadensis",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#canada-goose",
+      "photos": [
+        {
+          "src": "/wild/canada-goose-1.webp",
+          "thumb": "/wild/thumbs/canada-goose-1.webp",
+          "width": 763,
+          "height": 571,
+          "id": "canada-goose-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "cape-spiny-tailed-iguana",
+      "commonName": "Cape spiny-tailed iguana",
+      "scientificName": "Ctenosaura hemilopha",
+      "group": "reptiles",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#cape-spiny-tailed-iguana",
+      "photos": [
+        {
+          "src": "/wild/cape-spiny-tailed-iguana-1.webp",
+          "thumb": "/wild/thumbs/cape-spiny-tailed-iguana-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "cape-spiny-tailed-iguana-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": [
+        {
+          "id": "los-cabos-2025",
+          "href": "/travel/los-cabos-2025",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "chipmunk",
+      "commonName": "Chipmunk",
+      "scientificName": "Neotamias",
+      "group": "mammals",
+      "confidence": "group",
+      "archiveHref": "/photography/wild#chipmunk",
+      "photos": [
+        {
+          "src": "/wild/chipmunk-1.webp",
+          "thumb": "/wild/thumbs/chipmunk-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "chipmunk-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": [
+        {
+          "id": "glacier-2021",
+          "href": "/travel/glacier-2021",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "chiton",
+      "commonName": "Chiton",
+      "scientificName": "Polyplacophora",
+      "group": "ocean",
+      "confidence": "group",
+      "archiveHref": "/photography/wild#chiton",
+      "photos": [
+        {
+          "src": "/wild/chiton-1.webp",
+          "thumb": "/wild/thumbs/chiton-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "chiton-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "intertidal-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "common-raven",
+      "commonName": "Common raven",
+      "scientificName": "Corvus corax",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#common-raven",
+      "photos": [
+        {
+          "src": "/wild/common-raven-1.webp",
+          "thumb": "/wild/thumbs/common-raven-1.webp",
+          "width": 568,
+          "height": 1052,
+          "id": "common-raven-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "desert-rock",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "arches-2021",
+          "href": "/travel/arches-2021",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "cormorant",
+      "commonName": "Cormorant",
+      "scientificName": "Phalacrocoracidae",
+      "group": "birds",
+      "confidence": "group",
+      "archiveHref": "/photography/wild#cormorant",
+      "photos": [
+        {
+          "src": "/wild/cormorant-1.webp",
+          "thumb": "/wild/thumbs/cormorant-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "cormorant-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "water-edge-unspecified",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "elk",
+      "commonName": "Elk",
+      "scientificName": "Cervus canadensis",
+      "group": "mammals",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#elk",
+      "photos": [
+        {
+          "src": "/wild/elk-1.webp",
+          "thumb": "/wild/thumbs/elk-1.webp",
+          "width": 762,
+          "height": 1017,
+          "id": "elk-1"
+        },
+        {
+          "src": "/wild/elk-2.webp",
+          "thumb": "/wild/thumbs/elk-2.webp",
+          "width": 1017,
+          "height": 762,
+          "id": "elk-2"
+        }
+      ],
+      "habitat": {
+        "candidate": "alpine-rock-meadow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "colorado-2023",
+          "href": "/travel/colorado-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "giant-green-anemone",
+      "commonName": "Giant green anemone",
+      "scientificName": "Anthopleura xanthogrammica",
+      "group": "ocean",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#giant-green-anemone",
+      "photos": [
+        {
+          "src": "/wild/giant-green-anemone-1.webp",
+          "thumb": "/wild/thumbs/giant-green-anemone-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "giant-green-anemone-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "intertidal-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "gold-dust-day-gecko",
+      "commonName": "Gold dust day gecko",
+      "scientificName": "Phelsuma laticauda",
+      "group": "reptiles",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#gold-dust-day-gecko",
+      "photos": [
+        {
+          "src": "/wild/gold-dust-day-gecko-1.webp",
+          "thumb": "/wild/thumbs/gold-dust-day-gecko-1.webp",
+          "width": 763,
+          "height": 571,
+          "id": "gold-dust-day-gecko-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": [
+        {
+          "id": "big-island-2018",
+          "href": "/travel/big-island-2018",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "gopher-snake",
+      "commonName": "Gopher snake",
+      "scientificName": "Pituophis catenifer",
+      "group": "reptiles",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#gopher-snake",
+      "photos": [
+        {
+          "src": "/wild/gopher-snake-1.webp",
+          "thumb": "/wild/thumbs/gopher-snake-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "gopher-snake-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "gray-fox",
+      "commonName": "Gray fox",
+      "scientificName": "Urocyon cinereoargenteus",
+      "group": "mammals",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#gray-fox",
+      "photos": [
+        {
+          "src": "/wild/gray-fox-1.webp",
+          "thumb": "/wild/thumbs/gray-fox-1.webp",
+          "width": 666,
+          "height": 890,
+          "id": "gray-fox-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "scrub-grassland",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "great-blue-heron",
+      "commonName": "Great blue heron",
+      "scientificName": "Ardea herodias",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#great-blue-heron",
+      "photos": [
+        {
+          "src": "/wild/great-blue-heron-1.webp",
+          "thumb": "/wild/thumbs/great-blue-heron-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "great-blue-heron-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "freshwater-wetland",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "great-egret",
+      "commonName": "Great egret",
+      "scientificName": "Ardea alba",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#great-egret",
+      "photos": [
+        {
+          "src": "/wild/great-egret-1.webp",
+          "thumb": "/wild/thumbs/great-egret-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "great-egret-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "freshwater-wetland",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "great-kiskadee",
+      "commonName": "Great kiskadee",
+      "scientificName": "Pitangus sulphuratus",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#great-kiskadee",
+      "photos": [
+        {
+          "src": "/wild/great-kiskadee-1.webp",
+          "thumb": "/wild/thumbs/great-kiskadee-1.webp",
+          "width": 714,
+          "height": 954,
+          "id": "great-kiskadee-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "tropical-forest",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "costa-rica-2023",
+          "href": "/travel/costa-rica-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "green-basilisk",
+      "commonName": "Green basilisk",
+      "scientificName": "Basiliscus plumifrons",
+      "group": "reptiles",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#green-basilisk",
+      "photos": [
+        {
+          "src": "/wild/green-basilisk-1.webp",
+          "thumb": "/wild/thumbs/green-basilisk-1.webp",
+          "width": 714,
+          "height": 957,
+          "id": "green-basilisk-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "tropical-forest",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "costa-rica-2023",
+          "href": "/travel/costa-rica-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "green-sea-turtle",
+      "commonName": "Green sea turtle",
+      "scientificName": "Chelonia mydas",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#green-sea-turtle",
+      "photos": [
+        {
+          "src": "/wild/green-sea-turtle-1.webp",
+          "thumb": "/wild/thumbs/green-sea-turtle-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "green-sea-turtle-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "marine-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "big-island-2018",
+          "href": "/travel/big-island-2018",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "grizzly-bear",
+      "commonName": "Grizzly bear",
+      "scientificName": "Ursus arctos horribilis",
+      "group": "mammals",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#grizzly-bear",
+      "photos": [
+        {
+          "src": "/wild/grizzly-bear-1.webp",
+          "thumb": "/wild/thumbs/grizzly-bear-1.webp",
+          "width": 653,
+          "height": 1165,
+          "id": "grizzly-bear-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "house-finch",
+      "commonName": "House finch",
+      "scientificName": "Haemorhous mexicanus",
+      "group": "birds",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#house-finch",
+      "photos": [
+        {
+          "src": "/wild/house-finch-1.webp",
+          "thumb": "/wild/thumbs/house-finch-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "house-finch-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "humpback-whale",
+      "commonName": "Humpback whale",
+      "scientificName": "Megaptera novaeangliae",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#humpback-whale",
+      "photos": [
+        {
+          "src": "/wild/humpback-whale-1.webp",
+          "thumb": "/wild/thumbs/humpback-whale-1.webp",
+          "width": 874,
+          "height": 491,
+          "id": "humpback-whale-1"
+        },
+        {
+          "src": "/wild/humpback-whale-2.webp",
+          "thumb": "/wild/thumbs/humpback-whale-2.webp",
+          "width": 490,
+          "height": 874,
+          "id": "humpback-whale-2"
+        }
+      ],
+      "habitat": {
+        "candidate": "marine-open",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": {
+        "id": "humpback_whale",
+        "href": null,
+        "status": "missing-public-footage"
+      },
+      "travel": [
+        {
+          "id": "los-cabos-2025",
+          "href": "/travel/los-cabos-2025",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "killdeer",
+      "commonName": "Killdeer",
+      "scientificName": "Charadrius vociferus",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#killdeer",
+      "photos": [
+        {
+          "src": "/wild/killdeer-1.webp",
+          "thumb": "/wild/thumbs/killdeer-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "killdeer-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "scrub-grassland",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "long-spined-urchin",
+      "commonName": "Long-spined sea urchin",
+      "scientificName": "Diadema mexicanum",
+      "group": "ocean",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#long-spined-urchin",
+      "photos": [
+        {
+          "src": "/wild/long-spined-urchin-1.webp",
+          "thumb": "/wild/thumbs/long-spined-urchin-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "long-spined-urchin-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "marine-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "los-cabos-2025",
+          "href": "/travel/los-cabos-2025",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "mallard",
+      "commonName": "Mallard",
+      "scientificName": "Anas platyrhynchos",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#mallard",
+      "photos": [
+        {
+          "src": "/wild/mallard-1.webp",
+          "thumb": "/wild/thumbs/mallard-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "mallard-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "water-edge-unspecified",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "st-louis-2025",
+          "href": "/travel/st-louis-2025",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "monarch",
+      "commonName": "Monarch butterfly",
+      "scientificName": "Danaus plexippus",
+      "group": "invertebrates",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#monarch",
+      "photos": [
+        {
+          "src": "/wild/monarch-1.webp",
+          "thumb": "/wild/thumbs/monarch-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "monarch-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "mountain-goat",
+      "commonName": "Mountain goat",
+      "scientificName": "Oreamnos americanus",
+      "group": "mammals",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#mountain-goat",
+      "photos": [
+        {
+          "src": "/wild/mountain-goat-1.webp",
+          "thumb": "/wild/thumbs/mountain-goat-1.webp",
+          "width": 762,
+          "height": 1017,
+          "id": "mountain-goat-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "alpine-rock-meadow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "glacier-2021",
+          "href": "/travel/glacier-2021",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "mule-deer",
+      "commonName": "Mule deer",
+      "scientificName": "Odocoileus hemionus",
+      "group": "mammals",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#mule-deer",
+      "photos": [
+        {
+          "src": "/wild/mule-deer-1.webp",
+          "thumb": "/wild/thumbs/mule-deer-1.webp",
+          "width": 762,
+          "height": 1017,
+          "id": "mule-deer-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "forest",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "glacier-2021",
+          "href": "/travel/glacier-2021",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "newt",
+      "commonName": "Pacific newt",
+      "scientificName": "Taricha",
+      "group": "amphibians",
+      "confidence": "group",
+      "archiveHref": "/photography/wild#newt",
+      "photos": [
+        {
+          "src": "/wild/newt-1.webp",
+          "thumb": "/wild/thumbs/newt-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "newt-1"
+        },
+        {
+          "src": "/wild/newt-2.webp",
+          "thumb": "/wild/thumbs/newt-2.webp",
+          "width": 571,
+          "height": 763,
+          "id": "newt-2"
+        }
+      ],
+      "habitat": {
+        "candidate": "forest",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "northern-cardinal",
+      "commonName": "Northern cardinal",
+      "scientificName": "Cardinalis cardinalis",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#northern-cardinal",
+      "photos": [
+        {
+          "src": "/wild/northern-cardinal-1.webp",
+          "thumb": "/wild/thumbs/northern-cardinal-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "northern-cardinal-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": [
+        {
+          "id": "st-louis-2025",
+          "href": "/travel/st-louis-2025",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "ochre-sea-star",
+      "commonName": "Ochre sea star",
+      "scientificName": "Pisaster ochraceus",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#ochre-sea-star",
+      "photos": [
+        {
+          "src": "/wild/ochre-sea-star-1.webp",
+          "thumb": "/wild/thumbs/ochre-sea-star-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "ochre-sea-star-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "intertidal-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "octopus",
+      "commonName": "Octopus",
+      "scientificName": "Octopus rubescens",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#octopus",
+      "photos": [
+        {
+          "src": "/wild/octopus-1.webp",
+          "thumb": "/wild/thumbs/octopus-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "octopus-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "marine-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "opalescent-nudibranch",
+      "commonName": "Opalescent nudibranch",
+      "scientificName": "Hermissenda opalescens",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#opalescent-nudibranch",
+      "photos": [
+        {
+          "src": "/wild/opalescent-nudibranch-1.webp",
+          "thumb": "/wild/thumbs/opalescent-nudibranch-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "opalescent-nudibranch-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "intertidal-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "pink-whipray",
+      "commonName": "Pink whipray",
+      "scientificName": "Pateobatis fai",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#pink-whipray",
+      "photos": [
+        {
+          "src": "/wild/pink-whipray-1.webp",
+          "thumb": "/wild/thumbs/pink-whipray-1.webp",
+          "width": 874,
+          "height": 497,
+          "id": "pink-whipray-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "marine-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "french-polynesia-2024",
+          "href": "/travel/french-polynesia-2024",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "red-eared-slider",
+      "commonName": "Red-eared slider",
+      "scientificName": "Trachemys scripta elegans",
+      "group": "reptiles",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#red-eared-slider",
+      "photos": [
+        {
+          "src": "/wild/red-eared-slider-1.webp",
+          "thumb": "/wild/thumbs/red-eared-slider-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "red-eared-slider-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "red-eyed-tree-frog",
+      "commonName": "Red-eyed tree frog",
+      "scientificName": "Agalychnis callidryas",
+      "group": "amphibians",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#red-eyed-tree-frog",
+      "photos": [
+        {
+          "src": "/wild/red-eyed-tree-frog-1.webp",
+          "thumb": "/wild/thumbs/red-eyed-tree-frog-1.webp",
+          "width": 714,
+          "height": 957,
+          "id": "red-eyed-tree-frog-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": [
+        {
+          "id": "costa-rica-2023",
+          "href": "/travel/costa-rica-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "red-fox",
+      "commonName": "Red fox",
+      "scientificName": "Vulpes vulpes",
+      "group": "mammals",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#red-fox",
+      "photos": [
+        {
+          "src": "/wild/red-fox-1.webp",
+          "thumb": "/wild/thumbs/red-fox-1.webp",
+          "width": 666,
+          "height": 890,
+          "id": "red-fox-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": [
+        {
+          "id": "canadian-rockies-2016",
+          "href": "/travel/canadian-rockies-2016",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "red-masked-parakeet",
+      "commonName": "Red-masked parakeet",
+      "scientificName": "Psittacara erythrogenys",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#red-masked-parakeet",
+      "photos": [
+        {
+          "src": "/wild/red-masked-parakeet-1.webp",
+          "thumb": "/wild/thumbs/red-masked-parakeet-1.webp",
+          "width": 714,
+          "height": 954,
+          "id": "red-masked-parakeet-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "red-shouldered-hawk",
+      "commonName": "Red-shouldered hawk",
+      "scientificName": "Buteo lineatus",
+      "group": "birds",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#red-shouldered-hawk",
+      "photos": [
+        {
+          "src": "/wild/red-shouldered-hawk-1.webp",
+          "thumb": "/wild/thumbs/red-shouldered-hawk-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "red-shouldered-hawk-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "red-tailed-hawk",
+      "commonName": "Red-tailed hawk",
+      "scientificName": "Buteo jamaicensis",
+      "group": "birds",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#red-tailed-hawk",
+      "photos": [
+        {
+          "src": "/wild/red-tailed-hawk-1.webp",
+          "thumb": "/wild/thumbs/red-tailed-hawk-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "red-tailed-hawk-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "sally-lightfoot-crab",
+      "commonName": "Sally Lightfoot crab",
+      "scientificName": "Grapsus grapsus",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#sally-lightfoot-crab",
+      "photos": [
+        {
+          "src": "/wild/sally-lightfoot-crab-1.webp",
+          "thumb": "/wild/thumbs/sally-lightfoot-crab-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "sally-lightfoot-crab-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "coast-shore",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "los-cabos-2025",
+          "href": "/travel/los-cabos-2025",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "scarlet-macaw",
+      "commonName": "Scarlet macaw",
+      "scientificName": "Ara macao",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#scarlet-macaw",
+      "photos": [
+        {
+          "src": "/wild/scarlet-macaw-1.webp",
+          "thumb": "/wild/thumbs/scarlet-macaw-1.webp",
+          "width": 666,
+          "height": 890,
+          "id": "scarlet-macaw-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": [
+        {
+          "id": "costa-rica-2023",
+          "href": "/travel/costa-rica-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "sea-lemon",
+      "commonName": "Sea lemon",
+      "scientificName": "Peltodoris nobilis",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#sea-lemon",
+      "photos": [
+        {
+          "src": "/wild/sea-lemon-1.webp",
+          "thumb": "/wild/thumbs/sea-lemon-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "sea-lemon-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "intertidal-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "sloth",
+      "commonName": "Three-toed sloth",
+      "scientificName": "Bradypus variegatus",
+      "group": "mammals",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#sloth",
+      "photos": [
+        {
+          "src": "/wild/sloth-1.webp",
+          "thumb": "/wild/thumbs/sloth-1.webp",
+          "width": 666,
+          "height": 890,
+          "id": "sloth-1"
+        },
+        {
+          "src": "/wild/sloth-2.webp",
+          "thumb": "/wild/thumbs/sloth-2.webp",
+          "width": 571,
+          "height": 763,
+          "id": "sloth-2"
+        }
+      ],
+      "habitat": {
+        "candidate": "tropical-forest",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "costa-rica-2023",
+          "href": "/travel/costa-rica-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "snowy-egret",
+      "commonName": "Snowy egret",
+      "scientificName": "Egretta thula",
+      "group": "birds",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#snowy-egret",
+      "photos": [
+        {
+          "src": "/wild/snowy-egret-1.webp",
+          "thumb": "/wild/thumbs/snowy-egret-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "snowy-egret-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "coast-shore",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "starburst-anemone",
+      "commonName": "Starburst anemone",
+      "scientificName": "Anthopleura sola",
+      "group": "ocean",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#starburst-anemone",
+      "photos": [
+        {
+          "src": "/wild/starburst-anemone-1.webp",
+          "thumb": "/wild/thumbs/starburst-anemone-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "starburst-anemone-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "intertidal-shallow",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "strawberry-poison-frog",
+      "commonName": "Strawberry poison frog",
+      "scientificName": "Oophaga pumilio",
+      "group": "amphibians",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#strawberry-poison-frog",
+      "photos": [
+        {
+          "src": "/wild/poison-dart-frog-1.webp",
+          "thumb": "/wild/thumbs/poison-dart-frog-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "poison-dart-frog-1"
+        },
+        {
+          "src": "/wild/poison-dart-frog-2.webp",
+          "thumb": "/wild/thumbs/poison-dart-frog-2.webp",
+          "width": 571,
+          "height": 763,
+          "id": "poison-dart-frog-2"
+        }
+      ],
+      "habitat": {
+        "candidate": "tropical-forest",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "costa-rica-2023",
+          "href": "/travel/costa-rica-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "tarantula",
+      "commonName": "Tarantula",
+      "scientificName": "Aphonopelma",
+      "group": "invertebrates",
+      "confidence": "group",
+      "archiveHref": "/photography/wild#tarantula",
+      "photos": [
+        {
+          "src": "/wild/tarantula-1.webp",
+          "thumb": "/wild/thumbs/tarantula-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "tarantula-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "tiger-butterfly",
+      "commonName": "Tiger-patterned butterfly",
+      "scientificName": "Nymphalidae",
+      "group": "invertebrates",
+      "confidence": "group",
+      "archiveHref": "/photography/wild#tiger-butterfly",
+      "photos": [
+        {
+          "src": "/wild/longwing-1.webp",
+          "thumb": "/wild/thumbs/longwing-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "longwing-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "tropical-forest",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "costa-rica-2023",
+          "href": "/travel/costa-rica-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "toucan",
+      "commonName": "Toucan",
+      "scientificName": "Ramphastos",
+      "group": "birds",
+      "confidence": "group",
+      "archiveHref": "/photography/wild#toucan",
+      "photos": [
+        {
+          "src": "/wild/toucan-1.webp",
+          "thumb": "/wild/thumbs/toucan-1.webp",
+          "width": 666,
+          "height": 890,
+          "id": "toucan-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "tropical-forest",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": [
+        {
+          "id": "costa-rica-2023",
+          "href": "/travel/costa-rica-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "western-gull",
+      "commonName": "Western gull",
+      "scientificName": "Larus occidentalis",
+      "group": "birds",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#western-gull",
+      "photos": [
+        {
+          "src": "/wild/western-gull-1.webp",
+          "thumb": "/wild/thumbs/western-gull-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "western-gull-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "coast-shore",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "wild-turkey",
+      "commonName": "Wild turkey",
+      "scientificName": "Meleagris gallopavo",
+      "group": "birds",
+      "confidence": "sure",
+      "archiveHref": "/photography/wild#wild-turkey",
+      "photos": [
+        {
+          "src": "/wild/wild-turkey-1.webp",
+          "thumb": "/wild/thumbs/wild-turkey-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "wild-turkey-1"
+        }
+      ],
+      "habitat": {
+        "candidate": "scrub-grassland",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "woolly-bear",
+      "commonName": "Woolly bear caterpillar",
+      "scientificName": "Arctiinae",
+      "group": "invertebrates",
+      "confidence": "group",
+      "archiveHref": "/photography/wild#woolly-bear",
+      "photos": [
+        {
+          "src": "/wild/woolly-bear-1.webp",
+          "thumb": "/wild/thumbs/woolly-bear-1.webp",
+          "width": 890,
+          "height": 666,
+          "id": "woolly-bear-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": [
+        {
+          "id": "colorado-2023",
+          "href": "/travel/colorado-2023",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    },
+    {
+      "id": "yellow-spotted-millipede",
+      "commonName": "Yellow-spotted millipede",
+      "scientificName": "Harpaphe haydeniana",
+      "group": "invertebrates",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#yellow-spotted-millipede",
+      "photos": [
+        {
+          "src": "/wild/banana-slug-2.webp",
+          "thumb": "/wild/thumbs/banana-slug-2.webp",
+          "width": 571,
+          "height": 763,
+          "id": "banana-slug-2"
+        }
+      ],
+      "habitat": {
+        "candidate": "forest",
+        "basis": "archive-description-or-group",
+        "verifiedWorldPlacement": false
+      },
+      "marine": null,
+      "travel": []
+    },
+    {
+      "id": "zebra-dove",
+      "commonName": "Zebra dove",
+      "scientificName": "Geopelia striata",
+      "group": "birds",
+      "confidence": "likely",
+      "archiveHref": "/photography/wild#zebra-dove",
+      "photos": [
+        {
+          "src": "/wild/zebra-dove-1.webp",
+          "thumb": "/wild/thumbs/zebra-dove-1.webp",
+          "width": 571,
+          "height": 763,
+          "id": "zebra-dove-1"
+        }
+      ],
+      "habitat": null,
+      "marine": null,
+      "travel": [
+        {
+          "id": "vietnam-2026",
+          "href": "/travel/vietnam-2026",
+          "status": "draft",
+          "basis": "published-region-and-trip-date"
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "animals": 72,
+    "photoReferences": 80,
+    "uniquePhotos": 79,
+    "confidence": {
+      "sure": 43,
+      "likely": 18,
+      "group": 11
+    },
+    "groups": {
+      "mammals": 10,
+      "ocean": 18,
+      "birds": 26,
+      "reptiles": 8,
+      "amphibians": 4,
+      "invertebrates": 6
+    },
+    "habitatAssigned": 48,
+    "habitatMissing": 24,
+    "marineExplicit": 2,
+    "marineAvailable": 1,
+    "travelLinked": 33,
+    "travelMissing": 39
+  }
+}
