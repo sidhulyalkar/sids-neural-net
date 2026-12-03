@@ -683,7 +683,7 @@ export type JournalEntry = {
   anchor: string;
 };
 
-/** A trip: its islands or towns in order, each with its animals in the order first filmed. */
+/** A trip: its islands or towns in order (some with no clips), each with its animals in the order first filmed. */
 export type Chapter = { trip: Trip; legs: { leg: Leg; entries: JournalEntry[] }[]; entries: JournalEntry[] };
 
 /** The journal: trips in order; in each, its islands or towns; in each, animals by the day first filmed. */
@@ -723,8 +723,7 @@ export function journal(): Chapter[] {
               };
             });
           return { leg, entries };
-        })
-        .filter((l) => l.entries.length > 0);
+        });
       return { trip, legs, entries: legs.flatMap((l) => l.entries) };
     })
     .filter((c) => c.entries.length > 0);

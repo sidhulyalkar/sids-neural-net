@@ -23,7 +23,7 @@ export type Note = { title: string; body: string[]; sources?: Source[] };
 export const captions: Record<string, Caption> = {
   stingray: {
     caption:
-      'First swim in Mo’orea’s lagoon: half above the water, palms and those jagged peaks; half below, a stingray gliding low over the sand.',
+      'Mo’orea’s lagoon, half above the water and half below: palms and those jagged peaks up top, a stingray gliding low over the sand underneath.',
     story: [
       'The lagoon was calm and shallow enough to hold the camera half under the surface and get both worlds in one shot.',
       'The rays here are mostly pink whiprays. They spend their days on the sand, and they hunt in it without seeing anything: the tiny electric fields of buried worms and crabs give them away.',
@@ -116,6 +116,17 @@ export const legNotes: Record<string, Note> = {
       { label: 'Ages of the Society Islands volcanoes · IRD', href: 'https://horizon.documentation.ird.fr/exl-doc/pleins_textes/pleins_textes_6/b_fdi_39-40/43443.pdf' },
     ],
   },
+  tahiti: {
+    title: 'Tahiti, on the way out',
+    body: [
+      'We spent our last afternoon on Tahiti itself: the pearl museum in Papeete, a waterfall up a green valley, the lighthouse at Point Venus and a black-sand beach.',
+      'The sand there is black because it is ground-up volcanic rock rather than coral. Tahiti is the youngest of the islands we visited, its volcanoes under a million years old, with a lagoon that is still narrow, so there is far less reef to make white sand than in Bora Bora.',
+    ],
+    sources: [
+      { label: 'Ages of the Society Islands volcanoes · IRD', href: 'https://horizon.documentation.ird.fr/exl-doc/pleins_textes/pleins_textes_6/b_fdi_39-40/43443.pdf' },
+      { label: 'Motu on French Polynesia’s atolls · ORSTOM', href: 'https://core.ac.uk/download/39868868.pdf' },
+    ],
+  },
   'bora-bora': {
     title: 'Bora Bora: the same story, a few million years on',
     body: [
@@ -134,10 +145,29 @@ export const legNotes: Record<string, Note> = {
 };
 
 /** Short pieces between entries, keyed by the leg they follow. `photos` stay empty until Sid adds his own. */
-export const interludes: Record<string, Note & { caption: string; photos?: { src: string; alt: string }[] }> = {
-  'bora-bora': {
+export type Photo = { src: string; alt: string; width: number; height: number; caption?: string };
+
+export const interludes: Record<string, Note & { caption: string; photos?: Photo[] }> = {
+  tahiti: {
     title: 'Interlude: black pearls',
-    caption: 'One of the coolest things I learned about on this trip wasn’t an animal I filmed. It was the pearl.',
+    caption:
+      'Last afternoon, in Papeete: the pearl museum, which turned out to be one of the coolest things I learned about on the whole trip.',
+    photos: [
+      {
+        src: '/marine/pearls/birth.webp',
+        alt: 'Museum panel, “The birth of a pearl”, on how naturalists worked out where pearls come from',
+        width: 1100,
+        height: 780,
+        caption: 'Pearls were once thought to grow from drops of rain or dew.',
+      },
+      {
+        src: '/marine/pearls/grafting.webp',
+        alt: 'Museum panel, “Grafting”, on preparing the oysters, the nucleus and the graft',
+        width: 823,
+        height: 1100,
+        caption: 'Every Tahitian pearl starts with a graft.',
+      },
+    ],
     body: [
       'Tahitian pearls come from the black-lip pearl oyster, Pinctada margaritifera, and French Polynesia grows about nine in ten of the world’s supply. Most of the farms are out in the atoll lagoons of the Tuamotu and Gambier islands, and pearls have long been the country’s second-biggest earner after tourism.',
       'Every one is a little surgery. A grafter slips a polished bead, often cut from the shell of a Mississippi river mussel, into the oyster along with a sliver of mantle from a donor oyster. The mantle cells grow into a sac around the bead and coat it in nacre, layer by layer, for about a year and a half to two years.',

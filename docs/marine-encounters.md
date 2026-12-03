@@ -9,7 +9,8 @@ eyebrows, light headings, hairline borders, the cyan accent, nothing decorative.
 Everything written in Sid's voice lives in one file, separate from the code, so he can rewrite it:
 `captions` (one per entry, keyed by its anchor, each opening into a `story`), `legNotes` (one
 per island or town: how Mo'orea got its shape, Bora Bora and motu and atolls) and `interludes`
-(black pearls, after Bora Bora; `photos` stays empty until Sid adds his own). Every fact there
+(black pearls, on Tahiti, with Sid's two photos from the pearl museum in Papeete in
+`public/marine/pearls/`: screen captures of his Google Photos, with no camera metadata). Every fact there
 links to its source. A test fails if an entry has no caption or a caption points at nothing.
 
 ## Layout: an adventure journal
@@ -19,8 +20,9 @@ links to its source. A test fails if an entry has no caption or a caption points
 2. **Contents:** one line of intro, then the trips as chapters, each listing its animals by the
    day they were first filmed.
 3. **Chapters** (`journal()` in `marineEncounters.ts`): one per trip in `marineTrips.json`, split
-   into its islands or towns by date (`legs`: Mo'orea 21–24 Dec 2024, Bora Bora from 25 Dec, per
-   Sid). Each island opens in Google Earth and has its own note.
+   into its islands or towns by date (`legs`, from Sid's photo locations: Mo'orea to 24 Dec 2024,
+   Bora Bora 25–27 Dec, Tahiti 28 Dec). Each opens in Google Earth and has its own note; a stop
+   with no clips (Tahiti) still shows when it has a note or an interlude.
 4. **Entries:** one per animal per island, by date: name first, the day and island as a small
    footnote, then the clip, the caption, and a "story & fun facts" toggle with:
    * the best clip of that trip;

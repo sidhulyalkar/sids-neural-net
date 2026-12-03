@@ -1,11 +1,11 @@
 {
   "version": "marine-trips-v1",
-  "note": "Where each trip was, by date. Read by src/data/marineEncounters.ts and scripts/import-klip-marine.py. `species` re-files an animal for that trip when the owner knows the exact species (e.g. the turtles in French Polynesia were hawksbills). `legs` split a trip by island or town, by date (Sid: Mo'orea the first four days, Bora Bora the last few), with coordinates for Google Earth links; `region` names the chapter.",
+  "note": "Where each trip was, by date. Read by src/data/marineEncounters.ts and scripts/import-klip-marine.py. `species` re-files an animal for that trip when the owner knows the exact species (e.g. the turtles in French Polynesia were hawksbills). `legs` split a trip by island or town, by date (from Sid's photo locations: arrived 19 Dec, Mo'orea 20–24 Dec, Bora Bora 25 Dec to the morning of 28 Dec, Tahiti that afternoon), with coordinates for Google Earth links; `region` names the chapter.",
   "trips": [
     {
       "id": "french-polynesia-2024",
-      "place": "Bora Bora & Mo'orea, French Polynesia",
-      "short": "Bora Bora & Mo'orea",
+      "place": "Tahiti, Mo'orea & Bora Bora, French Polynesia",
+      "short": "French Polynesia",
       "from": "2024-12-01",
       "to": "2024-12-31",
       "species": {
@@ -25,9 +25,17 @@
           "id": "bora-bora",
           "name": "Bora Bora",
           "from": "2024-12-25",
-          "to": "2024-12-31",
+          "to": "2024-12-27",
           "lat": -16.5004,
           "lon": -151.7415
+        },
+        {
+          "id": "tahiti",
+          "name": "Tahiti",
+          "from": "2024-12-28",
+          "to": "2024-12-31",
+          "lat": -17.535,
+          "lon": -149.5696
         }
       ]
     },

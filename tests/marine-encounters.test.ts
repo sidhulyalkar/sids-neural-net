@@ -101,7 +101,8 @@ test('every filmed animal links to where its facts come from, and every fact has
 });
 
 test('a clip is placed by its date, and a species by the trips its clips come from', () => {
-  assert.equal(tripFor('2024-12-26')?.short, "Bora Bora & Mo'orea");
+  assert.equal(tripFor('2024-12-26')?.short, 'French Polynesia');
+  assert.equal(legFor('2024-12-28')?.id, 'tahiti'); // the pearl museum afternoon, from photo locations
   assert.equal(tripFor('2025-12-21')?.short, 'Los Cabos');
   assert.equal(tripFor('2023-06-01'), undefined);
   assert.equal(tripFor(undefined), undefined);
@@ -110,7 +111,7 @@ test('a clip is placed by its date, and a species by the trips its clips come fr
     { video: 'a', poster: 'a', durationSeconds: 5, aspectRatio: '16 / 9', date: '2024-12-26' },
     { video: 'b', poster: 'b', durationSeconds: 5, aspectRatio: '16 / 9', date: '2024-12-27' },
   ] as const;
-  assert.deepEqual(placesOf(shark, [...media]), ["Bora Bora & Mo'orea, French Polynesia"]);
+  assert.deepEqual(placesOf(shark, [...media]), ["Tahiti, Mo'orea & Bora Bora, French Polynesia"]);
   assert.equal(localFacts(shark, [...media])[0].trip.id, 'french-polynesia-2024');
   assert.deepEqual(localFacts(shark, [{ ...media[0], date: '2025-12-21' }]), []);
   // the whale keeps its own place

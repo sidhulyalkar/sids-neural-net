@@ -195,10 +195,21 @@ function Interlude({ id }: { id: string }) {
       <p className={`lg:col-span-3 ${label} text-cyan/60`}>{it.title}</p>
       <div className="mt-4 lg:col-span-9 lg:mt-0">
         {!!it.photos?.length && (
-          <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="mb-8 flex flex-wrap items-end gap-4">
             {it.photos.map((p) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={p.src} src={p.src} alt={p.alt} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+              <figure key={p.src} className="m-0" style={{ width: `min(100%, ${Math.round((280 * p.width) / p.height)}px)` }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={p.src}
+                  alt={p.alt}
+                  width={p.width}
+                  height={p.height}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-auto w-full opacity-90"
+                />
+                {p.caption && <figcaption className={`mt-2 normal-case ${label}`}>{p.caption}</figcaption>}
+              </figure>
             ))}
           </div>
         )}
@@ -267,22 +278,24 @@ export default function MarinePage() {
               </h2>
               <p className={`w-full sm:ml-auto sm:w-auto ${label}`}>{month(c.trip.from)}</p>
             </div>
-            {c.legs.map(({ leg, entries }) => (
-              <div key={leg.id} id={leg.id} className="scroll-mt-24">
-                <div className="mt-12 lg:grid lg:grid-cols-12 lg:gap-10">
-                  <h3 className="text-xl font-light tracking-tight text-white/80 lg:col-span-3">
-                    <Earth leg={leg} />
-                  </h3>
-                  <div className="lg:col-span-9">{legNotes[leg.id] && <IslandNote note={legNotes[leg.id]} />}</div>
+            {c.legs
+              .filter(({ leg, entries }) => entries.length > 0 || legNotes[leg.id] || interludes[leg.id])
+              .map(({ leg, entries }) => (
+                <div key={leg.id} id={leg.id} className="scroll-mt-24">
+                  <div className="mt-12 lg:grid lg:grid-cols-12 lg:gap-10">
+                    <h3 className="text-xl font-light tracking-tight text-white/80 lg:col-span-3">
+                      <Earth leg={leg} />
+                    </h3>
+                    <div className="lg:col-span-9">{legNotes[leg.id] && <IslandNote note={legNotes[leg.id]} />}</div>
+                  </div>
+                  <div className="divide-y divide-white/8">
+                    {entries.map((e) => (
+                      <Entry key={e.anchor} entry={e} firstMet={e.first ? undefined : firstChapter(e.species.id)} />
+                    ))}
+                  </div>
+                  <Interlude id={leg.id} />
                 </div>
-                <div className="divide-y divide-white/8">
-                  {entries.map((e) => (
-                    <Entry key={e.anchor} entry={e} firstMet={e.first ? undefined : firstChapter(e.species.id)} />
-                  ))}
-                </div>
-                <Interlude id={leg.id} />
-              </div>
-            ))}
+              ))}
           </section>
         ))}
 
