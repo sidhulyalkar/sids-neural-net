@@ -8080,7 +8080,7 @@ export function createWorld(
     flyingBirds.update(bigAir,elapsed,reducedFlightMotion);
     canvas.dataset.bigAirBirdsFollowing=String(flyingBirds.active);
     habitats.update(player,elapsed);
-    alpineWildlife.update(player);
+    alpineWildlife.update(player,aquatic==="land"&&caveLayer==="surface"&&galleryPhase==="outside");
     shoreLife.update(elapsed,player);
     canvas.dataset.shoreLifeVisible=String(shoreLife.visible);
     canvas.dataset.shoreFish=String(shoreLife.visible?shoreLife.counts.baitfish:0);
