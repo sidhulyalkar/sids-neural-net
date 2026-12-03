@@ -248,3 +248,14 @@ test("sharp support transitions retain bounded finite contact and wheel clearanc
   assert.ok(c.frontError>=-1e-8&&c.rearError>=-1e-8);
  }
 });
+
+test("curved transition retains wheel clearance while avoiding repeated bisection probes",()=>{
+ for(const z of [.2,.6,1.1,1.6]){
+  let samples=0;
+  const course:Course={...flat,height:(_x,z)=>{samples++;return .15*z*z;}};
+  const c=contact(course,0,z,0);
+  assert.ok(samples<=170,`transition ${z}: ${samples} probes`);
+  assert.ok(Math.max(c.frontError,c.rearError)<=1e-7);
+  assert.ok(Math.abs(c.pitch-Math.atan(.3*z))<.003);
+ }
+});
