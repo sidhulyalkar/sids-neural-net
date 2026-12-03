@@ -3,6 +3,7 @@ import {clamp,SCOOTER as G} from "./geometry";
 export function pushFoot(phase:number):Vec3{
  const p=clamp(phase,0,1),smooth=(t:number)=>t*t*(3-2*t);
  const deck={x:0,y:G.deckTop+.034,z:-.145};
+ if(p===0||p===1)return deck;
  const start={x:.13,y:.034,z:.09},end={x:.15,y:.034,z:-.30};
  const mix=(a:Vec3,b:Vec3,t:number)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
  if(p<.12)return mix(deck,start,smooth(p/.12));
