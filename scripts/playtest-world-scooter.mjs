@@ -108,6 +108,29 @@ try{
  await native.getByRole("button",{name:"Trail running",exact:true}).click();
  await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="false",{},{timeout:60000});
  assert.equal(await native.getByLabel("Scooter ride status").count(),0);
+ // Wait for a fresh sampled window after each transition, not stale telemetry.
+ const lifecycle=[];
+ async function snapshotRig(active){
+  const before=await native.locator("canvas").getAttribute("data-world-resource-counts");
+  await native.waitForFunction(active=>{
+   const d=document.querySelector("canvas")?.dataset;
+   if(!d?.worldResourceCounts)return false;
+   const r=JSON.parse(d.worldResourceCounts);
+   return r.scooterRig?.active===active&&r.scooterRig.allocations===1&&r.scooterRig.resident===1;
+  },active,{timeout:60000});
+  const after=await native.locator("canvas").getAttribute("data-world-resource-counts");
+  assert.ok(after);lifecycle.push({active,previous:before,resources:JSON.parse(after)});
+ }
+ await snapshotRig(0);
+ for(let i=0;i<3;i++){
+  await mount.click();await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="true",{},{timeout:60000});
+  await snapshotRig(1);
+  await native.getByRole("button",{name:"Dismount",exact:true}).click();
+  await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="false",{},{timeout:60000});
+  await snapshotRig(0);
+ }
+ await writeFile(out+"/native-resource-lifecycle.json",JSON.stringify(lifecycle,null,2));
+ results.push("native visual pool retains one allocation across repeated browser mounts");
  results.push("native opt-in mount, kick and repeated dismount; explicit flag-off URL hidden; ordinary URL includes scooter");await native.close();
  assert.deepEqual(errors,[]);
 }finally{
