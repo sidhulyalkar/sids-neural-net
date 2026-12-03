@@ -125,14 +125,14 @@ export function createRayWingGeometry() {
 }
 
 /** Curved, tapered blade with a raised midrib; 32 triangles, no alpha overdraw. */
-export function createFoliageBladeGeometry() {
+export function createFoliageBladeGeometry(rows:4|8=8) {
   const p:number[]=[], ix:number[]=[];
-  for(let row=0;row<=8;row++) {
-    const t=row/8, width=Math.sin(Math.PI*t)*(.75+.25*t);
+  for(let row=0;row<=rows;row++) {
+    const t=row/rows, width=Math.sin(Math.PI*t)*(.75+.25*t);
     for(let col=0;col<3;col++) p.push((col-1)*width,t,
       Math.sin(t*Math.PI)*.22+(col===1?.06:0)*width);
   }
-  for(let row=0;row<8;row++)for(let col=0;col<2;col++) {
+  for(let row=0;row<rows;row++)for(let col=0;col<2;col++) {
     const a=row*3+col;ix.push(a,a+1,a+3,a+1,a+4,a+3);
   }
   const g=new THREE.BufferGeometry();
