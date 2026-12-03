@@ -5394,11 +5394,6 @@ export function createWorld(
         trial.phase!=="running"&&trial.phase!=="armed"&&
         !climb&&!grind&&aquatic==="land"&&airHeight<.1&&
         mountainJumpEligible(player,supportHeight(player),travel.speed);
-      const previousGround=supportHeight(previousPoint);
-      const ahead={x:player.x+travel.heading.x*2.1,
-        z:player.z+travel.heading.z*2.1};
-      const frontGround=supportHeight(ahead);
-      const downhillDrop=previousGround-frontGround;
       // Free skiing follows ordinary collision/gravity. Only the explicit
       // Ski Jump menu may arm the marked lip and trigger its flight/HUD.
       const markedLip=bigAir.phase==="armed"&&
@@ -5407,7 +5402,7 @@ export function createWorld(
       if(shouldLaunchAuthoredSkiJump(state.activity,bigAir.phase,
         skiEligible&&markedLip)){
         bigAir=launchBigAir(player,supportHeight(player),travel.speed,
-          travel.heading,!markedLip,Math.max(0,downhillDrop));
+          travel.heading,false);
         playerY=bigAir.y;
         airHeight=Math.max(.04,playerY-supportHeight(player));
         verticalSpeed=bigAir.verticalSpeed;
