@@ -64,3 +64,15 @@ test("explicit coping adapter uses exposed metal top and captures only clear des
  const slide=step(hit,neutral,course);assert.equal(slide.phase,"grind");assert.ok(slide.z>hit.z&&slide.speed<hit.speed);
  const exit=step(slide,{...neutral,hop:true},course);assert.equal(exit.phase,"air");assert.ok(exit.vz>0&&exit.vy>0);assert.equal(exit.score,0);
 });
+
+test("coping rejects insufficient wheel clearance and obstructed rail travel",()=>{
+ const h=GROVE_HALFPIPE,course=createIslandScooterCourse(h.center,{limit:14,coping:true});
+ const r=course.rails[1],x=r.a.x,z=0;
+ const initial={...createRide(course,x,z,Math.PI/2),phase:"air" as const,y:r.y-.035+.005,pitch:0,lean:0,vy:-2,vx:0,vz:3};
+ const blocked={...course,height:(a:number,b:number)=>Math.abs(a-x)>.15?r.y:course.height(a,b)};
+ assert.notEqual(step(initial,{...neutral,grind:true},blocked).phase,"grind");
+ const hit=step(initial,{...neutral,grind:true},course);
+ assert.equal(hit.phase,"grind");
+ const stop=step(hit,neutral,{...course,allowsMove:()=>false});
+ assert.equal(stop.phase,"air");assert.equal(stop.grindCredit,0);assert.equal(stop.x,hit.x);assert.equal(stop.z,hit.z);
+});
