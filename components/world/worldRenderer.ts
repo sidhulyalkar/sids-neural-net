@@ -8101,7 +8101,7 @@ export function createWorld(
     // to request the first room's native images under the existing decoder cap.
     if(galleryPhase==="descending")hiddenShrineGallery.updateNearPhotos(SHRINE_GALLERY.entrance);
     if(galleryPhase==="inside"){
-      const ahead=focusedPhotoId===null?galleryPreparationPoint(player,travel.heading,travel.speed,galleryConstrainMove):null;
+      const ahead=hiddenShrineGallery.predictivePreparation&&focusedPhotoId===null?galleryPreparationPoint(player,travel.heading,travel.speed,galleryConstrainMove):null;
       hiddenShrineGallery.updateNearPhotos(player,focusedPhotoId,ahead);
     }
     canvas.dataset.hiddenGalleryHD=String(hiddenShrineGallery.highResolutionPhotos());
