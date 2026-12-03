@@ -6,7 +6,7 @@ import {GeometryBatch} from './worldGeometry';
 
 /** Two animal draws plus one talus draw. No textures, simulation or collisions. */
 export function createAlpineWildlife(scene:THREE.Scene){
-  const root=new THREE.Group();root.name='alpine-wildlife';scene.add(root);
+  const root=new THREE.Group();root.name='alpine-wildlife';root.visible=false;scene.add(root);
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96});
   const geometries:THREE.BufferGeometry[]=[],meshes:THREE.InstancedMesh[]=[];
   const sites=ALPINE_WILDLIFE.filter(a=>alpineWildlifeSiteAllowed(a.point));
@@ -55,7 +55,7 @@ export function createAlpineWildlife(scene:THREE.Scene){
   }
   stone.dispose();perch.dispose();const rockGeometry=rocks.finish();geometries.push(rockGeometry);
   root.add(new THREE.Mesh(rockGeometry,material));
-  return {count:sites.length,update(observer:Point){
-    root.visible=sites.some(a=>Math.hypot(a.point.x-observer.x,a.point.z-observer.z)<65);
+  return {count:sites.length,update(observer:Point,enabled=true){
+    root.visible=enabled&&sites.some(a=>Math.hypot(a.point.x-observer.x,a.point.z-observer.z)<65);
   },dispose(){root.removeFromParent();meshes.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());material.dispose();}};
 }
