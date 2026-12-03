@@ -7,7 +7,7 @@ export class GeometryBatch {
   private normals: number[] = [];
   add(
     g: THREE.BufferGeometry,
-    color: string,
+    color: string | null,
     p: THREE.Vector3,
     scale: THREE.Vector3,
     rotation = new THREE.Euler(),
@@ -26,10 +26,11 @@ export class GeometryBatch {
       min:source.boundingBox!.min.toArray(),max:source.boundingBox!.max.toArray()});
     const n = source.getAttribute("normal");
     const a = source.getAttribute("position"),
-      c = new THREE.Color(color);
+      c = new THREE.Color(color ?? "#ffffff"),
+      sourceColors = color === null ? source.getAttribute("color") : undefined;
     for (let i = 0; i < a.count; i++) {
       this.positions.push(a.getX(i), a.getY(i), a.getZ(i));
-      this.colors.push(c.r, c.g, c.b);
+      this.colors.push(sourceColors ? sourceColors.getX(i) : c.r, sourceColors ? sourceColors.getY(i) : c.g, sourceColors ? sourceColors.getZ(i) : c.b);
       this.normals.push(n.getX(i), n.getY(i), n.getZ(i));
     }
     source.dispose();

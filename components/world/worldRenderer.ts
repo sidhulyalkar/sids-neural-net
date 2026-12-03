@@ -1,3 +1,4 @@
+import { createAlpineWildlife } from "./worldAlpineWildlife";
 import {isSnowBank,snowBankSurface} from "@/lib/world/snowBank";
 import {COASTAL_RAY_COUNT,coastalRaySample} from "@/lib/world/coastalRays";
 import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shastaRamp";
@@ -48,7 +49,7 @@ import {advanceRideRecovery,findRideRecoveryPoint,
 import {selectAssistedSkateTrick,assistedSkateSpin} from "@/lib/world/skateAssist";
 import {idleSkateTrick,startSkateTrick,finishSkateTrick,setSkateGrab,skateTrickPose,flickTrick,scoreSkateGrind,scoreSkateLoop,scoreSkateTunnel,scoreSkateRailGap,queueSkateSpin,startSkateManual,stepSkateManual,finishSkateManual,type SkateTrickName,type SkateTrickState} from "@/lib/world/skateTricks";
 import { JOSHUA_GATES, armJoshuaTrial, abortJoshuaTrial, tickJoshuaTrial, type TrialState } from "@/lib/world/trials";
-import { createFishGeometry, createFishBodyGeometry, createCaudalFinGeometry, createDorsalFinGeometry, createPectoralFinGeometry, createSharkGeometry, createRayWingGeometry } from "./worldFaunaGeometry";
+import { createFoliageBladeGeometry, createFishGeometry, createFishBodyGeometry, createCaudalFinGeometry, createDorsalFinGeometry, createPectoralFinGeometry, createSharkGeometry, createRayWingGeometry } from "./worldFaunaGeometry";
 import { createReefGarden } from "./worldReef";
 import { createTechnicalGeometry } from "./worldTechnicalGeometry";
 import { createBigAirBirds } from "./worldBigAirBirds";
@@ -1413,6 +1414,8 @@ export function createWorld(
   instances(rockGeo,mat("#b99782"),coralPlates,false);
   instances(rockGeo,mat("#c8b998"),coralTips,false);
   const habitats = createHabitats(scene, obstacles);
+  const alpineWildlife=createAlpineWildlife(scene);
+  canvas.dataset.alpineWildlife=String(alpineWildlife.count);
   canvas.dataset.joshuaTrees=String(habitats.joshuaTreeCount);
   // Low rock clusters and climb ledges can obstruct a low camera even
   // without vegetation. Include their render-authored extents as well.
@@ -2787,7 +2790,7 @@ export function createWorld(
     }
   }
   instances(cylinder, kelpStemMat, kelpStems, false, reefRoot);
-  const kelpBladeGeo = geo(new THREE.ConeGeometry(1, 1, 5, 1, true));
+  const kelpBladeGeo = geo(createFoliageBladeGeometry());
   instances(kelpBladeGeo, kelpBladeMat, kelpBlades, false, reefRoot);
 
   function makeFish(kind: "anchovy" | "rockfish", color: string, size: number) {
@@ -8077,6 +8080,7 @@ export function createWorld(
     flyingBirds.update(bigAir,elapsed,reducedFlightMotion);
     canvas.dataset.bigAirBirdsFollowing=String(flyingBirds.active);
     habitats.update(player,elapsed);
+    alpineWildlife.update(player,aquatic==="land"&&caveLayer==="surface"&&galleryPhase==="outside");
     shoreLife.update(elapsed,player);
     canvas.dataset.shoreLifeVisible=String(shoreLife.visible);
     canvas.dataset.shoreFish=String(shoreLife.visible?shoreLife.counts.baitfish:0);
@@ -8653,6 +8657,7 @@ export function createWorld(
       technicalFeatures.dispose();
       sceneryCamera.restore();
       habitats.dispose();
+      alpineWildlife.dispose();
       reefGarden.dispose();
       marineSchools.dispose();
       rayPassage.dispose();
