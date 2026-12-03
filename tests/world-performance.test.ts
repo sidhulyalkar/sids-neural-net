@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FrameSampler, QualityController } from "../lib/world/performance";
+import { FrameSampler, QualityController, PhaseSampler, FRAME_PHASES, wildlifePoseDue } from "../lib/world/performance";
 
 test("active frame samples report actual percentiles and reset after each window", () => {
   const sampler = new FrameSampler();
@@ -33,4 +33,28 @@ test("quality reduction requires sustained slowness, resets on recovery, and res
   assert.equal(quality.update(20, 1), 1);
   assert.equal(quality.update(20, 1), 0.75);
   for (let i = 0; i < 8; i++) assert.equal(quality.update(20, 0.75), 0.75);
+});
+
+test("quality recovers slowly after stable headroom and respects original DPR ceiling",()=>{
+ const q=new QualityController();
+ for(let i=0;i<3;i++)assert.equal(q.update(60,.75,1.1,18),.75);
+ assert.equal(q.update(60,.75,1.1,18),1);
+ for(let i=0;i<3;i++)assert.equal(q.update(60,1,1.1,18),1);
+ assert.equal(q.update(60,1,1.1,18),1.1);
+ assert.equal(q.update(60,1.1,1.1,60),1.1);
+ assert.equal(q.update(60,1.1,1.1,60),.8500000000000001);
+});
+test("nearby critters and dog targets keep full pose cadence; distant poses are bounded",()=>{
+ assert.equal(wildlifePoseDue(10,100,0),true);
+ assert.equal(wildlifePoseDue(35,6,0),true);
+ assert.equal(wildlifePoseDue(35,20,.04),false);
+ assert.equal(wildlifePoseDue(35,20,.067),true);
+ assert.equal(wildlifePoseDue(35,20,Infinity),true);
+});
+test("phase attribution reports per-phase percentiles, excludes invalid input and clears windows",()=>{
+ const s=new PhaseSampler();
+ for(const phase of FRAME_PHASES){for(let i=1;i<=100;i++)s.add(phase,i);s.add(phase,NaN);s.add(phase,-1);}
+ const report=s.report();
+ for(const phase of FRAME_PHASES)assert.deepEqual(report[phase],{count:100,p50:50,p95:95,max:100});
+ for(const phase of FRAME_PHASES)assert.deepEqual(s.report()[phase],{count:0,p50:null,p95:null,max:null});
 });
