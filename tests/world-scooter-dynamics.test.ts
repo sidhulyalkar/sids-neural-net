@@ -2,8 +2,8 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {SCOOTER,TICK,type Course} from "../lib/world/scooter/geometry";
 import {LAB_COURSE,labHeight,HALF_FLAT} from "../lib/world/scooter/course";
-import {contact,createRide,neutral,step,ScooterSimulation,type Ride} from "../lib/world/scooter/simulation";
-import {solveLimb} from "../lib/world/scooter/pose";
+import {contact,createRide,neutral,step,ScooterSimulation,scooterStance,type Ride} from "../lib/world/scooter/simulation";
+import {pushFoot,solveLimb} from "../lib/world/scooter/pose";
 const flat:Course={height:()=>0,rails:[],limit:100};
 test("metric geometry and flat contact",()=>{
  assert.equal(SCOOTER.wheelRadius,.06);assert.equal(contact(flat,0,0,0).y,0);
@@ -140,4 +140,30 @@ test("incomplete final trick invalidates a completed combo",()=>{
  s=step(s,{...neutral,trick:"bar"},flat);
  for(let i=0;i<20&&s.phase==="air";i++)s=step(s,neutral,flat);
  assert.equal(s.phase,"recover");assert.equal(s.score,0);
+});
+
+test("consecutive taps accelerate and release completes the stroke into riding",()=>{
+ const sim=new ScooterSimulation(flat,0,0);let speed=0;
+ for(let i=0;i<3;i++){
+  sim.advance(TICK,{...neutral,kickPressed:true});
+  assert.equal(scooterStance(sim.state),"push");
+  for(let j=0;j<70;j++)sim.advance(TICK,neutral);
+  assert.equal(scooterStance(sim.state),"ride");assert.ok(sim.state.speed>speed);speed=sim.state.speed;
+ }
+});
+test("held W reaches cruise with both feet planted, then braking cancels pushing",()=>{
+ const sim=new ScooterSimulation({...flat,limit:1000},0,0);let cruise=false;
+ for(let i=0;i<600;i++){sim.advance(TICK,{...neutral,kick:true});if(sim.state.speed>8&&scooterStance(sim.state)==="ride")cruise=true;}
+ assert.ok(cruise);assert.ok(sim.state.speed>8);assert.ok(sim.state.speed<=10);
+ sim.advance(TICK,{...neutral,kick:true,brake:true});assert.equal(scooterStance(sim.state),"ride");
+});
+test("short tap is buffered, blur cancels, and foot path closes exactly on deck",()=>{
+ const sim=new ScooterSimulation(flat);sim.advance(TICK/2,{...neutral,kickPressed:true});sim.advance(TICK/2,neutral);assert.equal(scooterStance(sim.state),"push");
+ sim.clearInput();assert.equal(scooterStance(sim.state),"ride");
+ assert.deepEqual(pushFoot(0),pushFoot(1));assert.ok(pushFoot(.25).y<pushFoot(0).y);
+});
+test("unchanged ground contact is reused without reducing wheel samples",()=>{
+ let samples=0;const course={...flat,height:()=>{samples++;return 0;}};const sim=new ScooterSimulation(course);samples=0;
+ for(let i=0;i<120;i++)sim.advance(TICK,{...neutral,kick:true});
+ assert.ok(samples<=34*121);assert.ok(sim.state.speed>1);
 });
