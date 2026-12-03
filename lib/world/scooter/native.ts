@@ -9,7 +9,9 @@ export function canOwnScooter(s:ScooterOwnership,alreadyMounted=false){
 export function scooterWorldPosition(s:Pick<Ride,'x'|'y'|'z'>,scale=SCALE){return {x:s.x*scale,y:s.y*scale,z:s.z*scale};}
 export function scooterHandoff(s:Ride,scale=1){
  const speed=s.phase==="air"?Math.hypot(s.vx,s.vz):Math.abs(s.speed);
- const heading=s.phase==="air"&&speed>.001?{x:s.vx/speed,z:s.vz/speed}:{x:Math.sin(s.yaw)*(s.speed<0?-1:1),z:Math.cos(s.yaw)*(s.speed<0?-1:1)};
+ const rail=s.phase==="grind"?s.rail:null;
+ const length=rail?Math.hypot(rail.b.x-rail.a.x,rail.b.z-rail.a.z):0;
+ const heading=rail&&length>0?{x:(rail.b.x-rail.a.x)*s.railDir/length,z:(rail.b.z-rail.a.z)*s.railDir/length}:s.phase==="air"&&speed>.001?{x:s.vx/speed,z:s.vz/speed}:{x:Math.sin(s.yaw)*(s.speed<0?-1:1),z:Math.cos(s.yaw)*(s.speed<0?-1:1)};
  return {airborne:s.phase==="air",speed:speed*scale,heading,verticalSpeed:s.phase==="air"?s.vy*scale:0};
 }
 /** Owns a single continuous ride; no teleport, no legacy locomotion integration. */
@@ -21,7 +23,7 @@ export class NativeScooter{
  private anchor:Point|null=null;
  constructor(point:Point,heading:Point,private readonly obstacles:Obstacle[]){
   this.refresh(point);
-  const course=createIslandScooterCourse({x:0,z:0},{scale:SCALE,limit:200/SCALE,obstacles:this.nearby});
+  const course=createIslandScooterCourse({x:0,z:0},{scale:SCALE,limit:200/SCALE,obstacles:this.nearby,coping:true});
   this.simulation=new ScooterSimulation(course,point.x/SCALE,point.z/SCALE,Math.atan2(heading.x,heading.z));
  }
  private refresh(point:Point){

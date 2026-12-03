@@ -47,3 +47,32 @@ test("expanded waterfront halfpipe is dry authored support even over geographic 
  const sea={x:h.center.x-25,z:h.center.z};assert.equal(isWater(sea),true);assert.equal(scooterDrySupport(sea),false);
  assert.equal(course.allowsMove!({x:0,z:0},{x:-25,z:0},h.baseY,true),false);
 });
+
+test("explicit coping adapter uses exposed metal top and captures only clear descending boardslides",()=>{
+ const h=GROVE_HALFPIPE,course=createIslandScooterCourse(h.center,{limit:14,coping:true});
+ assert.equal(course.rails.length,2);
+ const r=course.rails[1],x=r.a.x,z=0;
+ assert.ok(Math.abs(r.y-(h.baseY+h.height+.11))<1e-9);
+ const initial={...createRide(course,x,z,Math.PI/2),phase:"air" as const,y:r.y-.035+.005,pitch:0,lean:0,vy:-2,vx:0,vz:3};
+ const hit=step(initial,{...neutral,grind:true},course);
+ assert.equal(hit.phase,"grind");assert.equal(hit.grindStyle,"boardslide");assert.equal(hit.rail?.id,r.id);
+ assert.equal(step({...initial,yaw:0},{...neutral,grind:true},course).phase,"air");
+ assert.equal(step({...initial,x:x+.06},{...neutral,grind:true},course).phase,"air");
+ assert.equal(step(initial,neutral,course).phase,"air");
+ assert.equal(step({...initial,vy:2},{...neutral,grind:true},course).phase,"air");
+ const end=step({...initial,z:r.b.z-.2},{...neutral,grind:true},course);assert.notEqual(end.phase,"grind");
+ const slide=step(hit,neutral,course);assert.equal(slide.phase,"grind");assert.ok(slide.z>hit.z&&slide.speed<hit.speed);
+ const exit=step(slide,{...neutral,hop:true},course);assert.equal(exit.phase,"air");assert.ok(exit.vz>0&&exit.vy>0);assert.equal(exit.score,0);
+});
+
+test("coping rejects insufficient wheel clearance and obstructed rail travel",()=>{
+ const h=GROVE_HALFPIPE,course=createIslandScooterCourse(h.center,{limit:14,coping:true});
+ const r=course.rails[1],x=r.a.x,z=0;
+ const initial={...createRide(course,x,z,Math.PI/2),phase:"air" as const,y:r.y-.035+.005,pitch:0,lean:0,vy:-2,vx:0,vz:3};
+ const blocked={...course,height:(a:number,b:number)=>Math.abs(a-x)>.15?r.y:course.height(a,b)};
+ assert.notEqual(step(initial,{...neutral,grind:true},blocked).phase,"grind");
+ const hit=step(initial,{...neutral,grind:true},course);
+ assert.equal(hit.phase,"grind");
+ const stop=step(hit,neutral,{...course,allowsMove:()=>false});
+ assert.equal(stop.phase,"air");assert.equal(stop.grindCredit,0);assert.equal(stop.x,hit.x);assert.equal(stop.z,hit.z);
+});

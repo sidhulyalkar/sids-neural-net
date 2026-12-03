@@ -5,6 +5,7 @@ import {GROVE_HALFPIPE as H,HALFPIPE_EDGE,HALFPIPE_LIP,halfpipeProfile,groveHalf
 import {groundHeight,sportClearance} from '../lib/world/activities';
 import {isWater} from '../lib/world/model';
 import {createGroveHalfpipe} from '../components/world/worldGroveHalfpipe';
+import {halfpipeCopingProfiles} from '../lib/world/scooter/railProfiles';
 test('11-foot halfpipe has a level flat, mirrored concave walls and level decks',()=>{
  assert.ok(H.height/.3048>=8&&H.height/.3048<=12);
  assert.equal(halfpipeProfile(0),0);
@@ -144,4 +145,21 @@ test('normal travel reaches either coping stall across common frame rates',async
   }
   assert.ok(captured,`cannot reach coping: side=${side}, fps=${fps}`);
  }
+});
+
+test('coping contact profiles match the actual instanced metal top and length',()=>{
+ const scene=new THREE.Scene(),pipe=createGroveHalfpipe(scene);
+ try{
+  const mesh=pipe.root.getObjectByName('halfpipe-coping');
+  assert.ok(mesh instanceof THREE.InstancedMesh);
+  const profiles=halfpipeCopingProfiles();
+  assert.equal(mesh.count,profiles.length);
+  const m=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3();
+  profiles.forEach((c,index)=>{
+   mesh.getMatrixAt(index,m);m.decompose(p,q,scale);
+   assert.ok(p.distanceTo(new THREE.Vector3(c.a.x,c.a.y,(c.a.z+c.b.z)/2))<1e-5);
+   assert.ok(Math.abs(scale.x-c.radius)<1e-6&&Math.abs(scale.y-(c.b.z-c.a.z))<1e-5&&Math.abs(scale.z-c.radius)<1e-6);
+   assert.ok(new THREE.Vector3(0,1,0).applyQuaternion(q).distanceTo(new THREE.Vector3(0,0,1))<1e-5);
+  });
+ }finally{pipe.dispose();}
 });

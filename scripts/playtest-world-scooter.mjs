@@ -70,6 +70,11 @@ try{
  const mount=native.getByRole("button",{name:"Scootering (experimental)"});
  await mount.click({timeout:60000});
  await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="true",{},{timeout:60000});
+ const grindButton=native.getByRole("button",{name:"Hold grind",exact:true});
+ await grindButton.hover();await native.mouse.down();
+ try{assert.equal(await grindButton.getAttribute("aria-pressed"),"true");}finally{await native.mouse.up();}
+ assert.equal(await grindButton.getAttribute("aria-pressed"),"false");
+ results.push("native hold/release grind control");
  await native.keyboard.down("w");
  try{await native.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.speed)>.3,{},{timeout:60000});}finally{await native.keyboard.up("w");}
  await native.screenshot({path:out+"/native-scooter.png"});

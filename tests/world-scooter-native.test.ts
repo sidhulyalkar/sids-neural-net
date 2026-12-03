@@ -38,3 +38,9 @@ test("native scale preserves world surface and converts motion without scaling m
  const world=scooterHandoff(s,SCALE);
  assert.equal(world.speed,5*SCALE);assert.equal(world.verticalSpeed,-2*SCALE);assert.deepEqual(world.heading,{x:.6,z:.8});
 });
+
+test("native coping handoff follows rail tangent instead of perpendicular deck yaw",()=>{
+ const p=GROVE_HALFPIPE.center,ride=new NativeScooter(p,{x:1,z:0},[]),rail=ride.simulation.course.rails[1];
+ const s={...ride.simulation.state,phase:"grind" as const,rail,railDir:-1,yaw:Math.PI/2,speed:3};
+ assert.deepEqual(scooterHandoff(s).heading,{x:-0,z:-1});
+});
