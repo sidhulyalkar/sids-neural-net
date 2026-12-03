@@ -8,7 +8,7 @@ import {HALF_FLAT,RAMP_RUN,RAMP_HEIGHT} from "@/lib/world/scooter/course";
 import {createPractice,halfpipeVisual,practiceIds,type Practice,type PracticeId} from "@/lib/world/scooter/practice";
 import {ScooterSimulation,neutral,scooterStance,type Input,type Trick,type Ride} from "@/lib/world/scooter/simulation";
 import styles from "./scooterLab.module.css";
-import {pushFoot,ridePosture,scooterCameraProfile,solveLimb} from "@/lib/world/scooter/pose";
+import {terrainPushFoot,ridePosture,scooterCameraProfile,solveLimb} from "@/lib/world/scooter/pose";
 
 const axis=new THREE.Vector3(0,Math.cos(G.headsetTilt),-Math.sin(G.headsetTilt));
 const up=new THREE.Vector3(0,1,0);
@@ -122,7 +122,7 @@ const Stage=memo(function Stage({practice,readControls,onHud}:{practice:Practice
    t.hip.set(pose.hipX+side*.08,hipY,pose.hipZ);
    t.foot.set(0,G.deckTop+.034,i===0?.012:-.145).sub(pivot).applyQuaternion(deckRig.quaternion).add(pivot);
    if(whipping)t.foot.set(side*.12,.21+.16*Math.sin(Math.PI*s.trickTime),-.09);
-   if(i===1&&s.phase==="ground"&&s.pushActive)t.foot.copy(pushFoot(s.kickPhase));
+   if(i===1&&s.phase==="ground"&&s.pushActive)t.foot.copy(terrainPushFoot(s,practice.course.height));
    const leg=solveLimb(t.hip,t.foot,{x:side*.15,y:0,z:1},.30,.30);
    t.knee.copy(leg.joint);t.foot.copy(leg.end);
    segment(4+i*2,t.hip,t.knee,.052);segment(5+i*2,t.knee,t.foot,.044);
@@ -210,7 +210,7 @@ export default function ScooterLab(){
    </div>
    <div className={styles.touch} aria-label="Scooter controls">{buttons.map(([key,label])=><button key={key} {...hold(key)}>{label}</button>)}{([["whip","Whip"],["heel","Heel"],["bar","Barspin"]] as const).map(([trick,label])=><button key={trick} onClick={()=>{controls.current.trick=trick;}}>{label}</button>)}</div>
   </div>
-  <div className={styles.guide}><div><b>Ride</b><span>Hold or tap W to push · release to coast · S brake · A/D steer</span></div><div><b>Air</b><span>Release Space to hop · Q/E whip · R barspin · A/D spin</span></div><div><b>Flow</b><span>Shift pump · F hold to grind · Space to exit</span></div></div>
+  <div className={styles.guide}><div><b>Ride</b><span>Hold or tap W to push · release to coast · S brake · A/D steer</span></div><div><b>Air</b><span>Release Space to hop · Q/E whip · R barspin · A/D spin</span></div><div><b>Flow</b><span>Hold Shift to compress, release on transition · F hold to grind · Space to exit</span></div></div>
   <p className={styles.note}>Practice park and sampled island-surface qualification views; physics and rider motion are provisional. Click the course to focus. This sandbox does not modify the island or save personal data.</p>
  </section>;
 }

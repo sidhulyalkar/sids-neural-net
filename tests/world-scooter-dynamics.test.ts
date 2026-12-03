@@ -2,8 +2,8 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {SCOOTER,TICK,type Course} from "../lib/world/scooter/geometry";
 import {LAB_COURSE,labHeight,HALF_FLAT} from "../lib/world/scooter/course";
-import {contact,createRide,neutral,step,ScooterSimulation,scooterStance,interpolateRide,type Ride} from "../lib/world/scooter/simulation";
-import {pushFoot,ridePosture,scooterCameraProfile,solveLimb} from "../lib/world/scooter/pose";
+import {contact,createRide,neutral,step,ScooterSimulation,scooterStance,interpolateRide,carveLimit,pumpRelease,FLOW_TUNING,type Ride} from "../lib/world/scooter/simulation";
+import {pushFoot,terrainPushFoot,riderPoint,ridePosture,scooterCameraProfile,solveLimb} from "../lib/world/scooter/pose";
 const flat:Course={height:()=>0,rails:[],limit:100};
 test("metric geometry and flat contact",()=>{
  assert.equal(SCOOTER.wheelRadius,.06);assert.equal(contact(flat,0,0,0).y,0);
@@ -179,4 +179,53 @@ test("presentation interpolation never mutates authoritative physics and resets 
 test("camera profile stays bounded and riding posture reaches planted feet",()=>{
  const slow=scooterCameraProfile(0),fast=scooterCameraProfile(13);assert.ok(fast.distance>slow.distance&&fast.lookAhead>slow.lookAhead&&fast.fovBoost===6&&fast.followRate===10);
  for(const speed of [0,5,13])for(const lean of [-.55,0,.55]){const p=ridePosture(speed,lean,0,null);for(const i of [0,1]){const hip={x:p.hipX+(i===0?-.08:.08),y:p.hipY,z:p.hipZ};const foot={x:0,y:SCOOTER.deckTop+.034,z:i===0?.012:-.145};assert.ok(solveLimb(hip,foot,{x:0,y:0,z:1},.30,.30).reachError<1e-6);}}
+});
+
+test("carve steering envelope limits lateral acceleration and tightens at speed",()=>{
+ assert.ok(carveLimit(1)>carveLimit(4)&&carveLimit(4)>carveLimit(10));
+ for(const v of [2,4,8,13,-8]){
+  assert.ok(v*v*Math.tan(carveLimit(v))/SCOOTER.wheelbase<=FLOW_TUNING.lateralAcceleration+1e-9);
+  const s={...createRide(flat),speed:v,steer:.55};
+  const n=step(s,{...neutral,steer:1},flat);
+  assert.ok(Math.abs(n.steer)<=carveLimit(v)+1e-9);
+ }
+});
+test("pump work requires charge and positive curvature, is bounded and direction symmetric",()=>{
+ for(const v of [3,6,10]){
+  assert.equal(pumpRelease(v,1,0),0);
+  assert.equal(pumpRelease(v,1,-.35),0);
+  assert.equal(pumpRelease(v,.1,.35),0);
+  const d=pumpRelease(v,1,.35);
+  assert.ok(d>0&&d<=FLOW_TUNING.maxPumpDelta);
+  assert.ok(((v+d)**2-v*v)/2<=FLOW_TUNING.maxPumpWork+1e-9);
+  assert.equal(d,pumpRelease(-v,1,.35));
+ }
+ assert.equal(pumpRelease(13,1,.35),0);
+});
+test("Shift hold does not supply thrust; release gains work only on a concave transition",()=>{
+ const bowl:Course={...flat,height:(_x,z)=>.15*z*z};
+ for(const speed of [4,-4]){
+  let a={...createRide(bowl,0,0),speed},b={...a};
+  for(let i=0;i<36;i++){a=step(a,{...neutral,pump:true},bowl);b=step(b,neutral,bowl);}
+  assert.equal(a.speed,b.speed);assert.ok(a.pumpCharge>.9);assert.equal(a.pumpEnergy,0);
+  const released=step(a,neutral,bowl),unassisted=step(b,neutral,bowl);
+  assert.ok(released.pumpEnergy>0);assert.ok(Math.abs(released.speed)>Math.abs(unassisted.speed));assert.equal(released.pumpCharge,0);
+  const coast=step(released,neutral,bowl);assert.equal(coast.pumpEnergy,released.pumpEnergy);
+ }
+ let s={...createRide(flat),speed:4};
+ for(let i=0;i<36;i++)s=step(s,{...neutral,pump:true},flat);
+ assert.equal(step(s,neutral,flat).pumpEnergy,0);
+ assert.equal(step(s,{...neutral,brake:true},flat).pumpCharge,0);
+ assert.equal(step(s,{...neutral,hop:true},flat).pumpCharge,0);
+});
+test("terrain-aware push foot keeps exact deck endpoints and corrects tilted ground contact",()=>{
+ const slope:Course={...flat,height:(x,z)=>.18*z+.12*x};
+ for(const yaw of [0,.6,Math.PI/2]){
+  const s={...createRide(slope,0,0,yaw),lean:.12,pushActive:true,kickPhase:.25};
+  const foot=terrainPushFoot(s,slope.height),w=riderPoint(s,foot);
+  assert.ok(Math.abs(w.y-slope.height(w.x,w.z)-.034)<.002);
+  assert.ok(Math.abs(foot.y-pushFoot(.25).y)<=.14+1e-9);
+  assert.deepEqual(terrainPushFoot({...s,kickPhase:0},slope.height),pushFoot(0));
+  assert.deepEqual(terrainPushFoot({...s,kickPhase:1},slope.height),pushFoot(1));
+ }
 });

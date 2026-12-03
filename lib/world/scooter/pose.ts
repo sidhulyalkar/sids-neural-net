@@ -1,4 +1,5 @@
-import {clamp,SCOOTER as G} from "./geometry";
+import {clamp,SCOOTER as G,type Course} from "./geometry";
+import type {Ride} from "./simulation";
 /** Smooth closed foot trajectory: deck, ground stroke, then recovery to deck. */
 export function pushFoot(phase:number):Vec3{
  const p=clamp(phase,0,1),smooth=(t:number)=>t*t*(3-2*t);
@@ -9,6 +10,31 @@ export function pushFoot(phase:number):Vec3{
  if(p<.12)return mix(deck,start,smooth(p/.12));
  if(p<.48)return mix(start,end,smooth((p-.12)/.36));
  const t=smooth((p-.48)/.52),v=mix(end,deck,t);v.y+=.13*Math.sin(Math.PI*t);return v;
+}
+/** Apply the same YXZ rotation as the native and practice rider roots. Coordinates are metric. */
+export function riderPoint(s:Pick<Ride,"x"|"y"|"z"|"yaw"|"pitch"|"lean">,p:Vec3):Vec3{
+ const cl=Math.cos(s.lean),sl=Math.sin(s.lean),cp=Math.cos(s.pitch),sp=Math.sin(s.pitch),cy=Math.cos(s.yaw),sy=Math.sin(s.yaw);
+ const x=cl*p.x-sl*p.y,y=sl*p.x+cl*p.y;
+ const z=-sp*y+cp*p.z;
+ return {x:s.x+cy*x+sy*z,y:s.y+cp*y+sp*p.z,z:s.z-sy*x+cy*z};
+}
+/** Bounded visual correction at the ground stroke; deck endpoints stay exact.
+ * Height-field contact only: no claim of full foot orientation or finite sole contact. */
+export function terrainPushFoot(s:Ride,height:Course["height"]):Vec3{
+ const p=s.kickPhase,foot=pushFoot(p);
+ if(s.phase!=="ground"||!s.pushActive||p<=0||p>=1)return foot;
+ const weight=clamp(Math.min(p/.12,(.70-p)/.22),0,1);
+ if(weight<=0)return foot;
+ const up=Math.cos(s.pitch)*Math.cos(s.lean);
+ if(up<.5)return foot;
+ const initial=foot.y;
+ for(let i=0;i<3;i++){
+  const w=riderPoint(s,foot),floor=height(w.x,w.z);
+  if(!Number.isFinite(floor))return pushFoot(p);
+  const correction=clamp((floor+.034-w.y)/up,-.14,.14);
+  foot.y=clamp(foot.y+correction,initial-.14,initial+.14);
+ }
+ foot.y=initial+(foot.y-initial)*weight;return foot;
 }
 /** Speed-sensitive rider posture and camera are visual only. */
 export function ridePosture(speed:number,lean:number,crouch:number,pushPhase:number|null){
