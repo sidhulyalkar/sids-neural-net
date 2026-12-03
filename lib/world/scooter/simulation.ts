@@ -219,9 +219,16 @@ export function step(s:Ride,input:Input,course:Course,contactAt:(x:number,z:numb
  if(n.vy<=0){const target=contactAt(n.x,n.z,n.yaw);if(n.y<=target.y)land(n,target);}
  return n;
 }
+/** Presentation only: interpolate one tick behind, never across contact/phase changes. */
+export function interpolateRide(previous:Ride,current:Ride,alpha:number):Ride{
+ if(previous.phase!==current.phase||previous.rail!==current.rail||previous.tick+1!==current.tick)return current;
+ const a=clamp(alpha,0,1),mix=(x:number,y:number)=>x+(y-x)*a,angle=(x:number,y:number)=>x+wrap(y-x)*a;
+ return {...current,x:mix(previous.x,current.x),y:mix(previous.y,current.y),z:mix(previous.z,current.z),yaw:angle(previous.yaw,current.yaw),pitch:mix(previous.pitch,current.pitch),lean:mix(previous.lean,current.lean),steer:mix(previous.steer,current.steer),wheel:mix(previous.wheel,current.wheel),crouch:mix(previous.crouch,current.crouch),speed:mix(previous.speed,current.speed),kickPhase:previous.pushActive&&current.pushActive&&current.kickPhase>=previous.kickPhase?mix(previous.kickPhase,current.kickPhase):current.kickPhase,deck:previous.trick===current.trick?angle(previous.deck,current.deck):current.deck,bar:previous.trick===current.trick?angle(previous.bar,current.bar):current.bar,trickTime:previous.trick===current.trick?mix(previous.trickTime,current.trickTime):current.trickTime};
+}
 /** Frame accumulator, edge-triggered input survives render frames with no fixed tick. */
 export class ScooterSimulation{
  state:Ride;
+ private previous:Ride;
  private remainder=0;
  private pendingHop=false;
  private pendingKick=false;
@@ -230,14 +237,16 @@ export class ScooterSimulation{
  private contactAt=(x:number,z:number,yaw:number)=>{const c=this.cachedContact;if(c&&c.x===x&&c.z===z&&c.yaw===yaw)return c.value;const value=contact(this.course,x,z,yaw);this.cachedContact={x,z,yaw,value};return value;};
  private pendingTrick:Trick|null=null;
  private spawn:{x:number;z:number;yaw:number};
- constructor(readonly course:Course,x=0,z=-4,yaw=0){this.spawn={x,z,yaw};this.state=createRide(course,x,z,yaw);}
+ constructor(readonly course:Course,x=0,z=-4,yaw=0){this.spawn={x,z,yaw};this.state=createRide(course,x,z,yaw);this.previous=this.state;}
  reset(){this.state=createRide(this.course,this.spawn.x,this.spawn.z,this.spawn.yaw);this.remainder=0;this.cachedContact=null;this.clearInput();}
- clearInput(){this.pendingHop=false;this.pendingTrick=null;this.pendingKick=false;this.kickHeld=false;this.state={...this.state,pushActive:false,pushQueued:false,kickPhase:0};}
+ clearInput(){this.pendingHop=false;this.pendingTrick=null;this.pendingKick=false;this.kickHeld=false;this.state={...this.state,pushActive:false,pushQueued:false,kickPhase:0};this.previous=this.state;}
+ visualState(){return interpolateRide(this.previous,this.state,this.remainder/TICK);}
  advance(seconds:number,input:Input){
   this.pendingHop ||= input.hop;this.pendingTrick=input.trick??this.pendingTrick;
   this.pendingKick ||= !!input.kickPressed||(input.kick&&!this.kickHeld);this.kickHeld=input.kick;
   this.remainder+=clamp(Number.isFinite(seconds)?seconds:0,0,.1);
   while(this.remainder+1e-10>=TICK){
+   this.previous=this.state;
    this.state=step(this.state,{...input,kickPressed:this.pendingKick,hop:this.pendingHop,trick:this.pendingTrick},this.course,this.contactAt);
    this.pendingHop=false;this.pendingKick=false;this.pendingTrick=null;this.remainder-=TICK;
   }

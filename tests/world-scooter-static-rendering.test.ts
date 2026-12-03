@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three/src/Three.Core.js";
+import {createNativeScooterRig} from "../components/world/scooter/nativeRig";
 import {createJetSkiDock} from "../components/world/worldJetSkiDock";
 import {JET_SKI_PIER,jetSkiPierHeight} from "../lib/world/jetSkiPier";
 test("pier planks and pilings share one draw with original support heights",()=>{
@@ -17,4 +18,14 @@ test("pier planks and pilings share one draw with original support heights",()=>
  }
  assert.equal(pooled.count,index+6);
  dock.root.traverse(o=>{if(o instanceof THREE.Mesh){if(o instanceof THREE.InstancedMesh)o.dispose();o.geometry.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());}});
+});
+
+test("native scooter batches rigid parts without dropping any modeled components",()=>{
+ const scene=new THREE.Scene(),rig=createNativeScooterRig(scene);
+ try{
+  let submissions=0,parts=0,batches=0;
+  rig.root.traverse(o=>{if(o instanceof THREE.Mesh){submissions++;parts+=o instanceof THREE.InstancedMesh?o.count:1;if(o instanceof THREE.InstancedMesh)batches++;}});
+  assert.equal(parts,33);assert.equal(submissions,25);assert.equal(batches,6);
+ }finally{rig.dispose();}
+ assert.equal(scene.children.length,0);
 });

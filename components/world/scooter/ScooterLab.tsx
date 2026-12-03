@@ -8,7 +8,7 @@ import {HALF_FLAT,RAMP_RUN,RAMP_HEIGHT} from "@/lib/world/scooter/course";
 import {createPractice,halfpipeVisual,practiceIds,type Practice,type PracticeId} from "@/lib/world/scooter/practice";
 import {ScooterSimulation,neutral,scooterStance,type Input,type Trick,type Ride} from "@/lib/world/scooter/simulation";
 import styles from "./scooterLab.module.css";
-import {pushFoot,solveLimb} from "@/lib/world/scooter/pose";
+import {pushFoot,ridePosture,scooterCameraProfile,solveLimb} from "@/lib/world/scooter/pose";
 
 const axis=new THREE.Vector3(0,Math.cos(G.headsetTilt),-Math.sin(G.headsetTilt));
 const up=new THREE.Vector3(0,1,0);
@@ -95,7 +95,7 @@ const Stage=memo(function Stage({practice,readControls,onHud}:{practice:Practice
   const {input,reset,cancel}=readControls();
   if(cancel)sim.clearInput();
   if(reset){sim.reset();lastFrame.current=0;}
-  const s=sim.advance(dt,input);
+  const physical=sim.advance(dt,input),s=sim.visualState();
   rig.position.set(s.x,s.y,s.z);rig.rotation.set(-s.pitch,s.yaw,s.lean,"YXZ");
   deckRig.quaternion.setFromAxisAngle(axis,s.deck);forkRig.quaternion.setFromAxisAngle(axis,s.bar+s.steer);
   if(front.current)front.current.rotation.x=s.wheel;
@@ -106,20 +106,20 @@ const Stage=memo(function Stage({practice,readControls,onHud}:{practice:Practice
    t.d.subVectors(b,a);const len=t.d.length();if(len<1e-6)return;
    m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,t.d.multiplyScalar(1/len));m.scale.set(r,len,r);
   };
-  const hipY=.64-.22*s.crouch-(s.pushActive?.06*Math.sin(Math.PI*s.kickPhase):0),shoulderY=hipY+.40;
-  if(body.current){body.current.position.set(0,hipY+.22,-.075);body.current.rotation.x=.15+.25*s.crouch;}
-  if(head.current)head.current.position.set(0,shoulderY+.16,.015);
+  const pose=ridePosture(s.speed,s.lean,s.crouch,s.pushActive?s.kickPhase:null),hipY=pose.hipY,shoulderY=hipY+.40;
+  if(body.current){body.current.position.set(pose.hipX,hipY+.22,pose.hipZ+.02);body.current.rotation.x=pose.torsoPitch;}
+  if(head.current)head.current.position.set(pose.hipX,shoulderY+.16,.015);
   const whipping=(s.trick==="whip"||s.trick==="heel")&&s.trickTime<.94;
   for(let i=0;i<2;i++){
    const side=i===0?-1:1;
-   t.shoulder.set(side*.155,shoulderY,-.045);
+   t.shoulder.set(pose.hipX+side*.155,shoulderY,-.045);
    t.hand.set(side*(G.barWidth/2-.045),gripY,gripZ).applyQuaternion(forkRig.quaternion).add(pivot);
    // Release one hand around a barspin rather than dragging arms through each other.
    if(s.trick==="bar"&&s.trickTime>.12&&s.trickTime<.86&&i===1)t.hand.set(.27,shoulderY-.09,.12);
    const arm=solveLimb(t.shoulder,t.hand,{x:side*.7,y:-1,z:.1},.25,.25);
    t.a.copy(arm.joint);t.hand.copy(arm.end);
    segment(i*2,t.shoulder,t.a,.038);segment(i*2+1,t.a,t.hand,.031);
-   t.hip.set(side*.08,hipY,-.095);
+   t.hip.set(pose.hipX+side*.08,hipY,pose.hipZ);
    t.foot.set(0,G.deckTop+.034,i===0?.012:-.145).sub(pivot).applyQuaternion(deckRig.quaternion).add(pivot);
    if(whipping)t.foot.set(side*.12,.21+.16*Math.sin(Math.PI*s.trickTime),-.09);
    if(i===1&&s.phase==="ground"&&s.pushActive)t.foot.copy(pushFoot(s.kickPhase));
@@ -130,13 +130,15 @@ const Stage=memo(function Stage({practice,readControls,onHud}:{practice:Practice
   }
   // Exponential camera follows travel, not a rotating trick deck.
   const travelYaw=s.phase==="grind"&&s.rail?Math.atan2((s.rail.b.x-s.rail.a.x)*s.railDir,(s.rail.b.z-s.rail.a.z)*s.railDir):Math.hypot(s.vx,s.vz)>.5&&s.phase==="air"?Math.atan2(s.vx,s.vz):s.yaw+(s.speed<-.2?Math.PI:0);
-  t.cam.set(s.x-Math.sin(travelYaw)*3.45+Math.cos(travelYaw)*.7,s.y+1.9,s.z-Math.cos(travelYaw)*3.45-Math.sin(travelYaw)*.7);
+  const profile=scooterCameraProfile(s.phase==="air"?Math.hypot(s.vx,s.vz):s.speed);
+  t.cam.set(s.x-Math.sin(travelYaw)*profile.distance+Math.cos(travelYaw)*profile.side,s.y+profile.height,s.z-Math.cos(travelYaw)*profile.distance-Math.sin(travelYaw)*profile.side);
   t.cam.y=Math.max(t.cam.y,practice.course.height(t.cam.x,t.cam.z)+.55);
-  const a=1-Math.exp(-Math.min(dt,.1)*6);
+  const a=1-Math.exp(-Math.max(0,Math.min(dt,.1))*profile.followRate);
+  if(camera instanceof THREE.PerspectiveCamera){const fov=58+profile.fovBoost;if(Math.abs(camera.fov-fov)>.05){camera.fov+=(fov-camera.fov)*a;camera.updateProjectionMatrix();}}
   if(lastFrame.current===0){camera.position.copy(t.cam);t.look.set(s.x,s.y+.72,s.z);lastFrame.current=1;}
   else camera.position.lerp(t.cam,a);
-  t.target.set(s.x+Math.sin(travelYaw)*.7,s.y+.72,s.z+Math.cos(travelYaw)*.7);t.look.lerp(t.target,a);camera.lookAt(t.look);
-  clock.current+=dt;if(clock.current>.1){clock.current=0;onHud(s);}
+  t.target.set(s.x+Math.sin(travelYaw)*profile.lookAhead,s.y+.72,s.z+Math.cos(travelYaw)*profile.lookAhead);t.look.lerp(t.target,a);camera.lookAt(t.look);
+  clock.current+=dt;if(clock.current>.1){clock.current=0;onHud(physical);}
  });
  return <>
   <color attach="background" args={["#b8c9cf"]}/><fog attach="fog" args={["#b8c9cf",20,42]}/>
@@ -199,7 +201,7 @@ export default function ScooterLab(){
   <section className={styles.intro}><p className={styles.eyebrow}>ILAND / SPORT DYNAMICS 01</p><h1>Freestyle scooter lab</h1><p>Find your line. Kick, carve the transitions, hop onto a rail and land a clean trick.</p></section>
   <div className={styles.locations} role="group" aria-label="Practice location">{practiceIds.map(id=><button key={id} aria-pressed={practiceId===id} onClick={()=>changePractice(id)}>{id==="lab"?"Practice park":id==="halfpipe"?"Grove halfpipe":"Grove spine"}</button>)}</div>
   <p className={styles.note}>{practice.description}</p>
-  <div ref={host} tabIndex={0} data-testid="scooter-stage" data-course={practiceId} data-x={hud.x} data-z={hud.z} data-y={hud.y} data-phase={hud.phase} data-speed={hud.speed} data-score={hud.score} className={styles.stage} aria-label="Scooter practice course. Focus to ride with the keyboard." onPointerDown={e=>{if(!(e.target instanceof HTMLElement&&e.target.closest("button")))host.current?.focus({preventScroll:true});}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node)){controls.current.keys.clear();controls.current.kick=false;controls.current.hop=false;controls.current.trick=null;controls.current.cancel=true;}}}>
+  <div ref={host} tabIndex={0} data-testid="scooter-stage" data-course={practiceId} data-x={hud.x} data-z={hud.z} data-y={hud.y} data-phase={hud.phase} data-stance={hud.phase==="ground"?(hud.message==="Pushing"?"push":"ride"):hud.phase} data-speed={hud.speed} data-score={hud.score} className={styles.stage} aria-label="Scooter practice course. Focus to ride with the keyboard." onPointerDown={e=>{if(!(e.target instanceof HTMLElement&&e.target.closest("button")))host.current?.focus({preventScroll:true});}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node)){controls.current.keys.clear();controls.current.kick=false;controls.current.hop=false;controls.current.trick=null;controls.current.cancel=true;}}}>
    <div className={styles.viewport}>
    {supported?<Canvas shadows dpr={[1,1.5]} camera={{fov:58,near:.05,far:60,position:[0,2,-8]}} gl={{antialias:true}}><Stage key={practiceId} practice={practice} readControls={readControls} onHud={updateHud}/></Canvas>:<p className={styles.fallback}>{supported===null?"Loading practice course…":"WebGL 2 is unavailable. Return to iLand or try a supported browser."}</p>}
    <div className={styles.hud}><span>{hud.speed.toFixed(0)} <small>km/h</small></span><span>{hud.phase}</span><span>{hud.score} <small>pts</small></span></div>

@@ -22,7 +22,8 @@ try{
  await page.keyboard.down("w");
  try{await page.waitForFunction(()=>Number(document.querySelector('[data-testid="scooter-stage"]').dataset.speed)>2,{},{timeout:25000});}
  finally{await page.keyboard.up("w");}
- results.push("keyboard kick");
+ await page.waitForFunction(()=>document.querySelector('[data-testid="scooter-stage"]').dataset.stance==="ride",{},{timeout:15000});
+ results.push("keyboard kick and planted coast");
  await page.getByRole("button",{name:"Reset ride"}).click();
  await page.waitForFunction(()=>Number(document.querySelector('[data-testid="scooter-stage"]').dataset.speed)===0);
  await page.keyboard.down("Space");await page.keyboard.up("Space");
@@ -77,6 +78,9 @@ try{
  results.push("native hold/release grind control");
  await native.keyboard.down("w");
  try{await native.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.speed)>.3,{},{timeout:60000});}finally{await native.keyboard.up("w");}
+ await native.waitForFunction(()=>{const d=document.querySelector("canvas")?.dataset;return d?.scooterStance==="ride"&&Number.isFinite(Number(d.scooterStepPeakMs))&&Number.isFinite(Number(d.scooterRigPeakMs));},{},{timeout:30000});
+ const nativeTiming=await native.locator("canvas").evaluate(c=>({stepPeakMs:c.dataset.scooterStepPeakMs,rigPeakMs:c.dataset.scooterRigPeakMs,frameP95:c.dataset.frameP95,drawCalls:c.dataset.drawCalls}));
+ await writeFile(out+"/native-timing.json",JSON.stringify(nativeTiming,null,2));
  await native.screenshot({path:out+"/native-scooter.png"});
  await native.locator("canvas").focus();await native.keyboard.down("Space");await native.keyboard.up("Space");
  await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterPhase==="air",{},{timeout:60000});

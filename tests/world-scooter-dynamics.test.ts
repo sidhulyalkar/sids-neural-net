@@ -2,8 +2,8 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {SCOOTER,TICK,type Course} from "../lib/world/scooter/geometry";
 import {LAB_COURSE,labHeight,HALF_FLAT} from "../lib/world/scooter/course";
-import {contact,createRide,neutral,step,ScooterSimulation,scooterStance,type Ride} from "../lib/world/scooter/simulation";
-import {pushFoot,solveLimb} from "../lib/world/scooter/pose";
+import {contact,createRide,neutral,step,ScooterSimulation,scooterStance,interpolateRide,type Ride} from "../lib/world/scooter/simulation";
+import {pushFoot,ridePosture,scooterCameraProfile,solveLimb} from "../lib/world/scooter/pose";
 const flat:Course={height:()=>0,rails:[],limit:100};
 test("metric geometry and flat contact",()=>{
  assert.equal(SCOOTER.wheelRadius,.06);assert.equal(contact(flat,0,0,0).y,0);
@@ -166,4 +166,17 @@ test("unchanged ground contact is reused without reducing wheel samples",()=>{
  let samples=0;const course={...flat,height:()=>{samples++;return 0;}};const sim=new ScooterSimulation(course);samples=0;
  for(let i=0;i<120;i++)sim.advance(TICK,{...neutral,kick:true});
  assert.ok(samples<=34*121);assert.ok(sim.state.speed>1);
+});
+
+test("presentation interpolation never mutates authoritative physics and resets on phase changes",()=>{
+ const a=createRide(flat),b={...a,tick:1,x:2,yaw:Math.PI-.01,wheel:4};const before={...b};
+ const v=interpolateRide({...a,yaw:-Math.PI+.01},b,.5);
+ assert.equal(v.x,1);assert.equal(v.wheel,2);assert.ok(Math.abs(Math.abs(v.yaw)-Math.PI)<1e-6);assert.deepEqual(b,before);
+ const air={...b,phase:"air" as const};assert.equal(interpolateRide(a,air,.5),air);
+ const sim=new ScooterSimulation(flat);sim.advance(TICK*1.5,{...neutral,kick:true});const physical=sim.state,render=sim.visualState();assert.ok(render.z<physical.z);assert.equal(sim.state,physical);
+ sim.reset();assert.equal(sim.visualState(),sim.state);
+});
+test("camera profile stays bounded and riding posture reaches planted feet",()=>{
+ const slow=scooterCameraProfile(0),fast=scooterCameraProfile(13);assert.ok(fast.distance>slow.distance&&fast.lookAhead>slow.lookAhead&&fast.fovBoost===6&&fast.followRate===10);
+ for(const speed of [0,5,13])for(const lean of [-.55,0,.55]){const p=ridePosture(speed,lean,0,null);for(const i of [0,1]){const hip={x:p.hipX+(i===0?-.08:.08),y:p.hipY,z:p.hipZ};const foot={x:0,y:SCOOTER.deckTop+.034,z:i===0?.012:-.145};assert.ok(solveLimb(hip,foot,{x:0,y:0,z:1},.30,.30).reachError<1e-6);}}
 });

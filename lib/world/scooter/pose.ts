@@ -3,11 +3,21 @@ import {clamp,SCOOTER as G} from "./geometry";
 export function pushFoot(phase:number):Vec3{
  const p=clamp(phase,0,1),smooth=(t:number)=>t*t*(3-2*t);
  const deck={x:0,y:G.deckTop+.034,z:-.145};
+ if(p===0||p===1)return deck;
  const start={x:.13,y:.034,z:.09},end={x:.15,y:.034,z:-.30};
  const mix=(a:Vec3,b:Vec3,t:number)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
  if(p<.12)return mix(deck,start,smooth(p/.12));
  if(p<.48)return mix(start,end,smooth((p-.12)/.36));
  const t=smooth((p-.48)/.52),v=mix(end,deck,t);v.y+=.13*Math.sin(Math.PI*t);return v;
+}
+/** Speed-sensitive rider posture and camera are visual only. */
+export function ridePosture(speed:number,lean:number,crouch:number,pushPhase:number|null){
+ const fast=clamp(Math.abs(speed)/10,0,1),stroke=pushPhase===null?0:Math.sin(Math.PI*clamp(pushPhase,0,1));
+ return {hipY:.60-.19*crouch-.065*stroke-.035*fast,hipZ:-.095-.025*fast,torsoPitch:.15+.25*crouch+.11*fast+.08*stroke,hipX:clamp(-lean*.075,-.045,.045)};
+}
+export function scooterCameraProfile(speed:number){
+ const fast=clamp(Math.abs(speed)/10,0,1);
+ return {distance:3.07+.65*fast,height:1.72+.16*fast,side:.65,lookAhead:.18+.85*fast,fovBoost:6*fast,followRate:8+2*fast};
 }
 export type Vec3={x:number;y:number;z:number};
 export type Limb={joint:Vec3;end:Vec3;reachError:number};
