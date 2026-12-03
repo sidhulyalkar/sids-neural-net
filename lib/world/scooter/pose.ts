@@ -1,4 +1,14 @@
-import {clamp} from "./geometry";
+import {clamp,SCOOTER as G} from "./geometry";
+/** Smooth closed foot trajectory: deck, ground stroke, then recovery to deck. */
+export function pushFoot(phase:number):Vec3{
+ const p=clamp(phase,0,1),smooth=(t:number)=>t*t*(3-2*t);
+ const deck={x:0,y:G.deckTop+.034,z:-.145};
+ const start={x:.13,y:.034,z:.09},end={x:.15,y:.034,z:-.30};
+ const mix=(a:Vec3,b:Vec3,t:number)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
+ if(p<.12)return mix(deck,start,smooth(p/.12));
+ if(p<.48)return mix(start,end,smooth((p-.12)/.36));
+ const t=smooth((p-.48)/.52),v=mix(end,deck,t);v.y+=.13*Math.sin(Math.PI*t);return v;
+}
 export type Vec3={x:number;y:number;z:number};
 export type Limb={joint:Vec3;end:Vec3;reachError:number};
 /** Two-bone analytic IK with an explicit pole direction and fixed segment lengths.
