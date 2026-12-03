@@ -23,11 +23,43 @@ export class FrameSampler {
 /** Two consecutive slow windows avoid reacting to a single loading stall. */
 export class QualityController {
   private slowWindows = 0;
-  reset() { this.slowWindows = 0; }
-  update(fps: number, dpr: number) {
-    this.slowWindows = fps < 40 ? this.slowWindows + 1 : 0;
-    if (this.slowWindows < 2) return dpr;
-    this.reset();
-    return Math.max(Math.min(dpr, 0.75), dpr - 0.25);
+  private fastWindows = 0;
+  reset() { this.slowWindows = 0; this.fastWindows = 0; }
+  update(fps: number, dpr: number, ceiling=dpr, p95=1000/fps) {
+    if(!Number.isFinite(fps)||fps<=0||!Number.isFinite(p95)||p95<=0)return dpr;
+    this.slowWindows = fps < 40 || p95 > 45 ? this.slowWindows + 1 : 0;
+    this.fastWindows = fps >= 55 && p95 <= 22 ? this.fastWindows + 1 : 0;
+    if (this.slowWindows >= 2) {
+      this.reset();
+      return Math.max(Math.min(dpr, 0.75), dpr - 0.25);
+    }
+    if(this.fastWindows>=4 && dpr<ceiling){
+      this.reset();
+      return Math.min(ceiling,dpr+.25);
+    }
+    return dpr;
+  }
+}
+
+/** Presentation cadence only. Nearby wildlife and dog interactions stay full-rate. */
+export function wildlifePoseDue(distanceToPlayer:number,distanceToDog:number,age:number){
+  return distanceToPlayer<=22||distanceToDog<=8||age>=1/15;
+}
+export const FRAME_PHASES=["player","wildlife","dogCamera","environment","renderSubmit"] as const;
+export type FramePhase=typeof FRAME_PHASES[number];
+/** Local, opt-in CPU wall-time attribution. Render submission is NOT GPU timing. */
+export class PhaseSampler {
+  private samples:Record<FramePhase,number[]>={player:[],wildlife:[],dogCamera:[],environment:[],renderSubmit:[]};
+  reset(){for(const phase of FRAME_PHASES)this.samples[phase].length=0;}
+  add(phase:FramePhase,ms:number){
+    const a=this.samples[phase];
+    if(Number.isFinite(ms)&&ms>=0&&a.length<1024)a.push(ms);
+  }
+  report(){
+    const result=Object.fromEntries(FRAME_PHASES.map(phase=>{
+      const values=[...this.samples[phase]].sort((a,b)=>a-b),n=values.length;
+      return [phase,{count:n,p50:n?values[Math.ceil(n*.5)-1]:null,p95:n?values[Math.ceil(n*.95)-1]:null,max:n?values[n-1]:null}];
+    }));
+    this.reset();return result;
   }
 }

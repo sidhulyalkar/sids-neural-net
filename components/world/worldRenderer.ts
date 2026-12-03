@@ -103,7 +103,7 @@ import { backsideLogs,timberTop,timberExit,timberLanding,timberTransfer,stepAirb
 import { LAND_WILDLIFE, LAND_WILDLIFE_COLORS } from "@/lib/world/ecology";
 import {stepCritterLocomotion} from "@/lib/world/landWildlifeMotion";
 import { SHASTA_CHARACTER } from "@/lib/world/shastaCharacter";
-import { FrameSampler, QualityController } from "@/lib/world/performance";
+import { FrameSampler, QualityController, PhaseSampler, wildlifePoseDue, type FramePhase } from "@/lib/world/performance";
 import {
   SKIM_BOARDS, boardPoint, beachBlend, northShoreZ, skimBeachClearance, nearbySkimBoard,
   idleSkimHeat, pickupSkimBoard, startSkimRide, stepSkimHeat, skimAction,
@@ -232,7 +232,8 @@ export function createWorld(
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const dprCeiling = Math.min(window.devicePixelRatio || 1, 1.5);
+  let dpr = dprCeiling;
   let adaptiveShadows = true;
   renderer.setPixelRatio(dpr);
   const canvas = renderer.domElement;
@@ -3386,6 +3387,10 @@ export function createWorld(
     lastSerial = -1;
   const frameSampler = new FrameSampler();
   const quality = new QualityController();
+  const phaseSampler = new PhaseSampler();
+  const critterPoseAt = new Float64Array(critters.length).fill(-Infinity);
+  const perfAudit = new URLSearchParams(window.location.search).get("world-perf-audit")==="1";
+  let wildlifePoses=0,wildlifeSkipped=0;
   let skiCameraYaw=0, skiCameraActive=false, skiLookUntil=0, snapSkiCamera=false;
   let yaw = 0.25,
     pitch = 0.32,
@@ -4435,7 +4440,7 @@ export function createWorld(
   function schedule() {
     if (!disposed && !state.paused && !document.hidden && !raf) {
       frameSampler.reset();
-      quality.reset();
+      quality.reset();phaseSampler.reset();critterPoseAt.fill(-Infinity);wildlifePoses=0;wildlifeSkipped=0;
       last = performance.now();
       raf = requestAnimationFrame(frame);
     }
@@ -4457,6 +4462,8 @@ export function createWorld(
   function frame(now: number) {
     raf = 0;
     if (disposed || document.hidden || state.paused) return;
+    let phaseStart=perfAudit?performance.now():0;
+    const phaseEnd=(phase:FramePhase)=>{if(perfAudit){const now=performance.now();phaseSampler.add(phase,now-phaseStart);phaseStart=now;}};
     const fetchNow=now*.001;
     const previousSkiCameraActive=skiCameraActive;
     skiCameraActive=false;
@@ -6801,6 +6808,7 @@ export function createWorld(
       targetCamera.set(42 + Math.sin(elapsed * 0.035) * 1.5, 36, 86);
       targetLook.set(-12, 6, -12);
     }
+    phaseEnd("player");
     const landWildlifeVisible = aquatic === "land";
     critterBodies.visible =
       critterHeads.visible =
@@ -6813,10 +6821,11 @@ export function createWorld(
       critterThinTails.visible =
         landWildlifeVisible;
     if (landWildlifeVisible) {
+      let changed=false;
       critters.forEach((critter, i) => {
-        if (distance(player,critter.point)>45) return;
-        const dogDistance=distance(critter.point,dog);
         const playerDistance=distance(critter.point,player);
+        if (playerDistance>45){critterPoseAt[i]=-Infinity;return;}
+        const dogDistance=distance(critter.point,dog);
         const threat=dogDistance<6.5?dog:
           playerDistance<3.2?player:null;
         const next=stepCritterLocomotion(critter,dt,elapsed,threat,isWater);
@@ -6826,13 +6835,17 @@ export function createWorld(
         critter.panicUntil=next.motion.panicUntil;
         critter.fleeFrom=next.motion.fleeFrom;
         const step=next.step;
+        // Keep locomotion and dog threat checks at the original rate. Only distant visual poses are throttled.
+        if(!wildlifePoseDue(playerDistance,dogDistance,elapsed-critterPoseAt[i])){if(perfAudit)wildlifeSkipped++;return;}
+        critterPoseAt[i]=elapsed;changed=true;if(perfAudit)wildlifePoses++;
+        const groundY=terrainHeight(critter.point.x,critter.point.z);
 
         const gaitBob =
           critter.kind === "lizard"
             ? 0
             : Math.sin(critter.phase * 8) * Math.min(0.025, step * 0.7);
         const bodyY =
-          terrainHeight(critter.point.x, critter.point.z) +
+          groundY +
           critter.bodyScale.y * (critter.kind === "lizard" ? 0.75 : 1.0) +
           gaitBob;
         dummy.position.set(critter.point.x, bodyY, critter.point.z);
@@ -6951,7 +6964,7 @@ export function createWorld(
           const lateral = legPart.side * critter.bodyScale.x * 0.62;
           dummy.position.set(
             critter.point.x + forwardX * longitudinal + rightX * lateral,
-            terrainHeight(critter.point.x, critter.point.z) + legHeight * 0.48,
+            groundY + legHeight * 0.48,
             critter.point.z + forwardZ * longitudinal + rightZ * lateral,
           );
           dummy.rotation.set(0, critter.heading, 0);
@@ -7049,6 +7062,7 @@ export function createWorld(
           critterThinTails.setMatrixAt(thinIndex, dummy.matrix);
         }
       });
+      if(changed){
       critterBodies.instanceMatrix.needsUpdate = true;
       critterHeads.instanceMatrix.needsUpdate = true;
       critterEars.instanceMatrix.needsUpdate = true;
@@ -7058,7 +7072,9 @@ export function createWorld(
       critterLegs.instanceMatrix.needsUpdate = true;
       critterPlumes.instanceMatrix.needsUpdate = true;
       critterThinTails.instanceMatrix.needsUpdate = true;
-    }
+      }
+    }else{critterPoseAt.fill(-Infinity);}
+    phaseEnd("wildlife");
 
     const chaseBefore = dogChase;
     dogChase = stepChase(dogChase, elapsed, dog, player, critters.map(c => c.point),
@@ -7727,6 +7743,7 @@ export function createWorld(
 
     // Underwater atmosphere and biome work are keyed by the water zone. The cold
     // kelp shelf and warm lagoon never render/animate together.
+    phaseEnd("dogCamera");
     const underwater = aquatic === "dive";
     const currentWaterZone = waterZone(player);
     reefRoot.visible = aquatic !== "land" && currentWaterZone === "kelp"
@@ -7778,7 +7795,7 @@ export function createWorld(
     }
 
     coastalRayRoot.visible=galleryPhase!=="inside"&&caveLayer==="surface";
-    coastalRays.forEach((ray,i)=>{
+    if(coastalRayRoot.visible)coastalRays.forEach((ray,i)=>{
       const p=coastalRaySample(i,coastalRayMotion.matches?0:elapsed);
       ray.object.position.set(p.x,p.y,p.z);ray.object.rotation.set(0,p.yaw,p.bank);
     });
@@ -8031,7 +8048,7 @@ export function createWorld(
       rayGeo.computeVertexNormals();
     }
     reefGarden.update(elapsed);
-    const reducedFlightMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedFlightMotion=coastalRayMotion.matches;
     marineSchools.update(elapsed,reducedFlightMotion);
     rayPassage.update(elapsed,reducedFlightMotion,{x:player.x,y:playerY,z:player.z});
     southChannelLife.update(elapsed,reducedFlightMotion);
@@ -8085,8 +8102,10 @@ export function createWorld(
     hiddenShrineGallery.updatePhotoTransitions(rawDelta);
     canvas.dataset.hiddenGalleryHdFade=hiddenShrineGallery.transitionOpacity(focusedPhotoId).toFixed(2);
     hiddenShrineGallery.interior.visible=galleryPhase!=="outside";
+    phaseEnd("environment");
     if(renderAudit)renderSubmissions.clear();
     renderer.render(scene, camera);
+    phaseEnd("renderSubmit");
     if(renderAudit){
       canvas.dataset.renderAuditFrame=String(++renderAuditFrame);
       canvas.dataset.renderAuditCalls=String(renderer.info.render.calls);
@@ -8102,6 +8121,7 @@ export function createWorld(
     const metrics = frameSampler.add(rawDelta);
     if (metrics) {
       const { fps } = metrics;
+      if(perfAudit){canvas.dataset.worldPhaseTiming=JSON.stringify(phaseSampler.report());canvas.dataset.worldWildlifePoses=String(wildlifePoses);canvas.dataset.worldWildlifeSkipped=String(wildlifeSkipped);wildlifePoses=0;wildlifeSkipped=0;}
       canvas.dataset.frameP50 = metrics.p50.toFixed(2);
       canvas.dataset.frameP95 = metrics.p95.toFixed(2);
       canvas.dataset.sampleFrames = String(metrics.frames);
@@ -8117,7 +8137,7 @@ export function createWorld(
       });
       canvas.dataset.visibleRenderables = String(visibleRenderables);
       canvas.dataset.player = `${player.x.toFixed(1)},${player.z.toFixed(1)}`;
-      const nextDpr = quality.update(fps, dpr);
+      const nextDpr = quality.update(fps, dpr,dprCeiling,metrics.p95);
       if (nextDpr !== dpr) {
         dpr = nextDpr;
         renderer.setPixelRatio(dpr);
