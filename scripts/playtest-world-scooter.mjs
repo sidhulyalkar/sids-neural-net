@@ -44,6 +44,12 @@ try{
  mobile.on("pageerror",error=>errors.push(error.message));
  await mobile.goto(base+"/world/scooter-lab");
  await mobile.getByTestId("scooter-stage").locator("canvas").waitFor({timeout:30000});
+ assert.equal(await mobile.getByRole("button",{name:"Camera signals",exact:true}).count(),0);
+ const controls=mobile.getByLabel("Scooter controls");
+ const bounds=await controls.evaluate(el=>{const canvas=document.querySelector('[data-testid="scooter-stage"] canvas');const c=canvas.getBoundingClientRect();return [...el.querySelectorAll("button")].map(b=>{const r=b.getBoundingClientRect();return {name:b.textContent,x:r.x,y:r.y,width:r.width,height:r.height,canvasBottom:c.bottom,viewportWidth:innerWidth};});});
+ assert.equal(bounds.length,10);
+ assert.ok(bounds.every(r=>r.y>=r.canvasBottom-1&&r.x>=0&&r.x+r.width<=r.viewportWidth&&r.height>=44),JSON.stringify(bounds));
+ results.push("mobile controls separated from canvas; sensing overlay absent");
  const kick=mobile.getByRole("button",{name:"Kick",exact:true});
  // Mouse pointer path exercises the same capture handlers used by touch;
  // actual device multitouch is a separate release gate.

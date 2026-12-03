@@ -4,7 +4,8 @@ import {halfpipeStallPose,skateSurfaceContact,onSkateTransition,advanceHalfpipeS
 import {createGroveHalfpipe} from "./worldGroveHalfpipe";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
 import {worldFrameDelta} from "@/lib/world/frameTiming";
-import {NativeScooter,canOwnScooter,scooterHandoff} from "@/lib/world/scooter/native";
+import {NativeScooter,canOwnScooter,scooterHandoff,scooterWorldPosition} from "@/lib/world/scooter/native";
+import {NATIVE_SCOOTER_WORLD_SCALE as SCOOTER_SCALE} from "@/lib/world/scooter/geometry";
 import {createNativeScooterRig} from "./scooter/nativeRig";
 import type {Trick} from "@/lib/world/scooter/simulation";
 import { SkiSimulation, neutral as neutralSkiInput } from "@/lib/world/ski/simulation";
@@ -5065,12 +5066,13 @@ export function createWorld(
         }
         if(state.scooterTrick&&state.scooterTrick.serial!==lastScooterTrickSerial){lastScooterTrickSerial=state.scooterTrick.serial;nativeScooter.queueTrick(state.scooterTrick.trick);}
         const s=nativeScooter.step(rawDelta,{kick:forward>.15,brake:forward<-.15,steer:-right,pump:keys.has("shift"),preload:keys.has(" "),grind:keys.has("f")});
-        player={x:s.x,z:s.z};playerY=s.y;const sign=s.speed<-.02?-1:1;
-        travel={point:player,speed:s.phase==="air"?Math.hypot(s.vx,s.vz):Math.abs(s.speed),heading:{x:Math.sin(s.yaw)*sign,z:Math.cos(s.yaw)*sign}};
-        airHeight=s.phase==="air"?Math.max(.04,s.y-groundHeight(player)):0;verticalSpeed=s.phase==="air"?s.vy:0;
+        const pos=scooterWorldPosition(s),motion=scooterHandoff(s,SCOOTER_SCALE);
+        player={x:pos.x,z:pos.z};playerY=pos.y;
+        travel={point:player,speed:motion.speed,heading:motion.heading};
+        airHeight=motion.airborne?Math.max(.04,playerY-groundHeight(player)):0;verticalSpeed=motion.verticalSpeed;
         destination=null;nativeScooterRig?.update(s,forward>.15);
         canvas.dataset.scooterPhase=s.phase;canvas.dataset.scooterScore=String(s.score);canvas.dataset.scooterMessage=s.message;canvas.dataset.scooterTick=String(s.tick);
-        if(scooterHud&&elapsed-lastScooterHudAt>.1){lastScooterHudAt=elapsed;scooterHud.textContent=`${(travel.speed*3.6).toFixed(0)} km/h · ${s.score} pts · ${s.message}`;}
+        if(scooterHud&&elapsed-lastScooterHudAt>.1){lastScooterHudAt=elapsed;scooterHud.textContent=`${(scooterHandoff(s).speed*3.6).toFixed(0)} km/h · ${s.score} pts · ${s.message}`;}
       } else {
         const previousHeading={...travel.heading};
         travel = stepTravel(
@@ -6236,7 +6238,7 @@ export function createWorld(
         (Math.abs(player.x-GROVE_TUNNEL.center.x)<GROVE_TUNNEL.halfLength+.1&&
         Math.abs(player.z-GROVE_TUNNEL.center.z)<1.30));
       canvas.dataset.skateTunnelCamera=String(sequoiaCamera);
-      if(nativeScooter){targetLook.set(player.x+travel.heading.x*.5,playerY+.85,player.z+travel.heading.z*.5);}
+      if(nativeScooter){targetLook.set(player.x+travel.heading.x*.25,playerY+1.03,player.z+travel.heading.z*.25);}
       else if(discGolf.phase!=="off"){
         const basket=discGolfNextTarget(discGolf);
         const pose=discGolfThrowCameraPose(player,basket,playerY);
@@ -6321,7 +6323,7 @@ export function createWorld(
         Math.atan2(-travel.heading.x,-travel.heading.z)+(skimHeat.air>.08?.19:.04):
         aquatic==="dive"?yaw+.28:yaw;
       if(nativeScooter){
-        const h=travel.heading;targetCamera.set(player.x-h.x*5.2,playerY+2.7,player.z-h.z*5.2);
+        const h=travel.heading;targetCamera.set(player.x-h.x*4.45+h.z*.95,playerY+2.5,player.z-h.z*4.45-h.x*.95);
         targetCamera.y=Math.max(targetCamera.y,groundHeight({x:targetCamera.x,z:targetCamera.z})+.55);
       }else if(discGolf.phase!=="off"){
         const target=discGolfNextTarget(discGolf);
@@ -8114,7 +8116,7 @@ export function createWorld(
       const wasEntered = state.entered,
         wasPaused = state.paused;
       const changedActivity = next.activity !== state.activity;
-      const scooterExit=nativeScooter&&(!next.scooterRequested||changedActivity)?scooterHandoff(nativeScooter.simulation.state):null;
+      const scooterExit=nativeScooter&&(!next.scooterRequested||changedActivity)?scooterHandoff(nativeScooter.simulation.state,SCOOTER_SCALE):null;
       if(scooterExit){stopScooter();clearInput();}
       const requestedAction = next.actionSerial !== lastAction;
       const requestedWaterAction = next.waterActionSerial !== lastWaterAction;

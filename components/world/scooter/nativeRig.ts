@@ -1,11 +1,12 @@
 import * as THREE from "three/src/Three.Core.js";
-import {SCOOTER as G} from "@/lib/world/scooter/geometry";
+import {SCOOTER as G,NATIVE_SCOOTER_WORLD_SCALE as SCALE} from "@/lib/world/scooter/geometry";
+import {scooterWorldPosition} from "@/lib/world/scooter/native";
 import {solveLimb} from "@/lib/world/scooter/pose";
 import type {Ride} from "@/lib/world/scooter/simulation";
 /** Allocated only after native scooter mount; owns and disposes all resources. */
 export function createNativeScooterRig(scene:THREE.Scene){
  const root=new THREE.Group(),deck=new THREE.Group(),fork=new THREE.Group();
- root.name="Native scooter rider";scene.add(root);
+ root.name="Native scooter rider";root.scale.setScalar(SCALE);scene.add(root);
  const pivot=new THREE.Vector3(0,G.headsetY,G.headsetZ),axis=new THREE.Vector3(0,Math.cos(G.headsetTilt),-Math.sin(G.headsetTilt)),up=new THREE.Vector3(0,1,0);
  deck.position.copy(pivot);fork.position.copy(pivot);root.add(deck,fork);
  const deckFrame=new THREE.Group();deckFrame.position.copy(pivot).negate();deck.add(deckFrame);
@@ -53,7 +54,8 @@ export function createNativeScooterRig(scene:THREE.Scene){
  const shoes=[0,1].map(()=>mesh(root,box,shoeMat,0,0,0,.077,.06,.145));
  const shoulder=new THREE.Vector3(),hand=new THREE.Vector3(),hip=new THREE.Vector3(),foot=new THREE.Vector3(),joint=new THREE.Vector3();
  function update(s:Ride,kicking:boolean){
-  root.position.set(s.x,s.y,s.z);root.rotation.set(-s.pitch,s.yaw,s.lean,"YXZ");
+  const position=scooterWorldPosition(s);
+  root.position.set(position.x,position.y,position.z);root.rotation.set(-s.pitch,s.yaw,s.lean,"YXZ");
   deck.quaternion.setFromAxisAngle(axis,s.deck);fork.quaternion.setFromAxisAngle(axis,s.bar+s.steer);
   front.rotation.x=rear.rotation.x=s.wheel;
   const hy=.64-.22*s.crouch,sy=hy+.4;
