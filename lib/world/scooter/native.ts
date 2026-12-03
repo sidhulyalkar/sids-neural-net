@@ -18,6 +18,7 @@ export function scooterHandoff(s:Ride,scale=1){
 export class NativeScooter{
  readonly simulation:ScooterSimulation;
  private hop=false;
+ private kick=false;
  private trick:Trick|null=null;
  private nearby:Obstacle[]=[];
  private anchor:Point|null=null;
@@ -31,12 +32,13 @@ export class NativeScooter{
   this.anchor={...point};this.nearby.length=0;
   for(const o of this.obstacles)if(Math.hypot(o.x-point.x,o.z-point.z)<12+o.radius)this.nearby.push(o);
  }
+ queueKick(){this.kick=true;}
  queueHop(){this.hop=true;}
  queueTrick(trick:Trick){this.trick=trick;}
- cancelInput(){this.hop=false;this.trick=null;this.simulation.clearInput();}
+ cancelInput(){this.kick=false;this.hop=false;this.trick=null;this.simulation.clearInput();}
  step(dt:number,input:Partial<Input>):Ride{
   this.refresh(scooterWorldPosition(this.simulation.state));
-  const next=this.simulation.advance(dt,{...neutral,...input,hop:this.hop,trick:this.trick});
-  this.hop=false;this.trick=null;return next;
+  const next=this.simulation.advance(dt,{...neutral,...input,kickPressed:this.kick,hop:this.hop,trick:this.trick});
+  this.kick=false;this.hop=false;this.trick=null;return next;
  }
 }

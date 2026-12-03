@@ -1,7 +1,7 @@
 import * as THREE from "three/src/Three.Core.js";
 import {SCOOTER as G,NATIVE_SCOOTER_WORLD_SCALE as SCALE} from "@/lib/world/scooter/geometry";
 import {scooterWorldPosition} from "@/lib/world/scooter/native";
-import {solveLimb} from "@/lib/world/scooter/pose";
+import {pushFoot,solveLimb} from "@/lib/world/scooter/pose";
 import type {Ride} from "@/lib/world/scooter/simulation";
 /** Allocated only after native scooter mount; owns and disposes all resources. */
 export function createNativeScooterRig(scene:THREE.Scene){
@@ -53,12 +53,12 @@ export function createNativeScooterRig(scene:THREE.Scene){
  const bones=Array.from({length:8},(_,i)=>mesh(root,cyl,i<4?jacket:dark,0,0,0));
  const shoes=[0,1].map(()=>mesh(root,box,shoeMat,0,0,0,.077,.06,.145));
  const shoulder=new THREE.Vector3(),hand=new THREE.Vector3(),hip=new THREE.Vector3(),foot=new THREE.Vector3(),joint=new THREE.Vector3();
- function update(s:Ride,kicking:boolean){
+ function update(s:Ride){
   const position=scooterWorldPosition(s);
   root.position.set(position.x,position.y,position.z);root.rotation.set(-s.pitch,s.yaw,s.lean,"YXZ");
   deck.quaternion.setFromAxisAngle(axis,s.deck);fork.quaternion.setFromAxisAngle(axis,s.bar+s.steer);
   front.rotation.x=rear.rotation.x=s.wheel;
-  const hy=.64-.22*s.crouch,sy=hy+.4;
+  const hy=.64-.22*s.crouch-(s.pushActive?.06*Math.sin(Math.PI*s.kickPhase):0),sy=hy+.4;
   body.position.set(0,hy+.22,-.075);body.rotation.x=.15+.25*s.crouch;
   head.position.set(0,sy+.16,.015);helmet.position.set(0,sy+.218,.015);
   for(let i=0;i<2;i++){
@@ -70,7 +70,7 @@ export function createNativeScooterRig(scene:THREE.Scene){
    joint.copy(arm.joint);hand.copy(arm.end);bone(bones[i*2],shoulder,joint,.038);bone(bones[i*2+1],joint,hand,.031);
    hip.set(side*.08,hy,-.095);foot.set(0,G.deckTop+.034,i===0?.012:-.145).sub(pivot).applyQuaternion(deck.quaternion).add(pivot);
    if((s.trick==="whip"||s.trick==="heel")&&s.trickTime<.94)foot.set(side*.12,.21+.16*Math.sin(Math.PI*s.trickTime),-.09);
-   if(i===1&&s.phase==="ground"&&kicking&&s.kickPhase<.74){const p=s.kickPhase/.74;foot.set(.15,.035+.12*Math.sin(Math.PI*p),.06-.52*p);}
+   if(i===1&&s.phase==="ground"&&s.pushActive)foot.copy(pushFoot(s.kickPhase));
    const leg=solveLimb(hip,foot,{x:side*.15,y:0,z:1},.30,.30);
    joint.copy(leg.joint);foot.copy(leg.end);bone(bones[4+i*2],hip,joint,.052);bone(bones[5+i*2],joint,foot,.044);shoes[i].position.copy(foot);
   }

@@ -1,12 +1,12 @@
 import {SCOOTER as G, GRAVITY as g,TICK,TAU,clamp,wrap,railHeight,type Course,type Rail} from "./geometry";
 export type Phase="ground"|"air"|"grind"|"recover";
 export type Trick="whip"|"heel"|"bar";
-export type Input={kick:boolean;brake:boolean;steer:number;pump:boolean;preload?:boolean;hop:boolean;grind:boolean;trick:Trick|null};
+export type Input={kick:boolean;kickPressed?:boolean;brake:boolean;steer:number;pump:boolean;preload?:boolean;hop:boolean;grind:boolean;trick:Trick|null};
 export const neutral:Input={kick:false,brake:false,steer:0,pump:false,hop:false,grind:false,trick:null};
 export type Contact={y:number;pitch:number;gradient:number;frontError:number;rearError:number};
 export type Ride={
  x:number;y:number;z:number;yaw:number;pitch:number;lean:number;steer:number;
- speed:number;vx:number;vy:number;vz:number;phase:Phase;wheel:number;kickPhase:number;
+ speed:number;vx:number;vy:number;vz:number;phase:Phase;wheel:number;kickPhase:number;pushActive:boolean;pushQueued:boolean;
  crouch:number;deck:number;bar:number;spin:number;trick:Trick|null;trickTime:number; combo:readonly Trick[];
  rail:Rail|null;railT:number;railDir:number;grindStyle:"50-50"|"boardslide"|null;
  recovery:number;balance:number;grindCredit:number;score:number;message:string;tick:number;
@@ -32,12 +32,16 @@ export function contact(course:Course,x:number,z:number,yaw:number):Contact{
   return front-rear-2*h*s;
  };
  // On flat ground or symmetric transitions, avoid the iterative solve.
- if(Math.abs(sample(0))>1e-7){
+ const initial=sample(0);
+ if(Math.abs(initial)>1e-7){
+  const estimate=Math.atan2(initial,2*h);
+  if(Math.abs(sample(estimate))<=1e-7){pitch=estimate;}else{
   for(let i=0;i<14;i++){
    pitch=(lo+hi)/2;
    if(sample(pitch)>0)lo=pitch;else hi=pitch;
   }
   pitch=(lo+hi)/2;sample(pitch);
+  }
  }
  const f=front-r*Math.cos(pitch)-h*Math.sin(pitch);
  const b=rear-r*Math.cos(pitch)+h*Math.sin(pitch);
@@ -46,7 +50,7 @@ export function contact(course:Course,x:number,z:number,yaw:number):Contact{
 }
 export function createRide(course:Course,x=0,z=-4,yaw=0):Ride{
  const c=contact(course,x,z,yaw);
- return {x,y:c.y,z,yaw,pitch:c.pitch,lean:0,steer:0,speed:0,vx:0,vy:0,vz:0,phase:"ground",wheel:0,kickPhase:0,crouch:0,deck:0,bar:0,spin:0,trick:null,trickTime:0,combo:[],rail:null,railT:0,railDir:1,grindStyle:null,recovery:0,balance:0,grindCredit:0,score:0,message:"Ready",tick:0};
+ return {x,y:c.y,z,yaw,pitch:c.pitch,lean:0,steer:0,speed:0,vx:0,vy:0,vz:0,phase:"ground",wheel:0,kickPhase:0,pushActive:false,pushQueued:false,crouch:0,deck:0,bar:0,spin:0,trick:null,trickTime:0,combo:[],rail:null,railT:0,railDir:1,grindStyle:null,recovery:0,balance:0,grindCredit:0,score:0,message:"Ready",tick:0};
 }
 const approach=(a:number,b:number,k:number)=>a+(b-a)*Math.min(1,k*TICK);
 function resetArticulation(s:Ride){s.deck=0;s.bar=0;s.spin=0;s.trick=null;s.trickTime=0;s.combo=[];}
@@ -54,7 +58,7 @@ function launch(s:Ride,impulse:number){
  const horizontal=s.speed*Math.cos(s.pitch);
  s.vx=Math.sin(s.yaw)*horizontal;s.vz=Math.cos(s.yaw)*horizontal;
  s.vy=s.speed*Math.sin(s.pitch)+impulse;s.phase="air";s.rail=null;s.grindStyle=null;
- resetArticulation(s);s.message="Airborne";
+ s.pushActive=false;s.pushQueued=false;s.kickPhase=0;resetArticulation(s);s.message="Airborne";
 }
 function railProjection(r:Rail,x:number,z:number){
  const dx=r.b.x-r.a.x,dz=r.b.z-r.a.z,len=Math.hypot(dx,dz);
@@ -127,8 +131,11 @@ function land(s:Ride,c:Contact){
  s.grindCredit=0;resetArticulation(s);
 }
 /** One deterministic tick. Angles use +Z forward, +Y up. All tuning values are provisional. */
-export function step(s:Ride,input:Input,course:Course):Ride{
+export const PUSH_TUNING=Object.freeze({cadence:1.85,driveEnd:.48,force:13.5,cruiseStart:8.8,driveLimit:10,maxSpeed:13});
+export function scooterStance(s:Ride){return s.phase==="ground"?(s.pushActive?"push":"ride"):s.phase;}
+export function step(s:Ride,input:Input,course:Course,contactAt:(x:number,z:number,yaw:number)=>Contact=(x,z,yaw)=>contact(course,x,z,yaw)):Ride{
  const n={...s,tick:s.tick+1};
+ if(n.phase!=="ground"||input.brake){n.pushActive=false;n.pushQueued=false;n.kickPhase=0;}
  const steer=clamp(Number.isFinite(input.steer)?input.steer:0,-1,1);
  n.crouch=approach(s.crouch,input.pump||input.preload||input.hop?.8:s.phase==="air"?.55:0,12);
  if(n.phase==="recover"){
@@ -158,25 +165,31 @@ export function step(s:Ride,input:Input,course:Course):Ride{
   return n;
  }
  if(n.phase==="ground"){
-  const c=contact(course,n.x,n.z,n.yaw);
+  const c=contactAt(n.x,n.z,n.yaw);
   n.steer=approach(n.steer,steer*Math.min(.5,2.4/Math.max(2,Math.abs(n.speed))**2),10);
   const yawRate=clamp(n.speed*Math.tan(n.steer)/G.wheelbase,-2.8,2.8);
   n.yaw+=yawRate*TICK;
   n.lean=approach(n.lean,clamp(-Math.atan(n.speed*yawRate/g),-.55,.55),8);
-  n.kickPhase=(n.kickPhase+(input.kick?1.8:0)*TICK)%1;
-  const kick=input.kick&&n.kickPhase<.47&&n.speed<6.5?4.0*Math.sin(Math.PI*n.kickPhase/.47):0;
+  const p=PUSH_TUNING;
+  if(!input.brake&&!input.hop){
+   if(input.kickPressed&&n.speed<p.cruiseStart)n.pushQueued=true;
+   if(!n.pushActive&&(input.kick||n.pushQueued)&&n.speed<p.cruiseStart){n.pushActive=true;n.pushQueued=false;n.kickPhase=0;}
+  }else{n.pushActive=false;n.pushQueued=false;n.kickPhase=0;}
+  if(n.pushActive){n.kickPhase=Math.min(1,n.kickPhase+p.cadence*TICK);if(n.kickPhase>=1){n.pushActive=false;n.kickPhase=0;}}
+  if(n.speed>=p.cruiseStart&&!n.pushActive)n.pushQueued=false;
+  const kick=n.pushActive&&n.kickPhase<p.driveEnd&&n.speed<p.driveLimit?p.force*Math.sin(Math.PI*n.kickPhase/p.driveEnd)*clamp((p.driveLimit-n.speed)/1.2,0,1):0;
   const pump=input.pump&&Math.abs(c.pitch)>.12&&n.speed*c.gradient>0?.9:0;
   const force=kick-g*c.gradient+Math.sign(n.speed)*pump;
   let v=n.speed+force*TICK;
-  const resistance=(.22+.035*v*v+(input.brake?5.8:0))*TICK;
-  v=Math.sign(v)*Math.max(0,Math.abs(v)-resistance);n.speed=clamp(v,-9,11);
+  const resistance=(.14+.016*v*v+(input.brake?7.5:0))*TICK;
+  v=Math.sign(v)*Math.max(0,Math.abs(v)-resistance);n.speed=clamp(v,-9,PUSH_TUNING.maxSpeed);
   if(input.hop){launch(n,3.15+.65*clamp(s.crouch,0,.8));return n;}
   const oldX=n.x,oldZ=n.z,dx=Math.sin(n.yaw)*n.speed*Math.cos(c.pitch)*TICK,dz=Math.cos(n.yaw)*n.speed*Math.cos(c.pitch)*TICK;
   n.x+=dx;n.z+=dz;
   if(Math.abs(n.x)>course.limit||Math.abs(n.z)>course.limit||course.allowsMove?.({x:oldX,z:oldZ},n,n.y,false)===false){
    n.x=oldX;n.z=oldZ;n.speed=0;n.message="Course edge";return n;
   }
-  const next=contact(course,n.x,n.z,n.yaw);
+  const next=contactAt(n.x,n.z,n.yaw);
   // No ground-following across a sharp drop. Release with the incoming tangent.
   const tangentY=c.y+n.speed*Math.sin(c.pitch)*TICK;
   if(tangentY-next.y>.012&&Math.abs(n.speed)>1.8){
@@ -203,7 +216,7 @@ export function step(s:Ride,input:Input,course:Course):Ride{
  if(Math.abs(n.x)>course.limit||Math.abs(n.z)>course.limit||course.allowsMove?.(s,n,n.y,true)===false){
   n.x=s.x;n.z=s.z;n.vx=0;n.vz=0;
  }else if(input.grind&&capture(n,course,s))return n;
- if(n.vy<=0){const target=contact(course,n.x,n.z,n.yaw);if(n.y<=target.y)land(n,target);}
+ if(n.vy<=0){const target=contactAt(n.x,n.z,n.yaw);if(n.y<=target.y)land(n,target);}
  return n;
 }
 /** Frame accumulator, edge-triggered input survives render frames with no fixed tick. */
@@ -211,17 +224,22 @@ export class ScooterSimulation{
  state:Ride;
  private remainder=0;
  private pendingHop=false;
+ private pendingKick=false;
+ private kickHeld=false;
+ private cachedContact:{x:number;z:number;yaw:number;value:Contact}|null=null;
+ private contactAt=(x:number,z:number,yaw:number)=>{const c=this.cachedContact;if(c&&c.x===x&&c.z===z&&c.yaw===yaw)return c.value;const value=contact(this.course,x,z,yaw);this.cachedContact={x,z,yaw,value};return value;};
  private pendingTrick:Trick|null=null;
  private spawn:{x:number;z:number;yaw:number};
  constructor(readonly course:Course,x=0,z=-4,yaw=0){this.spawn={x,z,yaw};this.state=createRide(course,x,z,yaw);}
- reset(){this.state=createRide(this.course,this.spawn.x,this.spawn.z,this.spawn.yaw);this.remainder=0;this.pendingHop=false;this.pendingTrick=null;}
- clearInput(){this.pendingHop=false;this.pendingTrick=null;}
+ reset(){this.state=createRide(this.course,this.spawn.x,this.spawn.z,this.spawn.yaw);this.remainder=0;this.cachedContact=null;this.clearInput();}
+ clearInput(){this.pendingHop=false;this.pendingTrick=null;this.pendingKick=false;this.kickHeld=false;this.state={...this.state,pushActive:false,pushQueued:false,kickPhase:0};}
  advance(seconds:number,input:Input){
   this.pendingHop ||= input.hop;this.pendingTrick=input.trick??this.pendingTrick;
+  this.pendingKick ||= !!input.kickPressed||(input.kick&&!this.kickHeld);this.kickHeld=input.kick;
   this.remainder+=clamp(Number.isFinite(seconds)?seconds:0,0,.1);
   while(this.remainder+1e-10>=TICK){
-   this.state=step(this.state,{...input,hop:this.pendingHop,trick:this.pendingTrick},this.course);
-   this.pendingHop=false;this.pendingTrick=null;this.remainder-=TICK;
+   this.state=step(this.state,{...input,kickPressed:this.pendingKick,hop:this.pendingHop,trick:this.pendingTrick},this.course,this.contactAt);
+   this.pendingHop=false;this.pendingKick=false;this.pendingTrick=null;this.remainder-=TICK;
   }
   return this.state;
  }
