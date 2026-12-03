@@ -1,4 +1,5 @@
 import {railLiftAt,type SkateRail} from "../skatepark";
+import {GROVE_HALFPIPE as H,HALFPIPE_LIP} from "../groveHalfpipe";
 import type {Point} from "../model";
 import {SCOOTER,NATIVE_SCOOTER_WORLD_SCALE} from "./geometry";
 export type RailVertex=Point&{y:number};
@@ -29,4 +30,20 @@ export function parallelGrindClearance(radius:number,scale=NATIVE_SCOOTER_WORLD_
  const minOffset=radius+SCOOTER.wheelWidth*scale/2;
  const maxOffset=SCOOTER.deckWidth*scale/2;
  return {minOffset,maxOffset,possible:minOffset<maxOffset};
+}
+
+/** Shared with the actual waterfront renderer. Straight horizontal coping,
+ * unlike timber caps, has a known exposed metal top and finite end guards. */
+export function halfpipeCopingProfiles(){
+ return ([-1,1] as const).map(side=>{
+  const x=H.center.x+side*HALFPIPE_LIP,y=H.baseY+H.height+.055;
+  return {id:`halfpipe-coping-${side}`,a:{x,y,z:H.center.z-H.halfWidth},b:{x,y,z:H.center.z+H.halfWidth},radius:.055};
+ });
+}
+export function halfpipeScooterRails(origin:Point,scale:number){
+ return halfpipeCopingProfiles().map(c=>({
+  id:c.id,a:{x:(c.a.x-origin.x)/scale,z:(c.a.z-origin.z)/scale},
+  b:{x:(c.b.x-origin.x)/scale,z:(c.b.z-origin.z)/scale},
+  y:(c.a.y+c.radius)/scale,friction:.14,contact:"coping" as const,endMargin:.95/scale,
+ }));
 }

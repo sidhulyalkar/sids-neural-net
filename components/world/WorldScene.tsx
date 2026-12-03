@@ -18,6 +18,7 @@ import type { GalleryPhase } from "@/lib/world/hiddenShrineGallery";
 type Props = {
   activity: Activity;
   scooterRequested?:boolean;
+  scooterGrindHeld?:boolean;
   scooterTrick?:{serial:number;trick:Trick};
   onScooterExit?:()=>void;
   actionSerial: number;

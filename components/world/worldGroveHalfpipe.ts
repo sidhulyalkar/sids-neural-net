@@ -1,6 +1,7 @@
 import * as THREE from 'three/src/Three.Core.js';
 import {GROVE_HALFPIPE as H,HALFPIPE_LIP,HALFPIPE_EDGE,groveHalfpipeSurface,halfpipeProfile} from '@/lib/world/groveHalfpipe';
 import {worldFloorHeight} from '@/lib/world/model';
+import {halfpipeCopingProfiles} from '@/lib/world/scooter/railProfiles';
 
 export function createGroveHalfpipe(scene:THREE.Scene){
  const root=new THREE.Group();root.name='Beach timber halfpipe';scene.add(root);
@@ -39,9 +40,9 @@ export function createGroveHalfpipe(scene:THREE.Scene){
  const cylinder=new THREE.CylinderGeometry(1,1,1,8);geos.push(cylinder);
  const beams:{a:THREE.Vector3;b:THREE.Vector3;r:number}[]=[],rails:typeof beams=[];
  const v=(x:number,y:number,z:number)=>new THREE.Vector3(H.center.x+x,y,H.center.z+z);
+ for(const c of halfpipeCopingProfiles())rails.push({a:new THREE.Vector3(c.a.x,c.a.y,c.a.z),b:new THREE.Vector3(c.b.x,c.b.y,c.b.z),r:c.radius});
  for(const side of [-1,1]){
   const lip=side*HALFPIPE_LIP,back=side*HALFPIPE_EDGE,top=H.baseY+H.height;
-  rails.push({a:v(lip,top+.055,-H.halfWidth),b:v(lip,top+.055,H.halfWidth),r:.055});
   // Deck backing railings, supporting posts and cross braces stay behind coping.
   for(const z of Array.from({length:7},(_,i)=>-H.halfWidth+i*H.halfWidth/3).filter(z=>side<0||Math.abs(z)>H.accessHalfWidth+.05)){
    const foot=worldFloorHeight(H.center.x+back,H.center.z+z);

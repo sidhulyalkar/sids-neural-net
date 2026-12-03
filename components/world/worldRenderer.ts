@@ -182,6 +182,7 @@ type Callbacks = {
 type State = {
   activity: Activity;
   scooterRequested?:boolean;
+  scooterGrindHeld?:boolean;
   scooterTrick?:{serial:number;trick:Trick};
   actionSerial: number;
   challengeSerial: number;
@@ -5091,13 +5092,13 @@ export function createWorld(
           lastScooterTrickSerial=state.scooterTrick?.serial??0;
         }
         if(state.scooterTrick&&state.scooterTrick.serial!==lastScooterTrickSerial){lastScooterTrickSerial=state.scooterTrick.serial;nativeScooter.queueTrick(state.scooterTrick.trick);}
-        const s=nativeScooter.step(rawDelta,{kick:forward>.15,brake:forward<-.15,steer:-right,pump:keys.has("shift"),preload:keys.has(" "),grind:keys.has("f")});
+        const s=nativeScooter.step(rawDelta,{kick:forward>.15,brake:forward<-.15,steer:-right,pump:keys.has("shift"),preload:keys.has(" "),grind:keys.has("f")||!!state.scooterGrindHeld});
         const pos=scooterWorldPosition(s),motion=scooterHandoff(s,SCOOTER_SCALE);
         player={x:pos.x,z:pos.z};playerY=pos.y;
         travel={point:player,speed:motion.speed,heading:motion.heading};
         airHeight=motion.airborne?Math.max(.04,playerY-groundHeight(player)):0;verticalSpeed=motion.verticalSpeed;
         destination=null;nativeScooterRig?.update(s,forward>.15);
-        canvas.dataset.scooterPhase=s.phase;canvas.dataset.scooterScore=String(s.score);canvas.dataset.scooterMessage=s.message;canvas.dataset.scooterTick=String(s.tick);
+        canvas.dataset.scooterRail=s.rail?.id??"";canvas.dataset.scooterPhase=s.phase;canvas.dataset.scooterScore=String(s.score);canvas.dataset.scooterMessage=s.message;canvas.dataset.scooterTick=String(s.tick);
         if(scooterHud&&elapsed-lastScooterHudAt>.1){lastScooterHudAt=elapsed;scooterHud.textContent=`${(scooterHandoff(s).speed*3.6).toFixed(0)} km/h · ${s.score} pts · ${s.message}`;}
       } else {
         const previousHeading={...travel.heading};
@@ -6011,7 +6012,7 @@ export function createWorld(
       canvas.dataset.skimCameraMode=surfing?(skimHeat.air>.08?"trick-air":"ride"):"off";
       canvas.dataset.activity = nativeScooter?"scooter":surfing?"skim":mode;
       canvas.dataset.scooterMounted=String(!!nativeScooter);
-      if(!nativeScooter){delete canvas.dataset.scooterPhase;delete canvas.dataset.scooterScore;delete canvas.dataset.scooterMessage;delete canvas.dataset.scooterTick;}
+      if(!nativeScooter){delete canvas.dataset.scooterRail;delete canvas.dataset.scooterPhase;delete canvas.dataset.scooterScore;delete canvas.dataset.scooterMessage;delete canvas.dataset.scooterTick;}
       canvas.dataset.speed = travel.speed.toFixed(2);
       const boosting=activeRideBoost(rideBoost,elapsed)&&
         isBoostActivity(state.activity)&&aquatic==="land";

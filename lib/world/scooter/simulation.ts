@@ -62,6 +62,11 @@ function railProjection(r:Rail,x:number,z:number){
  const tx=dx/len,tz=dz/len,t=(x-r.a.x)*tx+(z-r.a.z)*tz;
  return {tx,tz,len,t,d:(x-r.a.x)*tz-(z-r.a.z)*tx};
 }
+/** Check both level rolling circles against authored support, not just the deck center. */
+function clearCopingWheels(course:Course,x:number,z:number,y:number,yaw:number){
+ const dx=Math.sin(yaw),dz=Math.cos(yaw),h=G.wheelbase/2;
+ return [-1,1].every(side=>wheelSupport(course,x+side*h*dx,z+side*h*dz,dx,dz)<=y+G.wheelRadius-.002);
+}
 function capture(s:Ride,course:Course,prev:Readonly<Ride>){
  if(s.vy>=0||Math.abs(s.pitch)>.45||s.trick!==null||Math.abs(s.deck)>.12||Math.abs(s.bar)>.12||s.combo.length>0)return false;
  const oldY=prev.y+G.deckBottom,newY=s.y+G.deckBottom;
@@ -73,13 +78,23 @@ function capture(s:Ride,course:Course,prev:Readonly<Ride>){
   const f=clamp(a/(a-b),0,1);
   const x=prev.x+(s.x-prev.x)*f,z=prev.z+(s.z-prev.z)*f;
   const p=railProjection(rail,x,z);
-  if(!p||p.t<.12||p.t>p.len-.12||Math.abs(p.d)>.075)continue;
+  const margin=rail.endMargin??.12;
+  if(!p||p.t<margin||p.t>p.len-margin||Math.abs(p.d)>.075)continue;
   const along=s.vx*p.tx+s.vz*p.tz;
   if(Math.abs(along)<1.1)continue;
   const heading=Math.atan2(p.tx,p.tz),delta=wrap(s.yaw-heading);
   const parallel=Math.min(Math.abs(delta),Math.abs(Math.PI-Math.abs(delta)));
   const cross=Math.abs(Math.abs(delta)-Math.PI/2);
   if(parallel>.26&&cross>.26)continue;
+  // Exposed coping is deliberately boardslide-only for the initial island release.
+  // Tight acquisition limits bound positional and angular correction.
+  if(rail.contact==="coping"){
+   const yaw=heading+Math.sign(delta||1)*Math.PI/2;
+   const rx=rail.a.x+p.t*p.tx,rz=rail.a.z+p.t*p.tz,ry=railHeight(rail,p.t/p.len)-G.deckBottom;
+   const lateral=s.vx*p.tz-s.vz*p.tx;
+   if(cross>.12||Math.abs(p.d)>.025||Math.hypot(s.x-rx,s.z-rz)>.06||Math.abs(s.pitch)>.12||Math.abs(s.lean)>.08||Math.abs(lateral)>.35*Math.abs(along)||!clearCopingWheels(course,rx,rz,ry,yaw)||course.allowsMove?.(prev,{x:rx,z:rz},ry,true)===false)continue;
+   s.yaw=yaw;s.lean=0;s.steer=0;
+  }
   // A longitudinal grind rides the deck edge, not the wheel track. The lab
   // rail radius is .022 m; allow a little clearance for .026 m wide wheels.
   if(parallel<=.26&&(Math.abs(p.d)<.038||Math.abs(p.d)>.060))continue;
@@ -125,14 +140,18 @@ export function step(s:Ride,input:Input,course:Course):Ride{
   const slope=Math.atan2((r.yEnd??r.y)-r.y,p.len);
   n.speed=Math.max(0,n.speed-g*(Math.sin(slope)*n.railDir+r.friction*Math.cos(slope))*TICK);
   n.railT+=n.speed*Math.cos(slope)*TICK*n.railDir;
-  n.railT=clamp(n.railT,0,p.len);
+  const margin=r.endMargin??0;
+  n.railT=clamp(n.railT,margin,p.len-margin);
   const offset=n.grindStyle==="50-50"?Math.sign(p.d)*.048:0;
   n.x=r.a.x+n.railT*p.tx+offset*p.tz;n.z=r.a.z+n.railT*p.tz-offset*p.tx;
   n.y=railHeight(r,n.railT/p.len)-G.deckBottom;
   n.balance=clamp(n.balance+(steer*.9-n.balance*.65)*TICK,-1,1);
-  n.lean=approach(n.lean,n.balance*.35,9);
+  n.lean=r.contact==="coping"?0:approach(n.lean,n.balance*.35,9);
+  if(r.contact==="coping"&&(!clearCopingWheels(course,n.x,n.z,n.y,n.yaw)||course.allowsMove?.(s,n,n.y,true)===false)){
+   n.x=s.x;n.y=s.y;n.z=s.z;n.railT=s.railT;n.grindCredit=0;n.phase="air";n.rail=null;n.grindStyle=null;n.vx=0;n.vz=0;n.vy=0;n.message="Coping clearance lost";return n;
+  }
   if(Math.abs(n.balance)>.82){n.grindCredit=0;n.phase="air";n.rail=null;n.grindStyle=null;n.vx=p.tx*n.speed*n.railDir;n.vz=p.tz*n.speed*n.railDir;n.vy=0;n.message="Lost rail balance";return n;}
-  if(input.hop||n.railT===0||n.railT===p.len||n.speed<.25){
+  if(input.hop||n.railT<=margin||n.railT>=p.len-margin||n.speed<.25){
    n.vx=p.tx*n.speed*Math.cos(slope)*n.railDir;n.vz=p.tz*n.speed*Math.cos(slope)*n.railDir;n.vy=n.speed*Math.sin(slope)*n.railDir+(input.hop?2.7:0);
    n.phase="air";n.rail=null;n.grindStyle=null;n.message="Grind exit";resetArticulation(n);
   }

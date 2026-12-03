@@ -119,10 +119,11 @@ export function WorldHome({ content }: { content: WorldContent }) {
   const [failed, setFailed] = useState(false);
   const [activity, setBaseActivity] = useState<Activity>("run");
   const [scooterSelected,setScooterSelected]=useState(false);
+  const [scooterGrindHeld,setScooterGrindHeld]=useState(false);
   const [scooterTrick,setScooterTrick]=useState<{serial:number;trick:Trick}>({serial:0,trick:"whip"});
-  const setActivity=useCallback((next:Activity)=>{setScooterSelected(false);setBaseActivity(next);},[]);
+  const setActivity=useCallback((next:Activity)=>{setScooterSelected(false);setScooterGrindHeld(false);setBaseActivity(next);},[]);
   const scooterAvailable=useSyncExternalStore(subscribeHydration,scooterOptIn,serverReady);
-  const exitScooter=useCallback(()=>setScooterSelected(false),[]);
+  const exitScooter=useCallback(()=>{setScooterSelected(false);setScooterGrindHeld(false);},[]);
   const [cairnPhotoReturn,setCairnPhotoReturn]=useState<RegionId|null>(null);
   const [sportsOpen, setSportsOpen] = useState(false);
   const [skim, setSkim] = useState<SkimHeat>(idleSkimHeat);
@@ -616,6 +617,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
             activity={activity}
             scooterRequested={scooterAvailable&&scooterSelected}
             scooterTrick={scooterTrick}
+            scooterGrindHeld={scooterSelected&&scooterGrindHeld}
             onScooterExit={exitScooter}
             actionSerial={actionSerial}
             challengeSerial={challengeSerial}
@@ -716,7 +718,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
                  </button>
                </div>
                {activity==="ski"&&skiAerialButtons}
-               {scooterSelected&&<div className={styles.skiAerialControls} role="group" aria-label="Scooter aerial tricks"><span className={styles.skiAerialHint}>W kick · S brake · A/D carve or spin · Shift pump</span><div className={styles.skiAerialGrid}>{(["whip","heel","bar"] as const).map(trick=><button key={trick} onClick={()=>{setScooterTrick(old=>({serial:old.serial+1,trick}));requestAnimationFrame(()=>worldRoot.current?.querySelector("canvas")?.focus({preventScroll:true}));}}>{trick==="whip"?"Tailwhip":trick==="heel"?"Heelwhip":"Barspin"}</button>)}<button onClick={()=>chooseActivity("run")}>Dismount</button></div></div>}
+               {scooterSelected&&<div className={styles.skiAerialControls} role="group" aria-label="Scooter aerial tricks"><span className={styles.skiAerialHint}>W kick · S brake · A/D carve or spin · Shift pump · hold F for coping</span><div className={styles.skiAerialGrid}>{(["whip","heel","bar"] as const).map(trick=><button key={trick} onClick={()=>{setScooterTrick(old=>({serial:old.serial+1,trick}));requestAnimationFrame(()=>worldRoot.current?.querySelector("canvas")?.focus({preventScroll:true}));}}>{trick==="whip"?"Tailwhip":trick==="heel"?"Heelwhip":"Barspin"}</button>)}<button aria-pressed={scooterGrindHeld} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setScooterGrindHeld(true);}} onPointerUp={()=>setScooterGrindHeld(false)} onPointerCancel={()=>setScooterGrindHeld(false)} onLostPointerCapture={()=>setScooterGrindHeld(false)} onBlur={()=>setScooterGrindHeld(false)}>Hold grind</button><button onClick={()=>chooseActivity("run")}>Dismount</button></div></div>}
              </nav>
            )}
         </div>
@@ -904,7 +906,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
             {galleryPhase==="inside" ? (
               <>WASD / arrows to walk <span>·</span> F to inspect <span>·</span> Esc to stop inspecting <span>·</span> Click to open <span>·</span> E to resume snorkeling</>
             ) : scooterSelected&&aquatic==="land" ? (
-              <>W kick · S brake · A/D steer or spin · Space hop · Q tailwhip · X heelwhip · R barspin · Shift pump</>
+              <>W kick · S brake · A/D steer or spin · Space hop · Q tailwhip · X heelwhip · R barspin · Shift pump · F hold for coping</>
             ) : aquatic === "land" ? (
               <>WASD / arrows to move <span>·</span> Drag to look <span>·</span>{" "}
                 Space to {activityConfig(activity).action.toLowerCase()} <span>·</span> M for menu</>
