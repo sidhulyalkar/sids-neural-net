@@ -71,6 +71,10 @@ try{
  const mount=native.getByRole("button",{name:"Scootering (experimental)"});
  await mount.click({timeout:60000});
  await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterMounted==="true",{},{timeout:60000});
+ // The unified island must instantiate the new wildlife on the same canvas
+ // as the native scooter, rather than qualifying the two in separate builds.
+ assert.equal(await native.locator("canvas").getAttribute("data-alpine-wildlife"),"6");
+ results.push("unified alpine wildlife and native scooter canvas");
  const grindButton=native.getByRole("button",{name:"Hold grind",exact:true});
  await grindButton.hover();await native.mouse.down();
  try{assert.equal(await grindButton.getAttribute("aria-pressed"),"true");}finally{await native.mouse.up();}
