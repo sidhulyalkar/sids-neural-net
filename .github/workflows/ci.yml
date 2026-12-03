@@ -171,6 +171,11 @@ jobs:
           /tmp/frontier-playwright/node_modules/.bin/playwright install --with-deps chromium firefox webkit
           /tmp/frontier-playwright/node_modules/.bin/playwright install chrome
 
+      - name: Qualify wildlife and marine archive media lifecycle
+        env:
+          PLAYWRIGHT_MODULE_ROOT: /tmp/frontier-playwright/node_modules/playwright
+        run: node scripts/playtest-photography-archive.mjs
+
       - name: Audit FRONTIER focused reader first paint and intentional labeling
         env:
           NODE_PATH: /tmp/frontier-playwright/node_modules
