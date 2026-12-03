@@ -55,7 +55,19 @@ export type SeenNote = {
   checkedBy: 'owner';
 };
 
-export type Trip = { id: string; place: string; short: string; from: string; to: string };
+/** One island or town of a trip, by date, with coordinates for its Google Earth link. */
+export type Leg = { id: string; name: string; from: string; to: string; lat: number; lon: number };
+export type Trip = {
+  id: string;
+  place: string;
+  short: string;
+  from: string;
+  to: string;
+  /** The trip's islands or towns, in order. */
+  legs: Leg[];
+  /** The chapter's name in the journal. */
+  region: string;
+};
 
 /** One clip on the page, with the species it belongs to: the unit the reel and theatre play. */
 export type MarineReelItem = MarineMedia & { speciesId: string; speciesName: string; family: string; moment: Moment };
@@ -63,6 +75,8 @@ export type MarineReelItem = MarineMedia & { speciesId: string; speciesName: str
 /** What one clip shows: where and when, the checked behaviour and what it means. */
 export type Moment = {
   trip?: Trip;
+  /** The island or town it was filmed at. */
+  leg?: Leg;
   behaviour?: string;
   meaning?: string;
   count?: number;
@@ -92,6 +106,12 @@ export type MarineSpecies = {
   moments?: Partial<Record<Behaviour, string>>;
   /** Shown only once Sid's own footage has it; never listed as met without a clip. */
   filmedOnly?: boolean;
+  /** What the footage shows on one trip, keyed by trip id (overrides `seen` there). */
+  seenIn?: Record<string, string>;
+  /** A question each fact in `remarkable` answers, in the same order: the journal asks, the fact replies. */
+  asks?: string[];
+  /** Where the facts can be checked: species databases and conservation bodies. */
+  sources?: { label: string; href: string }[];
 };
 
 export type MarinePhoto = {
@@ -114,6 +134,11 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Balaenoptera musculus',
     family: 'Rorqual · baleen whale',
     encounter: { how: 'from a boat', place: 'Los Cabos, Baja California Sur', when: 'December 2025' },
+    asks: ['How big?', 'What does something that big eat?', 'Can you hear one?', 'Can you tell one from another?'],
+    sources: [
+      { label: 'NOAA Fisheries', href: 'https://www.fisheries.noaa.gov/species/blue-whale' },
+      { label: 'GBIF', href: 'https://www.gbif.org/species/2440735' },
+    ],
     seen: 'A blue whale surfacing off the Los Cabos coast: a tall blow, then a long, slow roll of mottled blue-grey back before the small dorsal fin appears and it slips under.',
     recognize:
       'Mottled blue-grey skin, a broad flat head, and a tiny dorsal fin set far back that shows only at the end of each roll. Its blow is a tall, straight column.',
@@ -178,6 +203,12 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Mobula',
     family: 'Devil rays · Mobulidae',
     encounter: { how: 'snorkeling' },
+    seen: 'A manta banks over the coral heads, then glides close enough to fill the frame, one wingtip curling, before sailing on ahead.',
+    asks: ['How do you tell one manta from another?', 'How big is its brain?', 'Why are there so few?'],
+    sources: [
+      { label: 'Manta Trust', href: 'https://www.mantatrust.org/mobula-alfredi' },
+      { label: 'FishBase', href: 'https://www.fishbase.se/summary/65179' },
+    ],
     recognize:
       'A huge, diamond-shaped ray with two head fins (cephalic lobes) either side of a wide, forward-facing mouth, and no stinging barb. Reef mantas stay near coasts and reefs; oceanic mantas are larger and roam offshore.',
     lifeStage:
@@ -219,6 +250,12 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Aetobatus',
     family: 'Eagle rays · Aetobatidae',
     encounter: { how: 'snorkeling' },
+    seen: 'Over sand and scattered coral, an eagle ray passes right beneath the camera, white spots and a long whip of a tail, then flaps away over a coral head.',
+    asks: ['How does it eat shellfish?', 'Can it fly?', 'Can you tell one from another?'],
+    sources: [
+      { label: 'FishBase', href: 'https://www.fishbase.se/summary/12600' },
+      { label: 'OBIS', href: 'https://obis.org/taxon/278243' },
+    ],
     recognize:
       'A dark back scattered with white spots and rings, a pointed, duck-bill snout and a very long, thin tail.',
     lifeStage: 'Adults can reach about three metres across; smaller ones in shallow water are often young.',
@@ -254,6 +291,11 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Dasyatidae',
     family: 'Whiptail stingrays',
     encounter: { how: 'snorkeling' },
+    seen: 'Half above the surface: palms and a green peak over the lagoon. Half below: a stingray gliding low over pale sand.',
+    asks: ['How does it find food buried in sand?', 'How does it breathe when buried?', 'Is the barb dangerous?'],
+    sources: [
+      { label: 'FishBase · pink whipray', href: 'https://www.fishbase.se/summary/12587' },
+    ],
     recognize:
       'A flat, round or diamond body that rests on or glides just over the sand, eyes on top, and a long tail with a defensive barb.',
     lifeStage: 'Size is the main clue; young rays stay in shallow, sheltered water.',
@@ -290,6 +332,12 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Carcharhinus melanopterus',
     family: 'Requiem sharks · Carcharhinidae',
     encounter: { how: 'snorkeling' },
+    seen: 'Two blacktips cross white sand in water only a few metres deep, every fin dipped in black, passing close under the camera.',
+    asks: ['How shallow will it go?', 'How does it find prey it can’t see?', 'What happens when it loses a tooth?', 'How many pups?'],
+    sources: [
+      { label: 'FishBase', href: 'https://www.fishbase.se/summary/877' },
+      { label: 'GBIF', href: 'https://www.gbif.org/species/2417981' },
+    ],
     recognize:
       'Every fin is dipped in black, sharpest on the first dorsal fin, with a pale band just below it, a short rounded snout and a light grey-brown back. It is the shark most often seen cruising the shallows of Indo-Pacific lagoons.',
     lifeStage:
@@ -332,6 +380,12 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Eretmochelys imbricata',
     family: 'Sea turtles · Cheloniidae',
     encounter: { how: 'snorkeling' },
+    seen: 'Seen from above, a hawksbill settled among branching coral, its marbled amber shell almost lost in the reef.',
+    asks: ['What does it eat?', 'Where did “tortoiseshell” come from?', 'Where does it nest?'],
+    sources: [
+      { label: 'NOAA Fisheries', href: 'https://www.fisheries.noaa.gov/species/hawksbill-turtle' },
+      { label: 'OBIS', href: 'https://obis.org/taxon/137207' },
+    ],
     recognize:
       'A narrow, pointed beak like a hawk’s, overlapping shell plates with a jagged back edge, and a shell marbled amber, brown and black. Two claws on each front flipper.',
     lifeStage:
@@ -365,6 +419,11 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Cheloniidae',
     family: 'Sea turtles · species unsure',
     encounter: { how: 'snorkeling' },
+    seen: 'Sun rays slant through green water, and a small turtle paddles over boulders and rippled sand.',
+    asks: ['Where do they nest?', 'Are they protected?'],
+    sources: [
+      { label: 'Sea turtles · Wikipedia', href: 'https://en.wikipedia.org/wiki/Sea_turtle' },
+    ],
     recognize:
       'I could not tell which species this one was. The clues are the beak (blunt and rounded on a green turtle, pointed on a hawksbill), the shell plates (overlapping and jagged only on a hawksbill), and the number of scales between the eyes.',
     lifeStage:
@@ -387,6 +446,11 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Actinopterygii',
     family: 'Needlefish, angelfish, schools',
     encounter: { how: 'snorkeling' },
+    seenIn: { 'los-cabos-2025': 'Yellow-and-black striped damselfish crowd a rock in rippled light, and a long silver fish slides through them.' },
+    asks: ['How does a school turn all at once?'],
+    sources: [
+      { label: 'FishBase', href: 'https://www.fishbase.se' },
+    ],
     recognize:
       'Needlefish are long and silvery with beak-like jaws, hunting just under the surface; angelfish are deep-bodied with bright patterns.',
     lifeStage:
@@ -408,6 +472,9 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Octopodidae',
     family: 'Octopuses · species unsure',
     encounter: { how: 'snorkeling' },
+    sources: [
+      { label: 'Octopus · Wikipedia', href: 'https://en.wikipedia.org/wiki/Octopus' },
+    ],
     filmedOnly: true,
     recognize:
       'A soft, rounded body with eight arms lined with suckers, and skin that changes colour and texture in a moment. Often only an eye and a curl of arm show from a crack in the reef.',
@@ -431,6 +498,9 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Muraenidae',
     family: 'Moray eels · species unsure',
     encounter: { how: 'snorkeling' },
+    sources: [
+      { label: 'Moray eel · Wikipedia', href: 'https://en.wikipedia.org/wiki/Moray_eel' },
+    ],
     filmedOnly: true,
     recognize:
       'A long, scaleless body with no pectoral fins, usually seen as just a head pushed out of a hole in the reef, mouth opening and closing.',
@@ -452,6 +522,9 @@ export const marineSpecies: MarineSpecies[] = [
     scientificName: 'Delphinidae',
     family: 'Oceanic dolphins · species unsure',
     encounter: { how: 'snorkeling' },
+    sources: [
+      { label: 'Oceanic dolphin · Wikipedia', href: 'https://en.wikipedia.org/wiki/Oceanic_dolphin' },
+    ],
     filmedOnly: true,
     recognize:
       'A curved dorsal fin, a beak and a blowhole on top of the head; spinner dolphins are slim with a long thin beak, bottlenose dolphins stockier with a short one.',
@@ -471,13 +544,26 @@ export const marineSpecies: MarineSpecies[] = [
 
 type MediaFile = { species: Record<string, MarineMedia[]>; photos?: Record<string, MarinePhoto[]> };
 
-export const trips: Trip[] = marineTrips.trips.map(({ id, place, short, from, to }) => ({
+export const trips: Trip[] = marineTrips.trips.map(({ id, place, short, from, to, legs, region }) => ({
   id,
   place,
   short,
   from,
   to,
+  legs,
+  region,
 }));
+
+/** The island or town a clip's date falls on. */
+export function legFor(date?: string): Leg | undefined {
+  if (!date) return undefined;
+  return tripFor(date)?.legs.find((l) => date >= l.from && date <= l.to);
+}
+
+/** A Google Earth view of a place, from above at a height that frames an island or a bay. */
+export function earthUrl(p: { lat: number; lon: number }, distance = 35000): string {
+  return `https://earth.google.com/web/@${p.lat},${p.lon},0a,${distance}d,35y,0h,0t,0r`;
+}
 
 /** The trip a clip's date falls in, if any. */
 export function tripFor(date?: string): Trip | undefined {
@@ -517,6 +603,7 @@ export function momentOf(species: MarineSpecies, m: MarineMedia): Moment {
   const b = m.seen?.behaviour && m.seen.behaviour !== 'unclear' ? m.seen.behaviour : undefined;
   return {
     trip: tripFor(m.date),
+    leg: legFor(m.date),
     behaviour: b ? BEHAVIOUR_WORDS[b] : undefined,
     meaning: b ? species.moments?.[b] : undefined,
     count: m.seen?.count && m.seen.count > 1 ? m.seen.count : undefined,
@@ -550,11 +637,41 @@ export function photosFor(id: string): MarinePhoto[] {
   return (marineMedia as MediaFile).photos?.[id] ?? [];
 }
 
+// Ticks that name an animal with its own section, and ticks that say "fish" outright.
+const NAMED_TICKS = ['manta_ray', 'eagle_ray', 'stingray', 'shark', 'sea_turtle', 'octopus', 'dolphin', 'eel'];
+const FISH_TICKS = ['fish_school', 'needlefish'];
+
+/** Other named animals sharing the frame with this one. */
+function othersInFrame(id: string, m: MarineMedia): number {
+  const own = KLIP_ANIMAL[id] ?? id;
+  return (m.ticks ?? []).filter((t) => t !== own && NAMED_TICKS.includes(t)).length;
+}
+
+/**
+ * Whether a clip belongs in this animal's section. Klip files "another animal" under reef fish,
+ * so a reef-fish clip that also shows a shark or a manta, with no fish ticked outright, is that
+ * animal's clip, not a fish clip.
+ */
+function belongs(id: string, m: MarineMedia): boolean {
+  if (id !== 'fish') return true;
+  const ticks = m.ticks ?? [];
+  return ticks.some((t) => FISH_TICKS.includes(t)) || !ticks.some((t) => NAMED_TICKS.includes(t));
+}
+
 export function mediaFor(id: string): MarineMedia[] {
-  const all = (marineMedia as MediaFile).species[id] ?? [];
-  // The owner's starred best first, then his rating, then Klip's order.
-  const score = (m: MarineMedia) => (m.best ? 100 : 0) + (m.stars ?? 0) * 10 - (m.rank ?? 9);
-  return [...all].sort((a, b) => score(b) - score(a));
+  // Clips with a friend in them stay off the public page.
+  const all = ((marineMedia as MediaFile).species[id] ?? []).filter(
+    (m) => belongs(id, m) && !(m.ticks ?? []).includes('companion'),
+  );
+  // The owner's starred best first, then his rating; between equals, a clip of this animal
+  // alone before one shared with another animal; then Klip's order.
+  return [...all].sort(
+    (a, b) =>
+      Number(!!b.best) - Number(!!a.best) ||
+      (b.stars ?? 0) - (a.stars ?? 0) ||
+      othersInFrame(id, a) - othersInFrame(id, b) ||
+      (a.rank ?? 9) - (b.rank ?? 9),
+  );
 }
 
 /** Species met but not yet filmed well enough to show: field notes only. */
@@ -580,15 +697,89 @@ export function playlist(): MarineReelItem[] {
   );
 }
 
-/** The owner's best clip of each animal (his rating picks it), in the page's species order. */
+/** One animal at one island or town: a journal entry. */
+export type JournalEntry = {
+  species: MarineSpecies;
+  trip: Trip;
+  leg: Leg;
+  /** The clips of the animal there, best first. */
+  clips: MarineReelItem[];
+  /** The day it first appears there. */
+  date: string;
+  /** False when the animal already appeared earlier in the journal. */
+  first: boolean;
+  /** What the footage there shows. */
+  seen?: string;
+  /** Facts about the animal where it was met on this trip. */
+  local: string[];
+  /** The anchor on the page, and the key for its caption in marineJournal.ts. */
+  anchor: string;
+};
+
+/** A trip: its islands or towns in order (some with no clips), each with its animals in the order first filmed. */
+export type Chapter = { trip: Trip; legs: { leg: Leg; entries: JournalEntry[] }[]; entries: JournalEntry[] };
+
+/** The journal: trips in order; in each, its islands or towns; in each, animals by the day first filmed. */
+export function journal(): Chapter[] {
+  const clips = playlist();
+  const met = new Set<string>();
+  const shownLocal = new Set<string>();
+  return trips
+    .map((trip) => {
+      const legs = trip.legs
+        .map((leg) => {
+          const here = clips.filter((c) => legFor(c.date)?.id === leg.id);
+          const entries = encountered()
+            .map((species) => {
+              const mine = here.filter((c) => c.speciesId === species.id);
+              if (!mine.length) return undefined;
+              return { species, mine, date: mine.map((c) => c.date!).sort()[0] };
+            })
+            .filter((e): e is NonNullable<typeof e> => !!e)
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map(({ species, mine, date }): JournalEntry => {
+              const first = !met.has(species.id);
+              met.add(species.id);
+              const localKey = `${species.id}@${trip.id}`;
+              const local = shownLocal.has(localKey) ? [] : (species.local?.[trip.id] ?? []);
+              shownLocal.add(localKey);
+              return {
+                species,
+                trip,
+                leg,
+                clips: mine,
+                date,
+                first,
+                seen: species.seenIn?.[trip.id] ?? (first ? species.seen : undefined),
+                local,
+                anchor: first ? species.id : `${species.id}-${leg.id}`,
+              };
+            });
+          return { leg, entries };
+        });
+      return { trip, legs, entries: legs.flatMap((l) => l.entries) };
+    })
+    .filter((c) => c.entries.length > 0);
+}
+
+/** Every clip in journal order: what the full-screen viewer steps through. */
+export function journalClips(): MarineReelItem[] {
+  return journal().flatMap((c) => c.entries.flatMap((e) => e.clips));
+}
+
+/**
+ * The opening reel: the best clip of each animal across every trip, in the curated species order
+ * above (the whale first), never the same clip twice. The journal below runs by date instead.
+ */
 export function bestOfEach(): MarineReelItem[] {
-  return encountered().map((species) => ({
-    ...species.media[0],
-    speciesId: species.id,
-    speciesName: species.commonName,
-    family: species.family,
-    moment: momentOf(species, species.media[0]),
-  }));
+  const used = new Set<string>();
+  const clips = playlist();
+  return encountered().map((species) => {
+    const mine = clips.filter((m) => m.speciesId === species.id); // best first
+    const lead = mine.find((m) => !used.has(m.video)) ?? mine[0];
+    used.add(lead.video);
+    return lead;
+  });
 }
 
 /** Species with footage, in the order above. */

@@ -32,7 +32,15 @@ export type TravelPhoto = {
   caption?: string;
 };
 
-export type TimelineEntry = { date: string; to?: string; title: string; text?: string; stop?: string };
+export type TimelineEntry = {
+  date: string;
+  to?: string;
+  title: string;
+  text?: string;
+  stop?: string;
+  /** A page on the site with more, such as an entry in the marine journal. */
+  href?: string;
+};
 
 type Base = {
   id: string;
@@ -353,21 +361,31 @@ export const trips: Trip[] = [
   {
     id: 'french-polynesia-2024',
     kind: 'trip',
-    title: 'Bora Bora & Moʻorea',
+    title: 'Tahiti, Moʻorea & Bora Bora',
     short: 'French Polynesia',
     region: 'Society Islands',
     country: 'French Polynesia',
     from: '2024-12-18',
     to: '2024-12-28',
+    // Islands by day from the photos' locations: Moʻorea 20–24 Dec, Bora Bora 25 Dec to the
+    // morning of 28 Dec, then Tahiti that afternoon.
     stops: [
-      { name: 'Bora Bora', lat: -16.5004, lon: -151.7415, note: 'Snorkeling with reef sharks, rays and turtles' },
-      { name: 'Moʻorea', lat: -17.5388, lon: -149.8295, note: 'Kayaking and the lagoon' },
+      { name: 'Moʻorea', lat: -17.5388, lon: -149.8295, note: 'Stingrays and blacktips on a lagoon sandbar; kayaking' },
+      { name: 'Bora Bora', lat: -16.5004, lon: -151.7415, note: 'Manta rays, an eagle ray and a hawksbill on Christmas Day' },
+      { name: 'Tahiti', lat: -17.535, lon: -149.5696, note: 'The pearl museum in Papeete, a waterfall and Point Venus' },
     ],
     activities: ['Snorkeling', 'Kayaking'],
     timeline: [
-      { date: '2024-12-20', title: 'Bora Bora’s lagoon', text: 'A pink whipray on the white sand, and blacktip reef sharks.' },
+      { date: '2024-12-20', to: '2024-12-24', title: 'Moʻorea', text: 'Jagged green peaks around a calm, narrow lagoon.', stop: 'Moʻorea' },
+      { date: '2024-12-21', title: 'Stingrays in the lagoon', text: 'Half above the water, half below: palms up top, a stingray on the sand.', stop: 'Moʻorea', href: '/photography/marine#stingray' },
+      { date: '2024-12-23', title: 'The sandbar', text: 'Our guide stopped the boat on a sandbar and the blacktips and stingrays came to us.', stop: 'Moʻorea', href: '/photography/marine#shark' },
+      { date: '2024-12-25', to: '2024-12-28', title: 'Bora Bora', text: 'The same kind of island a few million years older: one eroded peak and a wide lagoon ringed by motu.', stop: 'Bora Bora' },
+      { date: '2024-12-25', title: 'Christmas Day', text: 'A hawksbill tucked into the branching coral.', stop: 'Bora Bora', href: '/photography/marine#hawksbill_turtle' },
+      { date: '2024-12-26', title: 'An eagle ray', text: 'Right under me, then gone in a couple of wing-beats.', stop: 'Bora Bora', href: '/photography/marine#eagle_ray' },
+      { date: '2024-12-27', title: 'Manta rays', text: 'Banking over the coral heads, close enough to fill the frame.', stop: 'Bora Bora', href: '/photography/marine#manta_ray' },
+      { date: '2024-12-28', title: 'Tahiti', text: 'The pearl museum in Papeete, a waterfall up a green valley, Point Venus and a black-sand beach.', stop: 'Tahiti', href: '/photography/marine#tahiti' },
     ],
-    summary: 'Lagoons in every shade of blue: blacktip reef sharks, rays and hawksbill turtles.',
+    summary: 'Three islands in ten days: stingrays and blacktips on a Moʻorea sandbar, manta rays and a Christmas hawksbill in Bora Bora, and black pearls in Papeete.',
     photos: [],
     status: 'draft',
     marine: true,
@@ -404,7 +422,7 @@ export const trips: Trip[] = [
     activities: ['Whale watching', 'Snorkeling', 'Tide pools'],
     timeline: [
       { date: '2025-12-20', title: 'San José del Cabo', text: 'Long-spined urchins in the tide pools.' },
-      { date: '2025-12-21', title: 'Whale morning', text: 'Humpbacks all around the boat, then a rare blue whale. Sea lions in the marina.' },
+      { date: '2025-12-21', title: 'Whale morning', text: 'Humpbacks all around the boat, then a rare blue whale. Sea lions in the marina.', href: '/photography/marine#blue_whale' },
       { date: '2025-12-25', title: 'Christmas on the rocks', text: 'Sally Lightfoot crabs and a young Cape spiny-tailed iguana.' },
     ],
     summary: 'Humpbacks everywhere, a blue whale, and Christmas on the rocks with Sally Lightfoot crabs.',

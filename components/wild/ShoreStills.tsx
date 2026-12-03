@@ -3,7 +3,6 @@ import { monthYear, shoreStills, type WildAnimal } from '@/src/data/wildAnimals'
 import { WildOpen, WildViewer } from './WildViewer';
 import { confidenceLabel, isTaxonItalic, viewerList } from './items';
 
-const pad = (n: number) => String(n).padStart(2, '0');
 
 function Name({ animal, size }: { animal: WildAnimal; size: 'lg' | 'sm' }) {
   const tag = confidenceLabel[animal.confidence];
@@ -24,8 +23,8 @@ function Name({ animal, size }: { animal: WildAnimal; size: 'lg' | 'sm' }) {
 }
 
 /**
- * Tide pools and shore: Sid's still photos from low tide and the coast, in three tiers he chose
- * (picks, supporting shots, honourable mentions). Wild animals only. Data: src/data/wildAnimals.ts.
+ * Tide pools and shore: Sid's still photos from low tide and the coast. His three tiers (picks,
+ * supporting shots, honourable mentions) set the size and order; no tier names are shown. Wild animals only. Data: src/data/wildAnimals.ts.
  */
 export function ShoreStills() {
   const picks = shoreStills('pick');
@@ -50,7 +49,7 @@ export function ShoreStills() {
         </div>
 
         <div className="mt-12 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-          {picks.map((animal, i) => {
+          {picks.map((animal) => {
             const photo = animal.photos[0];
             return (
               <figure key={animal.id} className="m-0">
@@ -67,10 +66,7 @@ export function ShoreStills() {
                   />
                 </WildOpen>
                 <figcaption className="mt-4">
-                  <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-cyan/50">{pad(i + 1)} · pick</p>
-                  <div className="mt-2">
-                    <Name animal={animal} size="lg" />
-                  </div>
+                  <Name animal={animal} size="lg" />
                   {animal.note && <p className="mt-3 text-sm leading-6 text-white/50">{animal.note}</p>}
                 </figcaption>
               </figure>
@@ -108,7 +104,7 @@ export function ShoreStills() {
         </div>
 
         <h3 className="mt-16 border-b border-white/8 pb-3 font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">
-          honourable mentions
+          and a few more
         </h3>
         <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-4">
           {mentions.map((animal) => {

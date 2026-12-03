@@ -167,8 +167,8 @@ export default async function TravelEntryPage({ params }: Props) {
             </ul>
           )}
           {page.kind === 'trip' && page.marine && (
-            <Link href="/photography/marine" className="inline-block font-mono text-[9px] uppercase tracking-[0.16em] text-cyan/70 hover:text-cyan">
-              underwater footage from this trip →
+            <Link href={`/photography/marine#${page.id}`} className="inline-block font-mono text-[9px] uppercase tracking-[0.16em] text-cyan/70 hover:text-cyan">
+              the marine journal from this trip →
             </Link>
           )}
         </div>
@@ -200,7 +200,15 @@ export default async function TravelEntryPage({ params }: Props) {
                 <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/35">
                   {e.to ? spanLabel(e.date, e.to) : dayMonthYear(e.date)}
                 </p>
-                <p className="mt-1 text-lg font-light text-white">{e.title}</p>
+                <p className="mt-1 text-lg font-light text-white">
+                  {e.href ? (
+                    <Link href={e.href} className="transition hover:text-cyan">
+                      {e.title} →
+                    </Link>
+                  ) : (
+                    e.title
+                  )}
+                </p>
                 {e.text && <p className="mt-1 max-w-2xl text-sm leading-6 text-white/50">{e.text}</p>}
               </li>
             ))}

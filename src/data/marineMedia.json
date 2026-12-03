@@ -21,6 +21,389 @@
         "caption": "The blow, then the long mottled back. Half speed.",
         "rank": 2
       }
+    ],
+    "manta_ray": [
+      {
+        "video": "/marine/klip-d0e73b5d988e066a.mp4",
+        "poster": "/marine/klip-d0e73b5d988e066a.jpg",
+        "durationSeconds": 28.5,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-27",
+        "ticks": [
+          "manta_ray"
+        ],
+        "rank": 1,
+        "source": "klip",
+        "klipId": "d0e73b5d988e066a",
+        "stars": 5.0,
+        "best": true
+      },
+      {
+        "video": "/marine/klip-449c53c0c41b6cfc.mp4",
+        "poster": "/marine/klip-449c53c0c41b6cfc.jpg",
+        "durationSeconds": 20.0,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-27",
+        "ticks": [
+          "manta_ray"
+        ],
+        "rank": 2,
+        "source": "klip",
+        "klipId": "449c53c0c41b6cfc",
+        "stars": 4.0,
+        "best": false
+      },
+      {
+        "video": "/marine/klip-604c7d49b777e307.mp4",
+        "poster": "/marine/klip-604c7d49b777e307.jpg",
+        "durationSeconds": 20.0,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-27",
+        "ticks": [
+          "manta_ray"
+        ],
+        "rank": 3,
+        "source": "klip",
+        "klipId": "604c7d49b777e307",
+        "stars": 4.0,
+        "best": false
+      },
+      {
+        "video": "/marine/klip-5bc0a74239612edb.mp4",
+        "poster": "/marine/klip-5bc0a74239612edb.jpg",
+        "durationSeconds": 58.5,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-27",
+        "ticks": [
+          "manta_ray"
+        ],
+        "rank": 4,
+        "source": "klip",
+        "klipId": "5bc0a74239612edb",
+        "stars": 3.5,
+        "best": false
+      }
+    ],
+    "eagle_ray": [
+      {
+        "video": "/marine/klip-c50b5255cdfad937.mp4",
+        "poster": "/marine/klip-c50b5255cdfad937.jpg",
+        "durationSeconds": 12.2,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-26",
+        "ticks": [
+          "eagle_ray"
+        ],
+        "rank": 1,
+        "source": "klip",
+        "klipId": "c50b5255cdfad937",
+        "stars": 5.0,
+        "best": true
+      },
+      {
+        "video": "/marine/klip-94f26a2f4ab76fd0.mp4",
+        "poster": "/marine/klip-94f26a2f4ab76fd0.jpg",
+        "durationSeconds": 15.3,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-27",
+        "ticks": [
+          "eagle_ray",
+          "manta_ray"
+        ],
+        "rank": 2,
+        "source": "klip",
+        "klipId": "94f26a2f4ab76fd0",
+        "stars": 3.0,
+        "best": false
+      }
+    ],
+    "stingray": [
+      {
+        "video": "/marine/klip-d967ba889531b276.mp4",
+        "poster": "/marine/klip-d967ba889531b276.jpg",
+        "durationSeconds": 13.8,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-23",
+        "ticks": [
+          "shark",
+          "stingray"
+        ],
+        "rank": 1,
+        "source": "klip",
+        "klipId": "d967ba889531b276",
+        "stars": 5.0,
+        "best": true
+      },
+      {
+        "video": "/marine/klip-a798d63f22777ab5.mp4",
+        "poster": "/marine/klip-a798d63f22777ab5.jpg",
+        "durationSeconds": 12.8,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-21",
+        "ticks": [
+          "reef_or_scenery",
+          "stingray"
+        ],
+        "rank": 2,
+        "source": "klip",
+        "klipId": "a798d63f22777ab5",
+        "stars": 5.0,
+        "best": true
+      },
+      {
+        "video": "/marine/klip-ce161f87a4cd0cde.mp4",
+        "poster": "/marine/klip-ce161f87a4cd0cde.jpg",
+        "durationSeconds": 22.4,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-21",
+        "ticks": [
+          "stingray"
+        ],
+        "rank": 3,
+        "source": "klip",
+        "klipId": "ce161f87a4cd0cde",
+        "stars": 3.0,
+        "best": false
+      },
+      {
+        "video": "/marine/klip-7d23ba441905a309.mp4",
+        "poster": "/marine/klip-7d23ba441905a309.jpg",
+        "durationSeconds": 20.0,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-21",
+        "ticks": [
+          "stingray"
+        ],
+        "rank": 4,
+        "source": "klip",
+        "klipId": "7d23ba441905a309",
+        "stars": 3.0,
+        "best": false
+      }
+    ],
+    "shark": [
+      {
+        "video": "/marine/klip-d967ba889531b276.mp4",
+        "poster": "/marine/klip-d967ba889531b276.jpg",
+        "durationSeconds": 13.8,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-23",
+        "ticks": [
+          "shark",
+          "stingray"
+        ],
+        "rank": 1,
+        "source": "klip",
+        "klipId": "d967ba889531b276",
+        "stars": 5.0,
+        "best": true
+      },
+      {
+        "video": "/marine/klip-2556f5b860a53c3e.mp4",
+        "poster": "/marine/klip-2556f5b860a53c3e.jpg",
+        "durationSeconds": 10.0,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-27",
+        "ticks": [
+          "shark"
+        ],
+        "rank": 2,
+        "source": "klip",
+        "klipId": "2556f5b860a53c3e",
+        "stars": 5.0,
+        "best": true
+      },
+      {
+        "video": "/marine/klip-c5c869a748597fd9.mp4",
+        "poster": "/marine/klip-c5c869a748597fd9.jpg",
+        "durationSeconds": 16.0,
+        "aspectRatio": "1920 / 1440",
+        "date": "2024-12-27",
+        "ticks": [
+          "shark"
+        ],
+        "rank": 3,
+        "source": "klip",
+        "klipId": "c5c869a748597fd9",
+        "stars": 4.5,
+        "best": true
+      }
+    ],
+    "hawksbill_turtle": [
+      {
+        "video": "/marine/klip-05504075f41bafca.mp4",
+        "poster": "/marine/klip-05504075f41bafca.jpg",
+        "durationSeconds": 19.1,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-25",
+        "ticks": [
+          "sea_turtle"
+        ],
+        "rank": 1,
+        "source": "klip",
+        "klipId": "05504075f41bafca",
+        "stars": 5.0,
+        "best": true
+      },
+      {
+        "video": "/marine/klip-4e5d15fcbdfb400c.mp4",
+        "poster": "/marine/klip-4e5d15fcbdfb400c.jpg",
+        "durationSeconds": 20.0,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-25",
+        "ticks": [
+          "sea_turtle"
+        ],
+        "rank": 2,
+        "source": "klip",
+        "klipId": "4e5d15fcbdfb400c",
+        "stars": 5.0,
+        "best": true
+      },
+      {
+        "video": "/marine/klip-fe0f5ab00c463e1d.mp4",
+        "poster": "/marine/klip-fe0f5ab00c463e1d.jpg",
+        "durationSeconds": 14.0,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-25",
+        "ticks": [
+          "sea_turtle"
+        ],
+        "rank": 3,
+        "source": "klip",
+        "klipId": "fe0f5ab00c463e1d",
+        "stars": 4.0,
+        "best": false
+      }
+    ],
+    "fish": [
+      {
+        "video": "/marine/klip-e7bc2c8ea5465fce.mp4",
+        "poster": "/marine/klip-e7bc2c8ea5465fce.jpg",
+        "durationSeconds": 43.0,
+        "aspectRatio": "1920 / 1080",
+        "date": "2025-12-24",
+        "ticks": [
+          "fish_school",
+          "other_animal",
+          "reef_or_scenery"
+        ],
+        "rank": 2,
+        "source": "klip",
+        "klipId": "e7bc2c8ea5465fce",
+        "stars": 3.5,
+        "best": false
+      },
+      {
+        "video": "/marine/klip-8543f29d26fa5ade.mp4",
+        "poster": "/marine/klip-8543f29d26fa5ade.jpg",
+        "durationSeconds": 13.7,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-26",
+        "ticks": [
+          "other_animal",
+          "reef_or_scenery"
+        ],
+        "rank": 3,
+        "source": "klip",
+        "klipId": "8543f29d26fa5ade",
+        "stars": 3.0,
+        "best": false
+      },
+      {
+        "video": "/marine/klip-4827624ac5e722bb.mp4",
+        "poster": "/marine/klip-4827624ac5e722bb.jpg",
+        "durationSeconds": 58.5,
+        "aspectRatio": "1920 / 1080",
+        "date": "2025-12-24",
+        "ticks": [
+          "other_animal"
+        ],
+        "rank": 4,
+        "source": "klip",
+        "klipId": "4827624ac5e722bb",
+        "stars": 3.0,
+        "best": false
+      },
+      {
+        "video": "/marine/klip-2b26537bae1820ad.mp4",
+        "poster": "/marine/klip-2b26537bae1820ad.jpg",
+        "durationSeconds": 46.8,
+        "aspectRatio": "1920 / 1080",
+        "date": "2025-12-24",
+        "ticks": [
+          "other_animal"
+        ],
+        "rank": 5,
+        "source": "klip",
+        "klipId": "2b26537bae1820ad",
+        "stars": 3.0,
+        "best": false
+      },
+      {
+        "video": "/marine/klip-e8283ab938b9dce4.mp4",
+        "poster": "/marine/klip-e8283ab938b9dce4.jpg",
+        "durationSeconds": 44.3,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-26",
+        "ticks": [
+          "other_animal",
+          "reef_or_scenery"
+        ],
+        "rank": 6,
+        "source": "klip",
+        "klipId": "e8283ab938b9dce4",
+        "stars": 3.0,
+        "best": false
+      },
+      {
+        "video": "/marine/klip-2029046108532950.mp4",
+        "poster": "/marine/klip-2029046108532950.jpg",
+        "durationSeconds": 4.8,
+        "aspectRatio": "1920 / 1080",
+        "date": "2025-12-24",
+        "ticks": [
+          "other_animal"
+        ],
+        "rank": 7,
+        "source": "klip",
+        "klipId": "2029046108532950",
+        "stars": 3.0,
+        "best": false
+      },
+      {
+        "video": "/marine/klip-fe676bfdc1ebb190.mp4",
+        "poster": "/marine/klip-fe676bfdc1ebb190.jpg",
+        "durationSeconds": 10.0,
+        "aspectRatio": "1920 / 1080",
+        "date": "2024-12-27",
+        "ticks": [
+          "manta_ray",
+          "other_animal"
+        ],
+        "rank": 8,
+        "source": "klip",
+        "klipId": "fe676bfdc1ebb190",
+        "stars": null,
+        "best": false
+      }
+    ],
+    "sea_turtle": [
+      {
+        "video": "/marine/klip-ce4f789d1d073d80.mp4",
+        "poster": "/marine/klip-ce4f789d1d073d80.jpg",
+        "durationSeconds": 15.0,
+        "aspectRatio": "1920 / 1080",
+        "date": "2025-12-23",
+        "ticks": [
+          "sea_turtle"
+        ],
+        "rank": 1,
+        "source": "klip",
+        "klipId": "ce4f789d1d073d80",
+        "stars": 3.0,
+        "best": false
+      }
     ]
   },
   "photos": {
