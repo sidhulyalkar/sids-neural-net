@@ -24,6 +24,9 @@ export function HighlightReel({ items }: { items: MarineReelItem[] }) {
   // null until the visitor chooses: then reduced motion starts paused, everyone else playing.
   const [choice, setChoice] = useState<boolean | null>(null);
   const paused = choice ?? !!reduceMotion;
+  const theatreActive = theatre?.active ?? false;
+  // Do not even attach a video source until the visible reel is permitted to play.
+  const armed = visible && !paused && !theatreActive;
   const item = items[index];
   const single = items.length === 1;
   const segment = Math.min(item.durationSeconds || SEGMENT_SECONDS, SEGMENT_SECONDS);
@@ -39,9 +42,9 @@ export function HighlightReel({ items }: { items: MarineReelItem[] }) {
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    if (visible && !paused) void el.play().catch(() => undefined);
+    if (armed) void el.play().catch(() => undefined);
     else el.pause();
-  }, [visible, paused, index]);
+  }, [armed, index]);
 
   const go = (by: number) => {
     setProgress(0);
@@ -65,7 +68,7 @@ export function HighlightReel({ items }: { items: MarineReelItem[] }) {
         aria-hidden="true"
         className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl"
       />
-      <video
+      {armed ? <video
         key={item.video}
         ref={video}
         src={item.video}
@@ -78,7 +81,10 @@ export function HighlightReel({ items }: { items: MarineReelItem[] }) {
         onEnded={() => !single && go(1)}
         aria-label={`${item.speciesName}: Sid's best clip`}
         className="absolute inset-0 h-full w-full object-contain"
-      />
+      /> : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img src={item.poster} alt="" className="absolute inset-0 h-full w-full object-contain" />
+      )}
       <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
 
       {!single && (
