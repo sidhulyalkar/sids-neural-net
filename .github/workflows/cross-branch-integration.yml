@@ -1,0 +1,31 @@
+name: Cross-branch integration preflight
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit-cross-branch-integration.py'
+      - 'scripts/test-cross-branch-integration.py'
+      - '.github/workflows/cross-branch-integration.yml'
+      - 'docs/world/cross-branch-integration-20261203.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Verify audit against isolated Git fixtures
+        run: python3 scripts/test-cross-branch-integration.py
+      - name: Check exact-head integration without changing branches
+        run: python3 scripts/audit-cross-branch-integration.py --output artifacts/integration/preflight.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-branch-integration-preflight
+          path: artifacts/integration/preflight.json
+          if-no-files-found: error
+          retention-days: 14
