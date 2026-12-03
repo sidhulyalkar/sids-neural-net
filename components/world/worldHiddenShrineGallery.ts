@@ -546,6 +546,7 @@ export function createHiddenShrineGallery(scene: THREE.Scene) {
   return {
     exterior, interior, photoTargets:photoPickTargets, stoneMesh,
     photoCount:slots.length,
+    predictivePreparation:highResCap>=4,
     loadedPhotos:()=>loaded,
     highResolutionPhotos:()=>hdResources.size,
     highResolutionHasPhoto:(id:string)=>slots.some((s,i)=>s.id===id&&hdResources.has(i)),
