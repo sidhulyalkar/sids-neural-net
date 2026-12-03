@@ -17,15 +17,17 @@ interface Props {
   revision?: number;
 }
 function Photo({ capture, names }: { capture: JournalCapture; names: string }) {
-  const [url, setUrl] = useState<string>();
+  const imageRef = useRef<HTMLImageElement>(null);
   useEffect(() => {
+    const element = imageRef.current;
+    if (!element) return;
     const next = URL.createObjectURL(capture.image);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
+    element.src = next;
+    return () => { element.removeAttribute("src"); URL.revokeObjectURL(next); };
   }, [capture.image]);
   // The source is a local Blob URL, not a remote Next image.
   // eslint-disable-next-line @next/next/no-img-element
-  return url ? <img src={url} alt={names ? `Island photograph: ${names}` : "Island photograph with no identified animal"} loading="lazy" /> : <div className={styles.placeholder} aria-hidden="true" />;
+  return <img ref={imageRef} alt={names ? `Island photograph: ${names}` : "Island photograph with no identified animal"} loading="lazy" />;
 }
 function download(blob: Blob) {
   const url = URL.createObjectURL(blob);
