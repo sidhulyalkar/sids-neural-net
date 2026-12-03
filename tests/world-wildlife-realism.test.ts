@@ -28,9 +28,11 @@ test('alpine sites remain on mountain shoulders and release their scene resource
  assert.equal(ALPINE_WILDLIFE.length,6);
  assert.ok(ALPINE_WILDLIFE.every(a=>alpineWildlifeSiteAllowed(a.point)));
  const scene=new THREE.Scene(),wildlife=createAlpineWildlife(scene);assert.equal(wildlife.count,6);
- const root=scene.getObjectByName('alpine-wildlife')!;assert.equal(root.children.length,3);
+ const root=scene.getObjectByName('alpine-wildlife')!;assert.equal(root.children.length,3);assert.equal(root.visible,false);
  wildlife.update({x:0,z:70});assert.equal(root.visible,false);
  wildlife.update({x:0,z:-60});assert.equal(root.visible,true);
+ wildlife.update({x:0,z:-60},false);assert.equal(root.visible,false);
+ wildlife.update({x:0,z:-60},true);assert.equal(root.visible,true);
  let disposed=0;root.traverse(o=>{if(o instanceof THREE.Mesh)o.geometry.addEventListener('dispose',()=>disposed++);});
  wildlife.dispose();assert.equal(scene.children.length,0);assert.equal(disposed,3);
 });
