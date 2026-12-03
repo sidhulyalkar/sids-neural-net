@@ -21,12 +21,17 @@ export function HighlightReel({ items }: { items: MarineReelItem[] }) {
   const [index, setIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [visible, setVisible] = useState(false);
+  const [armedIndex, setArmedIndex] = useState<number | null>(null);
   // null until the visitor chooses: then reduced motion starts paused, everyone else playing.
   const [choice, setChoice] = useState<boolean | null>(null);
   const paused = choice ?? !!reduceMotion;
   const theatreActive = theatre?.active ?? false;
   // Do not even attach a video source until the visible reel is permitted to play.
-  const armed = visible && !paused && !theatreActive;
+  const mayPlay = visible && !paused && !theatreActive;
+  const armed = armedIndex === index;
+  useEffect(() => {
+    if (mayPlay) setArmedIndex(index);
+  }, [mayPlay, index]);
   const item = items[index];
   const single = items.length === 1;
   const segment = Math.min(item.durationSeconds || SEGMENT_SECONDS, SEGMENT_SECONDS);
@@ -42,12 +47,13 @@ export function HighlightReel({ items }: { items: MarineReelItem[] }) {
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    if (armed) void el.play().catch(() => undefined);
+    if (mayPlay) void el.play().catch(() => undefined);
     else el.pause();
-  }, [armed, index]);
+  }, [armed, mayPlay, index]);
 
   const go = (by: number) => {
     setProgress(0);
+    setArmedIndex(null);
     setIndex((i) => (i + by + items.length) % items.length);
   };
 
