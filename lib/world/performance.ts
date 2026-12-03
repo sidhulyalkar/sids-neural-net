@@ -63,3 +63,20 @@ export class PhaseSampler {
     this.reset();return result;
   }
 }
+
+/** Presentation-only scheduling. Re-entry, reduced-motion changes and clock
+ * resets sample immediately, even if the previous frame was just rendered. */
+export class VisibleAnimationClock {
+  private visible=false;
+  private reduced=false;
+  private last=-Infinity;
+  sample(time:number,visible:boolean,hz:number,reduced=false):number|null{
+    if(!visible){this.visible=false;return null;}
+    if(!Number.isFinite(time)||!Number.isFinite(hz)||hz<=0)return null;
+    const changed=!this.visible||this.reduced!==reduced||time<this.last;
+    this.visible=true;this.reduced=reduced;
+    if(!changed&&(reduced||time-this.last+1e-9<1/hz))return null;
+    this.last=time;
+    return reduced?0:time;
+  }
+}
