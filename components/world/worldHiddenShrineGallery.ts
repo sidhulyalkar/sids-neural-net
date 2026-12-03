@@ -197,6 +197,7 @@ export function createHiddenShrineGallery(scene: THREE.Scene) {
   let lastFocusedRoom=-1;
   let lastFocusedPhotoId:string|null=null;
   let lastSelectionPosition:{x:number;z:number}|null=null;
+  let lastPreparationPoint:{x:number;z:number}|null=null;
   // Native-resolution photos can each occupy tens of MB in GPU memory.
   // Keep the closest four on desktop, two on mobile; the low-resolution
   // atlas remains visible while only the nearest or focused HD art is resident.
@@ -383,7 +384,7 @@ export function createHiddenShrineGallery(scene: THREE.Scene) {
     failedHighRes.clear();
     lastFocusedRoom=-1;
     lastFocusedPhotoId=null;
-    lastSelectionPosition=null;
+    lastSelectionPosition=null;lastPreparationPoint=null;
     for(const [i,resource] of hdResources){
       hdMeshes[i].visible=false;
       photoTargets[i].visible=true;
@@ -402,7 +403,7 @@ export function createHiddenShrineGallery(scene: THREE.Scene) {
     }
   }
   function updateNearPhotos(player:{x:number;z:number},
-    focusedPhotoId:string|null=null){
+    focusedPhotoId:string|null=null,ahead:{x:number;z:number}|null=null){
     let focusedRoom=0,best=Infinity;
     for(const [i,room] of GALLERY_ROOMS.entries()){
       const d=Math.hypot(player.x-room.x,player.z-room.z);
@@ -410,7 +411,9 @@ export function createHiddenShrineGallery(scene: THREE.Scene) {
     }
     // Moving within one room can change the nearest four photographs.
     // Focus changing must also update immediately, even with a still camera.
-    if(focusedRoom===lastFocusedRoom&&focusedPhotoId===lastFocusedPhotoId&&
+    const preparationChanged=!!ahead!==!!lastPreparationPoint||
+      (ahead&&lastPreparationPoint&&Math.hypot(ahead.x-lastPreparationPoint.x,ahead.z-lastPreparationPoint.z)>=1.15);
+    if(!preparationChanged&&focusedRoom===lastFocusedRoom&&focusedPhotoId===lastFocusedPhotoId&&
        lastSelectionPosition&&
        Math.hypot(player.x-lastSelectionPosition.x,
          player.z-lastSelectionPosition.z)<1.15)return;
@@ -419,8 +422,9 @@ export function createHiddenShrineGallery(scene: THREE.Scene) {
     lastFocusedRoom=focusedRoom;
     lastFocusedPhotoId=focusedPhotoId;
     lastSelectionPosition={x:player.x,z:player.z};
+    lastPreparationPoint=ahead;
     const candidates=galleryHighResPriority(
-      slots,player,highResCap,focusedPhotoId);
+      slots,player,highResCap,focusedPhotoId,ahead);
     const selected=new Set(candidates);
     selectedHighRes=selected;
     for(const [i,resource] of hdResources){
@@ -542,6 +546,7 @@ export function createHiddenShrineGallery(scene: THREE.Scene) {
   return {
     exterior, interior, photoTargets:photoPickTargets, stoneMesh,
     photoCount:slots.length,
+    predictivePreparation:highResCap>=4,
     loadedPhotos:()=>loaded,
     highResolutionPhotos:()=>hdResources.size,
     highResolutionHasPhoto:(id:string)=>slots.some((s,i)=>s.id===id&&hdResources.has(i)),

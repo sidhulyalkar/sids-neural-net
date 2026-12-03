@@ -7,6 +7,7 @@ export type StreamingPoint={x:number;z:number};
 export function galleryHighResPriority(
  slots:readonly StreamingGallerySlot[],point:StreamingPoint,limit:number,
  focusId:string|null=null,
+ ahead:StreamingPoint|null=null,
 ):number[]{
  const cap=Number.isFinite(limit)?Math.max(0,Math.min(slots.length,Math.floor(limit))):0;
  if(cap===0)return [];
@@ -18,7 +19,32 @@ export function galleryHighResPriority(
  if(focus>=0){
   return [focus,...near.filter(i=>i!==focus)].slice(0,cap);
  }
- return near.slice(0,cap);
+ const selected=near.slice(0,cap);
+ // Protect the closest three desktop slots (and both mobile slots).
+ // At most one desktop slot can anticipate the reachable walking direction.
+ if(cap>=4&&ahead&&Number.isFinite(ahead.x)&&Number.isFinite(ahead.z)&&
+    Math.hypot(ahead.x-point.x,ahead.z-point.z)>=.6){
+  const protectedSlots=selected.slice(0,cap-1);
+  const predicted=slots.map((s,i)=>({i,d:Math.hypot(s.x-ahead.x,s.z-ahead.z),
+    current:Math.hypot(s.x-point.x,s.z-point.z)}))
+    .filter(s=>s.d<14&&s.current<14&&!protectedSlots.includes(s.i))
+    .sort((a,b)=>a.d-b.d||a.i-b.i)[0];
+  if(predicted)return [...protectedSlots,predicted.i];
+ }
+ return selected;
+}
+
+/** A bounded directional lookahead, clipped by the caller's real walkable
+ * volume. No prediction when stopped, malformed or blocked at a wall. */
+export function galleryPreparationPoint(point:StreamingPoint,heading:StreamingPoint,speed:number,
+ constrain:(from:StreamingPoint,to:StreamingPoint)=>StreamingPoint):StreamingPoint|null{
+ const norm=Math.hypot(heading.x,heading.z);
+ if(!Number.isFinite(speed)||speed<.65||!Number.isFinite(norm)||norm<1e-6||
+    !Number.isFinite(point.x)||!Number.isFinite(point.z))return null;
+ const distance=Math.min(3.5,speed*1.25);
+ const ahead=constrain(point,{x:point.x+heading.x/norm*distance,z:point.z+heading.z/norm*distance});
+ const moved=Math.hypot(ahead.x-point.x,ahead.z-point.z);
+ return Number.isFinite(moved)&&moved>=.6&&moved<=distance+1e-6?ahead:null;
 }
 /** Desktop's 7x7 photo atlas is 2688²; mobile only needs 1792².
  * This saves ~56% of atlas VRAM without lowering native focused photos.
