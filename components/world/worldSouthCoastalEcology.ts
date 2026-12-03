@@ -1,4 +1,5 @@
 import * as THREE from "three/src/Three.Core.js";
+import {createOctopusGeometry,createSeaOtterGeometry,createCoastalFishGeometry,createPinnipedGeometry,createSharkGeometry,createFoliageBladeGeometry} from "./worldFaunaGeometry";
 import {GeometryBatch} from "./worldGeometry";
 import {buildShape} from "./worldMarineHabitatPatches";
 import {SEA_SURFACE,seaFloorHeight} from "@/lib/world/model";
@@ -13,7 +14,12 @@ const common:Partial<Record<SouthFaunaKind,Parameters<typeof buildShape>[0]>>={
   "seagrass":"kelp","sea-star":"sea-star","crab":"crab",
   "lobster":"lobster","nudibranch":"nudibranch","urchin":"urchin",
 };
-function southGeometry(kind:SouthFaunaKind):THREE.BufferGeometry {
+export function southGeometry(kind:SouthFaunaKind):THREE.BufferGeometry {
+  if(kind==="garibaldi"||kind==="sheephead"||kind==="kelp-bass")return createCoastalFishGeometry(kind);
+  if(kind==="harbor-seal"||kind==="sea-lion")return createPinnipedGeometry(kind);
+  if(kind==="leopard-shark")return createSharkGeometry("leopard");
+  if(kind==="sea-otter")return createSeaOtterGeometry();
+  if(kind==="octopus")return createOctopusGeometry();
   const reused=common[kind];
   if(reused)return buildShape(reused);
   const b=new GeometryBatch();
@@ -36,9 +42,10 @@ function southGeometry(kind:SouthFaunaKind):THREE.BufferGeometry {
     for(let i=0;i<(bull?4:10);i++){
       const a=i*2.399963,r=bull?.13:.22;
       const h=bull?4.7+i*.07:.8+i*.44;
-      cone(bull?.30:.23,bull?1.9:1.5,"#9abc7f",
+      add(createFoliageBladeGeometry(),"#887e39",
         [Math.sin(a)*r,h,Math.cos(a)*r],
-        [Math.cos(a)*.35,a,Math.sin(a)*-.35]);
+        [bull?.30:.23,bull?1.9:1.5,1],
+        [Math.cos(a)*.65,a,Math.sin(a)*-.65]);
     }
   }else if(kind==="understory"){
     for(let i=0;i<6;i++){
@@ -50,55 +57,6 @@ function southGeometry(kind:SouthFaunaKind):THREE.BufferGeometry {
     blob("#8b867e",[0,.16,0],[.45,.20,.68]);
     blob("#b9bda4",[0,.28,.03],[.30,.08,.49]);
     for(let i=0;i<5;i++)blob("#dccab6",[.25,.27,(i-2)*.19],[.035,.04,.05]);
-  }else if(kind==="octopus"){
-    blob("#998374",[0,.45,.05],[.45,.49,.45]);
-    for(let i=0;i<8;i++){
-      const a=i*2.399963;
-      add(new THREE.CylinderGeometry(.045,.14,1.45,5),"#a4908c",
-        [Math.cos(a)*.46,.23,Math.sin(a)*.46],[1,1,1],
-        [Math.sin(a)*.32,a,Math.cos(a)*-.38]);
-    }
-    for(const side of [-1,1])blob("#222d2a",[side*.20,.63,.37],[.052,.065,.052]);
-  }else if(kind==="sea-otter"||kind==="harbor-seal"||kind==="sea-lion"){
-    const otter=kind==="sea-otter",lion=kind==="sea-lion";
-    const c=otter?"#8c705a":lion?"#ab9277":"#9b9d91";
-    blob(c,[0,.10,0],otter?[.36,.27,.85]:lion?[.55,.50,1.22]:[.45,.36,1.02]);
-    blob(c,[0,.22,otter?.76:.84],[otter?.32:.40,.33,.41]);
-    blob("#e7d7be",[0,.13,otter?1.02:1.18],[.22,.13,.22]);
-    for(const side of [-1,1]){
-      blob("#243638",[side*.21,.36,otter?.96:1.10],[.055,.06,.055]);
-      add(new THREE.ConeGeometry(.23,.78,5),c,
-        [side*(otter?.37:.51),-.12,-.16],[1,1,1],[0,0,side*.85]);
-    }
-    if(otter)blob(c,[0,-.01,-1.12],[.18,.15,.52]);
-    else {
-      for(const side of [-1,1])blob(c,[side*.20,-.05,-1.18],[.24,.08,.46]);
-    }
-  }else{
-    // A clear body silhouette and tail family for California reef fish and
-    // leopard sharks, with individually colored parts baked into each source.
-    const shark=kind==="leopard-shark",gar=kind==="garibaldi",
-      sheep=kind==="sheephead";
-    const c=gar?"#ed8a39":sheep?"#b78a8d":
-      kind==="kelp-bass"?"#839e82":"#a6afa5";
-    blob(c,[0,.14,0],shark?[.34,.33,1.30]:
-      gar?[.24,.52,.62]:sheep?[.24,.44,.78]:[.34,.35,.75]);
-    blob(shark?"#e6e3ce":"#ddcbb3",[0,-.08,.15],
-      shark?[.28,.10,.88]:[.18,.10,.45]);
-    cone(shark?.38:.33,shark?1.3:.81,c,[0,.05,shark?-1.59:-.84],
-      [Math.PI/2,0,0]);
-    cone(shark?.26:.21,shark?.77:.59,c,[0,shark?.55:.53,-.33],
-      [0,0,Math.PI]);
-    for(const side of [-1,1]){
-      blob("#303b3a",[side*(shark?.31:.21),.25,shark?.88:.42],[.05,.05,.06]);
-      cone(shark?.19:.16,shark?.58:.47,c,[side*.31,-.04,-.28],
-        [0,0,side*.92]);
-    }
-    if(shark)for(let i=0;i<12;i++){
-      const a=i*2.4;
-      blob("#566b66",[Math.sin(a)*.21,.36+(i%2)*.11,
-        -.85+(i%6)*.30],[.095,.04,.12]);
-    }
   }
   return b.finish();
 }
@@ -112,7 +70,7 @@ const growth=new Set<SouthFaunaKind>(["giant-kelp","bull-kelp","understory"]);
 const palette=(kind:SouthFaunaKind)=>new THREE.Color(
   kind==="reef-rock"?"#9da59a":kind==="fan-coral"?"#ddb8cf":
   kind==="anemone"?"#dcb3b6":kind==="seagrass"?"#819d81":
-  kind==="giant-kelp"?"#76a66a":kind==="bull-kelp"?"#8dbe77":
+  kind==="giant-kelp"?"#ffffff":kind==="bull-kelp"?"#ffffff":
   kind==="understory"?"#7aa17b":"#ffffff");
 const groundOffset=(kind:SouthFaunaKind,size:number)=>{
   if(kind==="reef-rock")return .64*size;
@@ -145,7 +103,7 @@ export function createSouthCoastalEcology(parent:THREE.Group){
       b.kind==="harbor-seal"?2.6:b.kind==="leopard-shark"?3.7:
       b.kind==="sea-otter"?1.1:1.65;
     const x=p.x+Math.cos(phi)*radius,z=p.z+Math.sin(phi)*radius;
-    const floor=seaFloorHeight(x,z);
+    const floor=move?seaFloorHeight(x,z):p.y;
     const bob=move?Math.sin(t*1.1+i)*.14:0;
     const y=move?Math.min(SEA_SURFACE-.8,
       floor+groundOffset(b.kind,p.size)+bob):
@@ -183,16 +141,19 @@ export function createSouthCoastalEcology(parent:THREE.Group){
       sub.add(batch.mesh);batches.push(batch);
     }
   }
+  const visibilityGroups=(["southwest-reef","southeast-kelp"] as const).map(side=>({
+    sub:root.getObjectByName(side)!,patches:SOUTH_HABITATS.filter(p=>p.side===side),
+  }));
   let last=-Infinity;
   function update(time:number,observer?:{x:number;z:number},reducedMotion=false) {
     // Coldwater west and kelp east independently cull by observation distance.
-    for(const side of ["southwest-reef","southeast-kelp"] as const){
-      const sub=root.getObjectByName(side)!;
-      const patches=SOUTH_HABITATS.filter(p=>p.side===side);
+    let near=false;
+    for(const {sub,patches} of visibilityGroups){
+      if(observer&&patches.some(p=>Math.hypot(observer.x-p.x,observer.z-p.z)<25))near=true;
       sub.visible=!observer || patches.some(p=>
         Math.hypot(observer.x-p.x,observer.z-p.z)<65);
     }
-    if(!parent.visible || time-last<1/12)return;
+    if(!parent.visible || time-last<1/(near?30:12))return;
     last=time;
     for(const b of batches){
       if(!b.mesh.parent?.visible||!swimmers.has(b.kind)&&!growth.has(b.kind))continue;
