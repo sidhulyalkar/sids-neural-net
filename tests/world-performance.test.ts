@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FrameSampler, QualityController, PhaseSampler, FRAME_PHASES, wildlifePoseDue } from "../lib/world/performance";
+import { FrameSampler, QualityController, PhaseSampler, FRAME_PHASES, wildlifePoseDue, VisibleAnimationClock } from "../lib/world/performance";
 
 test("active frame samples report actual percentiles and reset after each window", () => {
   const sampler = new FrameSampler();
@@ -57,4 +57,19 @@ test("phase attribution reports per-phase percentiles, excludes invalid input an
  const report=s.report();
  for(const phase of FRAME_PHASES)assert.deepEqual(report[phase],{count:100,p50:50,p95:95,max:100});
  for(const phase of FRAME_PHASES)assert.deepEqual(s.report()[phase],{count:0,p50:null,p95:null,max:null});
+});
+
+test("regional animation clock suspends hidden and reduced motion updates and refreshes on reentry",()=>{
+ const clock=new VisibleAnimationClock();
+ assert.equal(clock.sample(1,true,30),1);
+ assert.equal(clock.sample(1.01,true,30),null);
+ assert.equal(clock.sample(1.04,true,30),1.04);
+ assert.equal(clock.sample(1.05,false,30),null);
+ assert.equal(clock.sample(1.06,true,12),1.06);
+ assert.equal(clock.sample(1.07,true,12,true),0);
+ assert.equal(clock.sample(10,true,12,true),null);
+ assert.equal(clock.sample(10.01,true,12,false),10.01);
+ assert.equal(clock.sample(.01,true,12),.01);
+ assert.equal(clock.sample(NaN,true,12),null);
+ assert.equal(clock.sample(.02,true,0),null);
 });
