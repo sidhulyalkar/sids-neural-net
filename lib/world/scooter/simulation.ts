@@ -35,12 +35,23 @@ export function contact(course:Course,x:number,z:number,yaw:number):Contact{
  const initial=sample(0);
  if(Math.abs(initial)>1e-7){
   const estimate=Math.atan2(initial,2*h);
-  if(Math.abs(sample(estimate))<=1e-7){pitch=estimate;}else{
-  for(let i=0;i<14;i++){
-   pitch=(lo+hi)/2;
-   if(sample(pitch)>0)lo=pitch;else hi=pitch;
+  let prevAngle=0,prevResidual=initial,angle=estimate,residual=sample(angle);
+  // Smooth inclines converge quickly with a secant correction. Accept only
+  // a residual-verified solution within the original pitch envelope; sharp
+  // transitions or ill-conditioned derivatives retain the original bisection.
+  for(let i=0;i<3&&Math.abs(residual)>1e-7;i++){
+   const denominator=residual-prevResidual;
+   if(Math.abs(denominator)<1e-10)break;
+   const candidate=angle-residual*(angle-prevAngle)/denominator;
+   if(!Number.isFinite(candidate)||candidate<=lo||candidate>=hi||Math.abs(candidate-angle)>.35)break;
+   prevAngle=angle;prevResidual=residual;angle=candidate;residual=sample(angle);
   }
-  pitch=(lo+hi)/2;sample(pitch);
+  if(Math.abs(residual)<=1e-7){pitch=angle;}else{
+   for(let i=0;i<14;i++){
+    pitch=(lo+hi)/2;
+    if(sample(pitch)>0)lo=pitch;else hi=pitch;
+   }
+   pitch=(lo+hi)/2;sample(pitch);
   }
  }
  const f=front-r*Math.cos(pitch)-h*Math.sin(pitch);
