@@ -1,7 +1,7 @@
 import * as THREE from "three/src/Three.Core.js";
 import {SCOOTER as G,NATIVE_SCOOTER_WORLD_SCALE as SCALE} from "@/lib/world/scooter/geometry";
 import {scooterWorldPosition} from "@/lib/world/scooter/native";
-import {pushFoot,ridePosture,solveLimb} from "@/lib/world/scooter/pose";
+import {pushFoot,terrainPushFoot,ridePosture,solveLimb} from "@/lib/world/scooter/pose";
 import type {Ride} from "@/lib/world/scooter/simulation";
 /** Allocated only after native scooter mount; owns and disposes all resources. */
 export function createNativeScooterRig(scene:THREE.Scene){
@@ -61,7 +61,7 @@ export function createNativeScooterRig(scene:THREE.Scene){
  const bones=Array.from({length:8},(_,i)=>mesh(root,cyl,i<4?jacket:dark,0,0,0));
  const shoes=[0,1].map(()=>mesh(root,box,shoeMat,0,0,0,.077,.06,.145));
  const shoulder=new THREE.Vector3(),hand=new THREE.Vector3(),hip=new THREE.Vector3(),foot=new THREE.Vector3(),joint=new THREE.Vector3();
- function update(s:Ride){
+ function update(s:Ride,height?:(x:number,z:number)=>number){
   const position=scooterWorldPosition(s);
   root.position.set(position.x,position.y,position.z);root.rotation.set(-s.pitch,s.yaw,s.lean,"YXZ");
   deck.quaternion.setFromAxisAngle(axis,s.deck);fork.quaternion.setFromAxisAngle(axis,s.bar+s.steer);
@@ -78,7 +78,7 @@ export function createNativeScooterRig(scene:THREE.Scene){
    joint.copy(arm.joint);hand.copy(arm.end);bone(bones[i*2],shoulder,joint,.038);bone(bones[i*2+1],joint,hand,.031);
    hip.set(pose.hipX+side*.08,hy,pose.hipZ);foot.set(0,G.deckTop+.034,i===0?.012:-.145).sub(pivot).applyQuaternion(deck.quaternion).add(pivot);
    if((s.trick==="whip"||s.trick==="heel")&&s.trickTime<.94)foot.set(side*.12,.21+.16*Math.sin(Math.PI*s.trickTime),-.09);
-   if(i===1&&s.phase==="ground"&&s.pushActive)foot.copy(pushFoot(s.kickPhase));
+   if(i===1&&s.phase==="ground"&&s.pushActive)foot.copy(height?terrainPushFoot(s,height):pushFoot(s.kickPhase));
    const leg=solveLimb(hip,foot,{x:side*.15,y:0,z:1},.30,.30);
    joint.copy(leg.joint);foot.copy(leg.end);bone(bones[4+i*2],hip,joint,.052);bone(bones[5+i*2],joint,foot,.044);shoes[i].position.copy(foot);
   }
