@@ -24,7 +24,7 @@ export function MomentNotes({
   compact?: boolean;
   className?: string;
 }) {
-  const when = [longDate(media.date), moment.trip?.short].filter(Boolean).join(' · ');
+  const when = [longDate(media.date), moment.leg?.name ?? moment.trip?.short].filter(Boolean).join(' · ');
   const facts = [
     moment.behaviour,
     moment.count ? `${moment.count} in view` : undefined,
