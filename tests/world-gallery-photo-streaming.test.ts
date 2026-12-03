@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {galleryPhotoSlots} from "../lib/world/hiddenShrineGallery";
-import {galleryAtlasGpuBytes,galleryAtlasTileSize,galleryHighResPriority,galleryDecodeQueue,galleryNativeTextureSize}
+import {galleryPhotoSlots,galleryConstrainMove,GALLERY_ROOMS} from "../lib/world/hiddenShrineGallery";
+import {galleryAtlasGpuBytes,galleryAtlasTileSize,galleryHighResPriority,galleryDecodeQueue,galleryNativeTextureSize,galleryPreparationPoint}
  from "../lib/world/galleryPhotoStreaming";
 
 const slots=galleryPhotoSlots();
@@ -39,7 +39,8 @@ test("same-room focus, movement and release can reselect image residency",()=>{
  assert.match(scene,/lastSelectionPosition=null/);
  assert.match(scene,/galleryHighResPriority\(/);
  assert.match(scene,/highResolutionHasPhoto/);
- assert.match(renderer,/updateNearPhotos\(player,focusedPhotoId\)/);
+ assert.match(renderer,/updateNearPhotos\(player,focusedPhotoId,ahead\)/);
+ assert.match(renderer,/galleryPhase==="descending"\)hiddenShrineGallery\.updateNearPhotos\(SHRINE_GALLERY\.entrance\)/);
  assert.match(renderer,/hiddenGalleryFocusedHd/);
 });
 test("mobile gallery atlas saves memory without reducing native-image cap",()=>{
@@ -143,4 +144,26 @@ test("failed HD decodes do not loop forever and atlas fallback remains available
  assert.match(scene,/new Set\(\[\.\.\.hdResources\.keys\(\),\.\.\.failedHighRes\]\)/);
  assert.match(scene,/if\(focusedRoom!==lastFocusedRoom\|\|focusedPhotoId!==lastFocusedPhotoId\)/);
  assert.match(scene,/failedHighRes\.clear\(\)/);
+});
+
+test("predictive residency protects nearest slots, focus, mobile and strict caps",()=>{
+ const fixtures=[{id:"a",x:0,z:1},{id:"b",x:0,z:-1.1},{id:"c",x:-1.2,z:0},
+ {id:"d",x:-1.4,z:0},{id:"ahead",x:3,z:0},{id:"far",x:30,z:0}];
+ const point={x:0,z:0},ahead={x:3,z:0};
+ assert.deepEqual(galleryHighResPriority(fixtures,point,4),[0,1,2,3]);
+ assert.deepEqual(galleryHighResPriority(fixtures,point,4,null,ahead),[0,1,2,4]);
+ assert.deepEqual(galleryHighResPriority(fixtures,point,2,null,ahead),[0,1]);
+ assert.deepEqual(galleryHighResPriority(fixtures,point,4,"d",ahead),[3,0,1,2]);
+ assert.deepEqual(galleryHighResPriority(fixtures,point,4,null,{x:NaN,z:0}),[0,1,2,3]);
+});
+test("gallery lookahead is bounded and respects authored wall collisions",()=>{
+ const origin=GALLERY_ROOMS[0],identity=(_a:{x:number;z:number},b:{x:number;z:number})=>b;
+ assert.equal(galleryPreparationPoint(origin,{x:1,z:0},0,identity),null);
+ assert.equal(galleryPreparationPoint(origin,{x:0,z:0},2,identity),null);
+ const fast=galleryPreparationPoint(origin,{x:4,z:0},100,identity)!;
+ assert.ok(Math.abs(fast.x-origin.x-3.5)<1e-9);
+ const wall={x:origin.x+3,z:origin.z};
+ assert.equal(galleryPreparationPoint(wall,{x:1,z:0},2.6,galleryConstrainMove),null);
+ const open=galleryPreparationPoint(origin,{x:-1,z:0},2.6,galleryConstrainMove);
+ assert.ok(open&&open.x<origin.x&&Math.hypot(open.x-origin.x,open.z-origin.z)<=3.5);
 });
