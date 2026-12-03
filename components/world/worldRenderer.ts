@@ -85,6 +85,7 @@ import { createWorldTridents } from "./worldTridents";
 import { createShrineCoralWayfinding } from "./worldShrineCoralWayfinding";
 import { shrineDiveMarkerSightlineReserved } from "@/lib/world/shrineCoralWayfinding";
 import { createHiddenShrineGallery } from "./worldHiddenShrineGallery";
+import {galleryPreparationPoint} from "@/lib/world/galleryPhotoStreaming";
 import {restoreGallerySwimPose,type GallerySwimPose} from "@/lib/world/galleryReturn";
 import { createWorldPaperGallery } from "./worldPaperGallery";
 import { SHRINE_GALLERY, GALLERY_VIEWING, galleryConstrainMove, galleryStepWalk, galleryWalkable, shrineReachable, galleryPhotoSlots, galleryPhotoViewpoint, galleryFocusedViewpoint, galleryFocusedFov, galleryPhotoClearance, type GalleryPhase } from "@/lib/world/hiddenShrineGallery";
@@ -8096,7 +8097,13 @@ export function createWorld(
     hiddenShrineGallery.exterior.visible=aquatic!=="land" &&
       distance(player,SHRINE_GALLERY.entrance)<27;
     const focusedPhotoId=galleryFocusIndex===null?null:gallerySlots[galleryFocusIndex].id;
-    if(galleryPhase==="inside")hiddenShrineGallery.updateNearPhotos(player,focusedPhotoId);
+    // The descent is explicit entry intent: use the otherwise idle travel time
+    // to request the first room's native images under the existing decoder cap.
+    if(galleryPhase==="descending")hiddenShrineGallery.updateNearPhotos(SHRINE_GALLERY.entrance);
+    if(galleryPhase==="inside"){
+      const ahead=focusedPhotoId===null?galleryPreparationPoint(player,travel.heading,travel.speed,galleryConstrainMove):null;
+      hiddenShrineGallery.updateNearPhotos(player,focusedPhotoId,ahead);
+    }
     canvas.dataset.hiddenGalleryHD=String(hiddenShrineGallery.highResolutionPhotos());
     // Match the browser-facing data-hidden-gallery-hd attribute while also
     // keeping the older uppercase-acronym dataset property compatible.
