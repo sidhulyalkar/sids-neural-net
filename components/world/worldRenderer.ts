@@ -9,6 +9,7 @@ import {worldFrameDelta} from "@/lib/world/frameTiming";
 import {NativeScooter,canOwnScooter,scooterHandoff,scooterWorldPosition} from "@/lib/world/scooter/native";
 import {NATIVE_SCOOTER_WORLD_SCALE as SCOOTER_SCALE} from "@/lib/world/scooter/geometry";
 import {createNativeScooterRig} from "./scooter/nativeRig";
+import {scooterCameraProfile} from "@/lib/world/scooter/pose";
 import {scooterDrySupport} from "@/lib/world/scooter/islandCourse";
 import {scooterStance,type Trick} from "@/lib/world/scooter/simulation";
 import { SkiSimulation, neutral as neutralSkiInput } from "@/lib/world/ski/simulation";
@@ -3396,9 +3397,11 @@ export function createWorld(
   let nativeScooterRig:ReturnType<typeof createNativeScooterRig>|null=null;
   let lastScooterTrickSerial=0;
   let scooterHud:HTMLDivElement|null=null,lastScooterHudAt=-Infinity;
+  let scooterStepPeak=0,scooterRigPeak=0;
+  let scooterCamera=scooterCameraProfile(0);
   function stopScooter(notify=false){
     nativeScooter?.cancelInput();nativeScooter=null;nativeScooterRig?.dispose();nativeScooterRig=null;
-    scooterHud?.remove();scooterHud=null;lastScooterHudAt=-Infinity;
+    scooterHud?.remove();scooterHud=null;lastScooterHudAt=-Infinity;scooterStepPeak=0;scooterRigPeak=0;
     if(notify)callbacks.onScooterExit?.();
   }
   function scooterFree(){return !jetSki&&!jetChoosing&&discGolf.phase==="off"&&skimHeat.phase==="off"&&
@@ -5093,14 +5096,17 @@ export function createWorld(
           lastScooterTrickSerial=state.scooterTrick?.serial??0;
         }
         if(state.scooterTrick&&state.scooterTrick.serial!==lastScooterTrickSerial){lastScooterTrickSerial=state.scooterTrick.serial;nativeScooter.queueTrick(state.scooterTrick.trick);}
+        const scooterStepStart=performance.now();
         const s=nativeScooter.step(rawDelta,{kick:forward>.15,brake:forward<-.15,steer:-right,pump:keys.has("shift"),preload:keys.has(" "),grind:keys.has("f")||!!state.scooterGrindHeld});
+        scooterStepPeak=Math.max(scooterStepPeak,performance.now()-scooterStepStart);
         const pos=scooterWorldPosition(s),motion=scooterHandoff(s,SCOOTER_SCALE);
+        scooterCamera=scooterCameraProfile(motion.speed/SCOOTER_SCALE);
         player={x:pos.x,z:pos.z};playerY=pos.y;
         travel={point:player,speed:motion.speed,heading:motion.heading};
         airHeight=motion.airborne?Math.max(.04,playerY-groundHeight(player)):0;verticalSpeed=motion.verticalSpeed;
-        destination=null;nativeScooterRig?.update(s);
+        destination=null;const rigStart=performance.now();nativeScooterRig?.update(nativeScooter.simulation.visualState());scooterRigPeak=Math.max(scooterRigPeak,performance.now()-rigStart);
         canvas.dataset.scooterStance=scooterStance(s);canvas.dataset.scooterRail=s.rail?.id??"";canvas.dataset.scooterPhase=s.phase;canvas.dataset.scooterScore=String(s.score);canvas.dataset.scooterMessage=s.message;canvas.dataset.scooterTick=String(s.tick);
-        if(scooterHud&&elapsed-lastScooterHudAt>.1){lastScooterHudAt=elapsed;scooterHud.textContent=`${(scooterHandoff(s).speed*3.6).toFixed(0)} km/h · ${s.score} pts · ${s.phase==="ground"?(scooterStance(s)==="push"?"Pushing":"Riding"):s.message}`;}
+        if(scooterHud&&elapsed-lastScooterHudAt>.1){lastScooterHudAt=elapsed;canvas.dataset.scooterStepPeakMs=scooterStepPeak.toFixed(2);canvas.dataset.scooterRigPeakMs=scooterRigPeak.toFixed(2);scooterStepPeak=0;scooterRigPeak=0;scooterHud.textContent=`${(scooterHandoff(s).speed*3.6).toFixed(0)} km/h · ${s.score} pts · ${s.phase==="ground"?(scooterStance(s)==="push"?"Pushing":"Riding"):s.message}`;}
       } else {
         const previousHeading={...travel.heading};
         travel = stepTravel(
@@ -6013,7 +6019,7 @@ export function createWorld(
       canvas.dataset.skimCameraMode=surfing?(skimHeat.air>.08?"trick-air":"ride"):"off";
       canvas.dataset.activity = nativeScooter?"scooter":surfing?"skim":mode;
       canvas.dataset.scooterMounted=String(!!nativeScooter);
-      if(!nativeScooter){delete canvas.dataset.scooterStance;delete canvas.dataset.scooterRail;delete canvas.dataset.scooterPhase;delete canvas.dataset.scooterScore;delete canvas.dataset.scooterMessage;delete canvas.dataset.scooterTick;}
+      if(!nativeScooter){delete canvas.dataset.scooterStepPeakMs;delete canvas.dataset.scooterRigPeakMs;delete canvas.dataset.scooterStance;delete canvas.dataset.scooterRail;delete canvas.dataset.scooterPhase;delete canvas.dataset.scooterScore;delete canvas.dataset.scooterMessage;delete canvas.dataset.scooterTick;}
       canvas.dataset.speed = travel.speed.toFixed(2);
       const boosting=activeRideBoost(rideBoost,elapsed)&&
         isBoostActivity(state.activity)&&aquatic==="land";
@@ -6266,7 +6272,7 @@ export function createWorld(
         (Math.abs(player.x-GROVE_TUNNEL.center.x)<GROVE_TUNNEL.halfLength+.1&&
         Math.abs(player.z-GROVE_TUNNEL.center.z)<1.30));
       canvas.dataset.skateTunnelCamera=String(sequoiaCamera);
-      if(nativeScooter){targetLook.set(player.x+travel.heading.x*.25,playerY+1.03,player.z+travel.heading.z*.25);}
+      if(nativeScooter){const ahead=scooterCamera.lookAhead*SCOOTER_SCALE;targetLook.set(player.x+travel.heading.x*ahead,playerY+1.03,player.z+travel.heading.z*ahead);}
       else if(discGolf.phase!=="off"){
         const basket=discGolfNextTarget(discGolf);
         const pose=discGolfThrowCameraPose(player,basket,playerY);
@@ -6351,7 +6357,7 @@ export function createWorld(
         Math.atan2(-travel.heading.x,-travel.heading.z)+(skimHeat.air>.08?.19:.04):
         aquatic==="dive"?yaw+.28:yaw;
       if(nativeScooter){
-        const h=travel.heading;targetCamera.set(player.x-h.x*4.45+h.z*.95,playerY+2.5,player.z-h.z*4.45-h.x*.95);
+        const h=travel.heading,d=scooterCamera.distance*SCOOTER_SCALE,side=scooterCamera.side*SCOOTER_SCALE;targetCamera.set(player.x-h.x*d+h.z*side,playerY+scooterCamera.height*SCOOTER_SCALE,player.z-h.z*d-h.x*side);
         targetCamera.y=Math.max(targetCamera.y,groundHeight({x:targetCamera.x,z:targetCamera.z})+.55);
       }else if(discGolf.phase!=="off"){
         const target=discGolfNextTarget(discGolf);
@@ -7481,7 +7487,7 @@ export function createWorld(
     }else{
       // Fast enough to keep the flying disc on screen, with smooth
       // cinematic blends instead of jumping between subjects.
-      const cinematicRate=skateLoopRide||skateTunnelRide||skateRailGapRide?7.8:
+      const cinematicRate=nativeScooter?scooterCamera.followRate:skateLoopRide||skateTunnelRide||skateRailGapRide?7.8:
         discGolf.phase!=="off"&&discFetch.phase==="flight"?8:
         discGolf.phase!=="off"&&discFetch.phase!=="idle"?5.2:3.6;
       camera.position.lerp(targetCamera, 1 - Math.exp(-dt * cinematicRate));
@@ -7600,7 +7606,7 @@ export function createWorld(
     // 74° inspection lens frames desktop art; an adaptive phone viewing
     // distance and 92° lens show the entire horizontal gilded border.
     // Walking retains the original 68° first-person museum framing.
-    const museumFov=galleryPhase==="inside"
+    const museumFov=nativeScooter?47+scooterCamera.fovBoost:galleryPhase==="inside"
       ? galleryFocusIndex===null?68:galleryFocusedFov(gallerySlots[galleryFocusIndex],camera.aspect)
       : caveLayer==="paper"&&paperCaveInside(player)?62:47;
     // Cinematic focus should ease the lens change instead of popping the
