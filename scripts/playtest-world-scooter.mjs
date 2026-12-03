@@ -66,7 +66,7 @@ try{
  await native.getByRole("button",{name:"Explore world",exact:true}).click();
  await native.locator("canvas").waitFor({timeout:45000});
  assert.equal(await native.getByRole("button",{name:"Scootering (experimental)"}).count(),0);
- await native.goto(base+"/world");
+ await native.goto(base+"/world?world-perf-audit=1");
  await native.getByRole("button",{name:"Explore world",exact:true}).click();
  const mount=native.getByRole("button",{name:"Scootering (experimental)"});
  await mount.click({timeout:60000});
@@ -81,6 +81,10 @@ try{
  await native.waitForFunction(()=>{const d=document.querySelector("canvas")?.dataset;return d?.scooterStance==="ride"&&Number.isFinite(Number(d.scooterStepPeakMs))&&Number.isFinite(Number(d.scooterRigPeakMs));},{},{timeout:30000});
  const nativeTiming=await native.locator("canvas").evaluate(c=>({stepPeakMs:c.dataset.scooterStepPeakMs,rigPeakMs:c.dataset.scooterRigPeakMs,frameP95:c.dataset.frameP95,drawCalls:c.dataset.drawCalls}));
  await writeFile(out+"/native-timing.json",JSON.stringify(nativeTiming,null,2));
+ await native.waitForFunction(()=>{const d=document.querySelector("canvas")?.dataset;return !!d?.worldPhaseTiming&&Object.values(JSON.parse(d.worldPhaseTiming)).every(p=>p.count>0&&Number.isFinite(p.p95));},{},{timeout:60000});
+ const frameEvidence=await native.locator("canvas").evaluate(c=>({phases:JSON.parse(c.dataset.worldPhaseTiming),fps:c.dataset.fps,p95:c.dataset.frameP95,drawCalls:c.dataset.drawCalls,triangles:c.dataset.triangles,dpr:c.dataset.dpr,poses:c.dataset.worldWildlifePoses,skipped:c.dataset.worldWildlifeSkipped}));
+ await writeFile(out+"/native-frame-phases.json",JSON.stringify(frameEvidence,null,2));
+ results.push("native CPU frame-phase attribution");
  await native.screenshot({path:out+"/native-scooter.png"});
  await native.locator("canvas").focus();await native.keyboard.down("Space");await native.keyboard.up("Space");
  await native.waitForFunction(()=>document.querySelector("canvas")?.dataset.scooterPhase==="air",{},{timeout:60000});
