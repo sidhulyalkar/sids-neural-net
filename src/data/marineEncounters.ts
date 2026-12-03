@@ -165,6 +165,39 @@ export const marineSpecies: MarineSpecies[] = [
     },
   },
   {
+    id: 'humpback_whale',
+    commonName: 'Humpback whale',
+    scientificName: 'Megaptera novaeangliae',
+    family: 'Rorqual · baleen whale',
+    encounter: { how: 'from a boat', place: 'Los Cabos, Baja California Sur', when: 'December 2025' },
+    seen: 'Humpbacks all around the boat on the same morning as the blue whale: bushy blows, a pair surfacing side by side, and a close pass of a dark back with its stubby dorsal fin.',
+    recognize:
+      'A dark back that arches high as it dives, with a small, stubby dorsal fin on a hump; very long white or two-tone pectoral fins; and a broad tail fluke, often lifted before a deep dive. Its blow is bushy rather than a tall column.',
+    lifeStage:
+      'Calves are born in warm winter waters at four to five metres long and stay close to their mothers for about a year. Adults reach 12 to 16 metres.',
+    behaviour:
+      'Off Los Cabos in winter, humpbacks are breeding and calving rather than feeding: mothers rest at the surface with calves, and groups of males follow a female, jostling for position.',
+    remarkable: [
+      'The black-and-white pattern under each tail fluke is unique, and researchers have catalogued thousands of individual humpbacks from photographs of their flukes.',
+      'Males sing long, structured songs on the breeding grounds, and the whole population’s song changes from year to year.',
+      'Some humpbacks feed by blowing curtains of bubbles to trap fish, then lunging up through the middle.',
+      'Their migrations are among the longest of any mammal: thousands of kilometres between summer feeding grounds and winter breeding grounds.',
+    ],
+    status: 'Least Concern (IUCN)',
+    fieldCard: {
+      eats: 'Krill and small schooling fish, mostly in summer feeding grounds',
+      lives: 'Oceans worldwide; North Pacific humpbacks feed off Alaska and California and winter off Mexico and Hawaiʻi',
+      growsUp: 'Calves are 4 to 5 m at birth; humpbacks live at least 45 to 50 years',
+      status: 'Least Concern (IUCN)',
+    },
+    moments: {
+      surfacing_to_breathe:
+        'A humpback breathes several times at the surface, its back arching higher with each roll, before a deeper dive that often shows the tail.',
+      in_a_group_or_school:
+        'Two humpbacks surfacing together in winter are often a mother and calf, or adults travelling side by side on the breeding grounds.',
+    },
+  },
+  {
     id: 'manta_ray',
     commonName: 'Manta ray',
     scientificName: 'Mobula',

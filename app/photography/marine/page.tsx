@@ -5,6 +5,7 @@ import { ClipGrid } from '@/components/marine/ClipGrid';
 import { HighlightReel } from '@/components/marine/HighlightReel';
 import { MarineClip } from '@/components/marine/MarineClip';
 import { MarineTheatre } from '@/components/marine/MarineTheatre';
+import { ShoreStills } from '@/components/wild/ShoreStills';
 import {
   bestOfEach,
   clipKey,
@@ -299,6 +300,8 @@ export default function MarinePage() {
           </section>
         ))}
 
+        <ShoreStills />
+
         {unfilmed.length > 0 && (
           <section aria-label="Also met" className="mt-16 border-t border-white/8 py-10">
             <p className={label}>also met · footage still in review</p>
@@ -318,6 +321,9 @@ export default function MarinePage() {
           <div className="mt-8 flex flex-wrap gap-5 font-mono text-[9px] uppercase tracking-[0.16em]">
             <Link href="/photography" className={`text-white/45 ${link}`}>
               ← visual cortex
+            </Link>
+            <Link href="/photography/wild" className={`text-white/45 ${link}`}>
+              wild animals →
             </Link>
           </div>
         </footer>
