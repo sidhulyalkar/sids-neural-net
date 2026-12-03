@@ -8131,6 +8131,13 @@ export function createWorld(
       canvas.dataset.fps = fps.toFixed(0);
       canvas.dataset.drawCalls = String(renderer.info.render.calls);
       canvas.dataset.triangles = String(renderer.info.render.triangles);
+      if(perfAudit){
+        canvas.dataset.worldResourceCounts=JSON.stringify({
+          geometries:renderer.info.memory.geometries,
+          textures:renderer.info.memory.textures,
+          programs:renderer.info.programs?.length??0,
+        });
+      }
       let visibleRenderables = 0;
       scene.traverseVisible((object) => {
         if (object instanceof THREE.Mesh ||
