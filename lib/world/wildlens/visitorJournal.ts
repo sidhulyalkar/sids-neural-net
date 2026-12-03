@@ -64,7 +64,7 @@ export function filterCaptures(captures: readonly JournalCapture[], filter: Jour
   return captures.filter(c =>
     (!filter.regionId || c.regionId === filter.regionId) &&
     (!filter.animalId || c.animalIds.includes(filter.animalId)) &&
-    (!filter.repeatOnly || c.animalIds.some(id => (counts.get(id) ?? 0) > 1))
+    (!filter.repeatOnly || c.animalIds.some(id => (!filter.animalId || id === filter.animalId) && (counts.get(id) ?? 0) > 1))
   ).sort((a,b) => b.capturedAt - a.capturedAt || a.id.localeCompare(b.id));
 }
 export async function journalExport(captures: readonly JournalCapture[]): Promise<Blob> {
@@ -124,7 +124,7 @@ export class VisitorJournal {
       req.onsuccess = () => set(filterCaptures(req.result as JournalCapture[], {}));
     });
   }
-  save(input: JournalCapture): Promise<void> {
+  async save(input: JournalCapture): Promise<void> {
     const capture = normalizeCapture(input, this.limits);
     // The capacity check and add share a single read-write transaction, including across tabs.
     return this.transaction("readwrite", (store, set, fail) => {
