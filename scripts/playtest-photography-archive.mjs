@@ -36,6 +36,8 @@ try {
     await photo.waitFor({ state: 'detached' });
     assert.ok(await opener.evaluate(el => el === document.activeElement));
     await page.screenshot({ path: out + '/wild-' + viewport.width + '.png' });
+    assert.deepEqual(errors, [], 'wild archive hydration and interaction');
+    assert.equal(await page.locator('#american-pika').count(), 1, 'stable animal deep link');
     requests.clear();
     await page.goto(base + '/photography/marine', { waitUntil: 'domcontentloaded' });
     const play = page.getByRole('button', { name: 'Play the reel', exact: true });
@@ -57,7 +59,7 @@ try {
     await page.screenshot({ path: out + '/marine-theatre-' + viewport.width + '.png' });
     await page.keyboard.press('Escape');
     await theatre.waitFor({ state: 'detached' });
-    assert.deepEqual(errors, []);
+    assert.deepEqual(errors, [], 'marine archive hydration and interaction');
     evidence.push({ viewport, thumbnailFirst: true, posterOnlyReducedMotion: true, explicitPlayback: true, backgroundPaused: true, errors });
     await page.close();
   }

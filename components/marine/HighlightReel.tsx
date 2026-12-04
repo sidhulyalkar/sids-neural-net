@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Maximize2, Pause, Play } from 'lucide-react';
-import { useReducedMotion } from 'framer-motion';
+import { useMediaReducedMotion } from './useMediaReducedMotion';
 import { clipKey, type MarineReelItem } from '@/src/data/marineEncounters';
 import { useTheatre } from './MarineTheatre';
 import { longDate } from './MomentNotes';
@@ -15,7 +15,7 @@ const SEGMENT_SECONDS = 9; // a long clip gives way to the next animal after thi
  */
 export function HighlightReel({ items }: { items: MarineReelItem[] }) {
   const theatre = useTheatre();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMediaReducedMotion();
   const frame = useRef<HTMLDivElement | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
   const [index, setIndex] = useState(0);
