@@ -51,6 +51,15 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Ensure media fixture tools are available
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+
       - name: Unit tests
         run: npm test
 
@@ -161,6 +170,11 @@ jobs:
           npm install --prefix /tmp/frontier-playwright --no-package-lock --no-save playwright@1.55.0
           /tmp/frontier-playwright/node_modules/.bin/playwright install --with-deps chromium firefox webkit
           /tmp/frontier-playwright/node_modules/.bin/playwright install chrome
+
+      - name: Qualify wildlife and marine archive media lifecycle
+        env:
+          PLAYWRIGHT_MODULE_ROOT: /tmp/frontier-playwright/node_modules/playwright
+        run: node scripts/playtest-photography-archive.mjs
 
       - name: Audit FRONTIER focused reader first paint and intentional labeling
         env:

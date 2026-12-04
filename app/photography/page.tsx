@@ -64,6 +64,17 @@ export default function PhotographyPage() {
             <span className="mt-4 font-mono text-[9px] uppercase tracking-[0.16em] text-white/50 transition group-hover:text-cyan">enter →</span>
           </span>
         </Link>
+        <Link
+          href="/photography/wild"
+          className="group mb-8 flex items-center justify-between gap-4 border border-white/10 px-5 py-4 transition hover:border-cyan/30"
+          aria-label="Wild animals: every animal I have photographed in the wild"
+        >
+          <span>
+            <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/60">field log · land, sky and shore</span>
+            <span className="mt-1 block text-lg font-light tracking-tight text-white">Wild animals</span>
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/45 transition group-hover:text-cyan">enter →</span>
+        </Link>
         <VisualMotionGallery entries={visualMotion} />
       </section>
 
