@@ -9,6 +9,8 @@ on:
       - 'components/world/wildlensCapture.ts'
       - 'lib/world/wildlens/**'
       - 'scripts/playtest-wildlens-alpine.mjs'
+      - 'scripts/playtest-wildlens-journal.mjs'
+      - 'tests/fixtures/wildlens-journal.browser.ts'
       - '.github/workflows/wildlens-alpine-pilot.yml'
   workflow_dispatch:
 permissions:
@@ -43,6 +45,10 @@ jobs:
           done
           cat /tmp/wildlens-site.log
           exit 1
+      - name: Independent IndexedDB migration and transactional limits
+        env:
+          PLAYWRIGHT_MODULE_ROOT: /tmp/wildlens-playwright/node_modules/playwright
+        run: node scripts/playtest-wildlens-journal.mjs
       - name: Actual WebGL shutter and IndexedDB persistence
         env:
           PLAYWRIGHT_MODULE_ROOT: /tmp/wildlens-playwright/node_modules/playwright
@@ -51,6 +57,8 @@ jobs:
         if: always()
         with:
           name: wildlens-alpine-pilot
-          path: artifacts/wildlens-alpine
+          path: |
+            artifacts/wildlens-alpine
+            artifacts/wildlens-journal
           if-no-files-found: warn
           retention-days: 14

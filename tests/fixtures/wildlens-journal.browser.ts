@@ -59,6 +59,39 @@ export async function runJournalBrowserFixtures(): Promise<string[]> {
     await another.clear();
     check((await journal.list()).length===0,"clear did not persist");
     result.push("deletion, reclaimed capacity and clear");
+    const byteBound = new VisitorJournal(name,{count:10,bytes:5,imageBytes:4});
+    await byteBound.save(shot("byte-first"));
+    const overflow = await Promise.allSettled([byteBound.save(shot("byte-overflow"))]);
+    check(overflow[0].status==="rejected" && overflow[0].reason.code==="full","aggregate byte budget not enforced");
+    const large = {...shot("too-large"),image:new Blob([new Uint8Array(5)],{type:"image/png"})};
+    const tooLarge = await Promise.allSettled([byteBound.save(large)]);
+    check(tooLarge[0].status==="rejected" && tooLarge[0].reason.code==="full","individual byte budget not enforced");
+    check((await byteBound.list()).length===1,"failed writes changed storage");
+    result.push("aggregate and individual byte limits are independent and atomic");
+    const db = await new Promise<IDBDatabase>((resolve,reject)=>{
+      const req=indexedDB.open(name);
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    });
+    try {
+      const store=db.transaction("captures","readonly").objectStore("captures");
+      check(["capturedAt","regionId","animalIds"].every(key=>store.indexNames.contains(key)),"migration indexes missing");
+      const index=store.index("animalIds");
+      check(index.multiEntry,"animalIds index must be multi-entry");
+      const matches=await new Promise<JournalCapture[]>((resolve,reject)=>{
+        const req=index.getAll("ray");
+        req.onsuccess=()=>resolve(req.result as JournalCapture[]);
+        req.onerror=()=>reject(req.error);
+      });
+      check(matches.length===1 && matches[0].id==="byte-first","migrated index lookup incorrect");
+    } finally { db.close(); }
+    result.push("migrated indexes support animal lookup");
+    const invalid = await Promise.allSettled([byteBound.save({...shot("invalid"),animalIds:[""]})]);
+    check(invalid[0].status==="rejected" && invalid[0].reason.code==="invalid","invalid ID not rejected");
+    const retained=await new VisitorJournal(name,{count:10,bytes:5,imageBytes:4}).list();
+    check(retained.length===1 && retained[0].id==="byte-first","invalid write changed persistent data");
+    check(new Uint8Array(await retained[0].image.arrayBuffer()).join(",")==="137,80,78,71","persistent bytes differ");
+    result.push("invalid writes preserve committed image bytes across reopen");
     return result;
   } finally { await deleteDb(name); }
 }
