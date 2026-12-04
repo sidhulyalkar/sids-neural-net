@@ -1,0 +1,56 @@
+name: WildLens Alpine Pilot Browser Gate
+on:
+  pull_request:
+    paths:
+      - 'components/world/WildLens*.tsx'
+      - 'components/world/wildlensPilot.module.css'
+      - 'components/world/WorldHome.tsx'
+      - 'components/world/WorldScene.tsx'
+      - 'components/world/wildlensCapture.ts'
+      - 'lib/world/wildlens/**'
+      - 'scripts/playtest-wildlens-alpine.mjs'
+      - '.github/workflows/wildlens-alpine-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: node --import tsx --test tests/world-wildlens-*.test.ts tests/wildlens-visitor-journal.test.ts
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://example.invalid
+          NEXT_PUBLIC_WORLD_LOOM_XR: disabled
+      - run: |
+          npm install --prefix /tmp/wildlens-playwright --no-package-lock --no-save playwright@1.55.0
+          /tmp/wildlens-playwright/node_modules/.bin/playwright install --with-deps chromium
+          npx next start -p 3000 > /tmp/wildlens-site.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/world >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/wildlens-site.log
+          exit 1
+      - name: Actual WebGL shutter and IndexedDB persistence
+        env:
+          PLAYWRIGHT_MODULE_ROOT: /tmp/wildlens-playwright/node_modules/playwright
+        run: node scripts/playtest-wildlens-alpine.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wildlens-alpine-pilot
+          path: artifacts/wildlens-alpine
+          if-no-files-found: warn
+          retention-days: 14
