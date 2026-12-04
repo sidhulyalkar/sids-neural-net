@@ -1,0 +1,115 @@
+import * as THREE from 'three/src/Three.Core.js';
+import { WebGLRenderer } from 'three/src/renderers/WebGLRenderer.js';
+import { createWildLensCapture, type CaptureTarget } from '../../components/world/wildlensCapture';
+import { ALPINE_CAPTURE_CATALOG } from '../../lib/world/wildlens/alpinePilot';
+import { VisitorJournal, discoveryProgress } from '../../lib/world/wildlens/visitorJournal';
+
+function check(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+async function pixels(blob: Blob) {
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width; canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(bitmap, 0, 0);
+    const data = ctx.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data;
+    return { width: canvas.width, height: canvas.height, rgb: Array.from(data.slice(0, 3)) };
+  } finally { bitmap.close(); }
+}
+export async function runCaptureBrowserFixtures() {
+  const renderer = new WebGLRenderer({ antialias: false, preserveDrawingBuffer: false });
+  renderer.setSize(256, 256);
+  document.body.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#121820');
+  const camera = new THREE.PerspectiveCamera(47, 1, .15, 100);
+  camera.position.set(0, 0, 5); camera.lookAt(0, 0, 0);
+  camera.zoom = 1.25; camera.updateProjectionMatrix();
+  const geometry = new THREE.SphereGeometry(.65, 24, 16);
+  const material = new THREE.MeshBasicMaterial({ color: '#00ee00' });
+  const animals = new THREE.InstancedMesh(geometry, material, 2);
+  animals.setMatrixAt(0, new THREE.Matrix4());
+  animals.setMatrixAt(1, new THREE.Matrix4().makeTranslation(12, 0, 0));
+  animals.instanceMatrix.needsUpdate = true;
+  animals.computeBoundingSphere(); scene.add(animals);
+  const targets: CaptureTarget[] = [
+    { animalId:'american-pika', instanceId:'fixture-pika', mesh:animals, index:0 },
+    { animalId:'snowshoe-hare', instanceId:'fixture-hare', mesh:animals, index:1 },
+  ];
+  const blocker = new THREE.Mesh(new THREE.BoxGeometry(2,2,1), new THREE.MeshBasicMaterial({color:'#ee0000'}));
+  blocker.position.z = 2; blocker.visible = false; scene.add(blocker);
+  let eligible = false;
+  const port = createWildLensCapture({renderer, scene, camera, targets, catalog: ALPINE_CAPTURE_CATALOG,
+    eligible: () => eligible, region: () => 'mountain'});
+  const signal = new AbortController().signal;
+  const name = 'wildlens-capture-fixture-' + crypto.randomUUID();
+  const journal = new VisitorJournal(name);
+  const results: Record<string, unknown> = {};
+  try {
+    port.enter();
+    const unavailable = await port.capture(signal);
+    check(!unavailable.ok && unavailable.code === 'unavailable', 'ineligible camera accepted capture');
+    eligible = true; port.enter(); port.enter();
+    port.setZoom(9);
+    check(camera.zoom === 5, 'zoom clamp or idempotent enter failed');
+    port.setZoom(1);
+    const positive = await port.capture(signal);
+    check(positive.ok, 'positive capture failed');
+    check(positive.capture.animalIds.join(',') === 'american-pika', 'visible instance identity mismatch');
+    check(positive.capture.regionId === 'mountain' && positive.capture.image.type === 'image/jpeg', 'capture metadata mismatch');
+    const green = await pixels(positive.capture.image);
+    check(green.width === 256 && green.height === 256 && green.rgb[1] > 140 && green.rgb[0] < 60, 'JPEG did not contain visible green subject');
+    check(!renderer.getContext().getContextAttributes()?.preserveDrawingBuffer, 'permanent framebuffer preservation enabled');
+    await journal.save(positive.capture);
+    const reopened = await new VisitorJournal(name).list();
+    check(reopened.length === 1 && reopened[0].id === positive.capture.id, 'capture not persisted');
+    check((await pixels(reopened[0].image)).rgb[1] > 140, 'persisted JPEG lost subject');
+    check(discoveryProgress(reopened, ALPINE_CAPTURE_CATALOG, [{id:'mountain',name:'Granite ridge'}]).discovered === 1, 'positive discovery not credited');
+    results.positive = { ids: positive.capture.animalIds, bytes:positive.capture.image.size, ...green };
+    blocker.visible = true;
+    const blocked = await port.capture(signal);
+    check(blocked.ok && blocked.capture.animalIds.length === 0, 'occluded animal credited');
+    const red = await pixels(blocked.capture.image);
+    check(red.rgb[0] > 140 && red.rgb[1] < 60, 'occlusion JPEG did not contain foreground blocker');
+    await journal.save(blocked.capture);
+    check(discoveryProgress(await journal.list(), ALPINE_CAPTURE_CATALOG, []).discovered === 1, 'empty capture awarded progress');
+    results.occlusion = red;
+    blocker.visible = false;
+    const abort = new AbortController();
+    const pending = port.capture(abort.signal);
+    const duplicate = await port.capture(signal);
+    check(!duplicate.ok && duplicate.code === 'busy', 'parallel shutter accepted');
+    abort.abort();
+    const cancelled = await pending;
+    check(!cancelled.ok && cancelled.code === 'cancelled', 'aborted capture returned result');
+    const stale = port.capture(signal);
+    port.exit(); port.enter();
+    const staleResult = await stale;
+    check(!staleResult.ok && staleResult.code === 'cancelled', 'stale epoch returned result');
+    port.setZoom(2);
+    port.exit();
+    check(camera.zoom === 1.25, 'camera zoom not restored');
+    check((await journal.list()).length === 2, 'cancelled capture affected journal');
+    results.lifecycle = { busy:true, aborted:true, stale:true, zoomRestored:true };
+    port.enter();
+    if (renderer.getContext().getExtension('WEBGL_lose_context')) {
+      renderer.forceContextLoss();
+      const lost = await port.capture(signal);
+      check(!lost.ok && lost.code === 'context-lost', 'lost context accepted capture');
+      results.contextLoss = 'passed';
+    } else results.contextLoss = 'extension unavailable';
+    return results;
+  } finally {
+    port.dispose(); animals.dispose(); geometry.dispose(); material.dispose();
+    blocker.geometry.dispose(); blocker.material.dispose(); renderer.dispose(); renderer.domElement.remove();
+    await journal.clear();
+    await new Promise<void>((resolve,reject) => {
+      const req = indexedDB.deleteDatabase(name);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(new Error('fixture DB still open'));
+    });
+  }
+}
