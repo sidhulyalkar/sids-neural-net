@@ -87,7 +87,7 @@ export function buildArchive() {
     href: '/photography/marine#' + entry.anchor,
   })).sort((a, b) => a.id.localeCompare(b.id));
   const marineById = new Map(marine.map(entry => [entry.id, entry]));
-  const animals: ArchiveAnimal[] = wildAnimals.map(a => ({
+  const animals: ArchiveAnimal[] = wildAnimals.map<ArchiveAnimal>(a => ({
     id: a.id, commonName: a.commonName, scientificName: a.scientificName,
     group: a.group, confidence: a.confidence, archiveHref: '/photography/wild#' + a.id,
     photos: a.photos.map(p => ({ id: p.src.slice(6, -5), src: p.src, thumb: p.thumb, width: p.width, height: p.height })),
