@@ -2,6 +2,7 @@ import * as THREE from 'three/src/Three.Core.js';
 import {ALPINE_WILDLIFE,alpineWildlifeSiteAllowed} from '@/lib/world/alpineWildlife';
 import {terrainHeight,type Point} from '@/lib/world/model';
 import {createAlpineSmallMammalGeometry} from './worldFaunaGeometry';
+import type { CaptureTarget } from './wildlensCapture';
 import {GeometryBatch} from './worldGeometry';
 
 /** Two animal draws plus one talus draw. No textures, simulation or collisions. */
@@ -9,6 +10,7 @@ export function createAlpineWildlife(scene:THREE.Scene){
   const root=new THREE.Group();root.name='alpine-wildlife';root.visible=false;scene.add(root);
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96});
   const geometries:THREE.BufferGeometry[]=[],meshes:THREE.InstancedMesh[]=[];
+  const captureTargets:CaptureTarget[]=[];
   const sites=ALPINE_WILDLIFE.filter(a=>alpineWildlifeSiteAllowed(a.point));
   const dummy=new THREE.Object3D(),rocks=new GeometryBatch();
   const stone=new THREE.IcosahedronGeometry(1,0);
@@ -43,6 +45,7 @@ export function createAlpineWildlife(scene:THREE.Scene){
         dummy.position.y=support+.005;
       }
       dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+      captureTargets.push({animalId:kind==='pika'?'american-pika':'snowshoe-hare',instanceId:a.id,mesh,index:i});
       if(kind==='pika')for(let j=1;j<5;j++){
         const angle=j*2.4,r=j===0?0:.55;
         const rx=x+Math.cos(angle)*r,rz=z+Math.sin(angle)*r;
@@ -55,7 +58,7 @@ export function createAlpineWildlife(scene:THREE.Scene){
   }
   stone.dispose();perch.dispose();const rockGeometry=rocks.finish();geometries.push(rockGeometry);
   root.add(new THREE.Mesh(rockGeometry,material));
-  return {count:sites.length,update(observer:Point,enabled=true){
+  return {count:sites.length,captureTargets,update(observer:Point,enabled=true){
     root.visible=enabled&&sites.some(a=>Math.hypot(a.point.x-observer.x,a.point.z-observer.z)<65);
   },dispose(){root.removeFromParent();meshes.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());material.dispose();}};
 }
