@@ -15,6 +15,7 @@ interface Props {
   journal?: VisitorJournal;
   /** Increment after the capture pipeline successfully saves a photo. */
   revision?: number;
+  scopeLabel?: string;
 }
 function Photo({ capture, names }: { capture: JournalCapture; names: string }) {
   const imageRef = useRef<HTMLImageElement>(null);
@@ -40,7 +41,7 @@ function describeError(error: unknown) {
   if (error instanceof DOMException && error.name === "QuotaExceededError") return "Browser storage is full. Delete photos or free up space.";
   return error instanceof Error ? error.message : "The journal could not be accessed. Try again.";
 }
-export function WildLensVisitorJournal({ open, onClose, animals, regions, journal = defaultJournal, revision = 0 }: Props) {
+export function WildLensVisitorJournal({ open, onClose, animals, regions, journal = defaultJournal, revision = 0, scopeLabel }: Props) {
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -112,7 +113,7 @@ export function WildLensVisitorJournal({ open, onClose, animals, regions, journa
     onKeyDown={e => e.stopPropagation()} onKeyUp={e => e.stopPropagation()}>
     <header className={styles.header}>
       <div><p className={styles.kicker}><BookOpen size={15} aria-hidden="true" /> WildLens · Field notes</p>
-        <h2 id={title}>Visitor field journal</h2><p>Your island photographs stay on this device until you export them.</p></div>
+        <h2 id={title}>Visitor field journal</h2><p>{scopeLabel ? scopeLabel + " · " : ""}Your island photographs stay on this device until you export them.</p></div>
       <button ref={close} type="button" aria-label="Close field journal" onClick={onClose}><X size={20} aria-hidden="true" /></button>
     </header>
     {error && <p role="alert" className={styles.alert}>{error} <button type="button" onClick={() => void refresh()} disabled={busy}>Retry loading</button></p>}

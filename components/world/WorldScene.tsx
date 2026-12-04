@@ -45,6 +45,7 @@ type Props = {
   publicationCards: WorldContent["publications"];
   entered: boolean;
   paused: boolean;
+  wildLensCameraOpen?: boolean;
   command: WorldCommand | null;
   onReady: () => void;
   onWildLensPort?: (port: WildLensPort | null) => void;
@@ -91,6 +92,7 @@ export default function WorldScene(props: Props) {
         }, WebGLRenderer, callbacks.current.gameTitles,
           callbacks.current.publicationCards);
         runtime.current.setState(callbacks.current);
+        if (callbacks.current.wildLensCameraOpen) runtime.current.wildLens.enter();
         callbacks.current.onWildLensPort?.(runtime.current.wildLens);
       } catch (error) {
         console.error("[world] initialization or initial command failed",error);
@@ -109,6 +111,8 @@ export default function WorldScene(props: Props) {
   }, []);
   useEffect(() => {
     runtime.current?.setState(props);
+    // Entry occurs only after the renderer has applied the paused state.
+    if (props.wildLensCameraOpen) runtime.current?.wildLens.enter();
   }, [props]);
   return <div ref={host} className={styles.scene} />;
 }

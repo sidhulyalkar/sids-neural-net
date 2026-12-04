@@ -3,7 +3,11 @@ import { CORAL_CAIRNS, REGION_HIGHLIGHT_SPORT } from "@/lib/world/highlightCairn
 import { HighlightShelf } from "./HighlightShelf";
 import {worldGameSession} from "@/lib/world/gameMode";
 import type {Trick} from "@/lib/world/scooter/simulation";
-import {Bike, ChevronDown, Disc3, MountainSnow, Waves, Trees} from "lucide-react";
+import {Bike, ChevronDown, Disc3, MountainSnow, Waves, Trees, Camera, BookOpen} from "lucide-react";
+import type { WildLensPort } from "@/lib/world/wildlens/contracts";
+import { createWildLensJournal } from "@/lib/world/wildlens/journalAdapter";
+import { ALPINE_CAPTURE_CATALOG, ALPINE_CAPTURE_REGIONS } from "@/lib/world/wildlens/alpinePilot";
+import wildLensStyles from "./wildlensPilot.module.css";
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -47,6 +51,8 @@ import {
 import styles from "./world.module.css";
 
 const WorldScene = dynamic(() => import("./WorldScene"), { ssr: false });
+const WildLensPilot = dynamic(() => import("./WildLensPilot").then(m => m.WildLensPilot), { ssr: false });
+const WildLensVisitorJournal = dynamic(() => import("./WildLensVisitorJournal").then(m => m.WildLensVisitorJournal), { ssr: false });
 // Publicly available crop of the Erik Jepsen lightning photograph.
 // Click through to the source post showing the full image.
 const GEISEL_PHOTO = "https://standardsmichigan.com/wp-content/uploads/2019/08/Lightning-strikes-last-night-over-Geisel-Library.-Photo-by-Erik-Jepsen-UC-San-Diego-california-facebook-timeline-1922-721-700x300.jpg";
@@ -105,6 +111,7 @@ const serverReady = () => false;
 // Integrated preview: visible by default, still explicitly mounted by the visitor.
 // Keep an explicit URL kill switch for flag-off regression and safe fallback.
 const scooterOptIn = () => new URLSearchParams(window.location.search).get("scooter")!=="0";
+const wildLensOptIn = () => new URLSearchParams(window.location.search).get("wildlens")==="1";
 
 export function WorldHome({ content }: { content: WorldContent }) {
   const router=useRouter();
@@ -279,6 +286,16 @@ export function WorldHome({ content }: { content: WorldContent }) {
   const [region, setRegion] = useState<RegionId>("grove");
   const [nearby, setNearby] = useState<string | null>(null);
   const [panel, setPanel] = useState<string | null>(null);
+  const wildLensEnabled = useSyncExternalStore(subscribeHydration, wildLensOptIn, serverReady);
+  const [wildLensMode, setWildLensMode] = useState<"camera" | "journal" | null>(null);
+  const [wildLensPort, setWildLensPort] = useState<WildLensPort | null>(null);
+  const [wildLensJournal] = useState(createWildLensJournal);
+  const [wildLensRevision, setWildLensRevision] = useState(0);
+  const wildLensTrigger = useRef<HTMLButtonElement | null>(null);
+  const closeWildLens = useCallback(() => {
+    wildLensPort?.exit(); setWildLensMode(null);
+    requestAnimationFrame(() => wildLensTrigger.current?.focus());
+  }, [wildLensPort]);
   const [command, setCommand] = useState<WorldCommand | null>(null);
   const worldRoot = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -414,7 +431,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
   }, [panel]);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.repeat)
+      if (wildLensMode || event.altKey || event.ctrlKey || event.metaKey || event.repeat)
         return;
       const pressed=event.key.toLowerCase();
       // Modal inspection pauses WebGL and owns focus. E must still complete
@@ -434,7 +451,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [open, panel, galleryPhase]);
+  }, [open, panel, galleryPhase, wildLensMode]);
   function exploreWorld(){
     setSessionExitSerial(n=>n+1);
     setActivity("run");
@@ -612,7 +629,9 @@ export function WorldHome({ content }: { content: WorldContent }) {
         <SceneBoundary key={failed ? "retry" : "scene"} onError={onError}>
           <WorldScene
             entered={entered}
-            paused={!!panel || quiet}
+            paused={!!panel || quiet || !!wildLensMode}
+            wildLensCameraOpen={wildLensMode === "camera"}
+            onWildLensPort={setWildLensPort}
             command={command}
             activity={activity}
             scooterRequested={scooterAvailable&&scooterSelected}
@@ -721,6 +740,10 @@ export function WorldHome({ content }: { content: WorldContent }) {
                {scooterSelected&&<div className={styles.skiAerialControls} role="group" aria-label="Scooter aerial tricks"><span className={styles.skiAerialHint}>W kick · S brake · A/D carve or spin · Hold Shift to compress, release to pump · hold F for coping</span><div className={styles.skiAerialGrid}>{(["whip","heel","bar"] as const).map(trick=><button key={trick} onClick={()=>{setScooterTrick(old=>({serial:old.serial+1,trick}));requestAnimationFrame(()=>worldRoot.current?.querySelector("canvas")?.focus({preventScroll:true}));}}>{trick==="whip"?"Tailwhip":trick==="heel"?"Heelwhip":"Barspin"}</button>)}<button aria-pressed={scooterGrindHeld} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setScooterGrindHeld(true);}} onPointerUp={()=>setScooterGrindHeld(false)} onPointerCancel={()=>setScooterGrindHeld(false)} onLostPointerCapture={()=>setScooterGrindHeld(false)} onBlur={()=>setScooterGrindHeld(false)}>Hold grind</button><button onClick={()=>chooseActivity("run")}>Dismount</button></div></div>}
              </nav>
            )}
+          {wildLensEnabled && entered && !failed && !worldGameActive && !panel && <div className={wildLensStyles.tools} role="group" aria-label="WildLens alpine pilot">
+            <button type="button" aria-haspopup="dialog" disabled={!ready || !wildLensPort || quiet || region !== "mountain" || aquatic !== "land" || activity !== "run" || scooterSelected || galleryPhase !== "outside"} onClick={e => { wildLensTrigger.current = e.currentTarget; setWildLensMode("camera"); }}><Camera size={17} aria-hidden="true" /> Camera</button>
+            <button type="button" aria-haspopup="dialog" onClick={e => { wildLensTrigger.current = e.currentTarget; setWildLensMode("journal"); }}><BookOpen size={17} aria-hidden="true" /> Journal</button>
+          </div>}
         </div>
       </header>
       {!entered || failed ? (
@@ -929,6 +952,10 @@ export function WorldHome({ content }: { content: WorldContent }) {
           </Link>
         </footer>
       )}
+      {wildLensMode === "camera" && <WildLensPilot port={wildLensPort} journal={wildLensJournal} onClose={closeWildLens}
+        onSaved={() => setWildLensRevision(n => n + 1)} onJournal={() => { wildLensPort?.exit(); setWildLensMode("journal"); }} />}
+      {wildLensMode === "journal" && <WildLensVisitorJournal open onClose={closeWildLens} animals={ALPINE_CAPTURE_CATALOG}
+        regions={ALPINE_CAPTURE_REGIONS} journal={wildLensJournal} revision={wildLensRevision} scopeLabel="Alpine pilot" />}
       <dialog
         ref={dialog}
         className={`${styles.dialog} ${photo || museumPhoto || panel === "trident-lagoon" ? styles.photoDialog : ""}`}
