@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 
@@ -8,14 +8,12 @@ import {
   categoryBySlug,
   categoryFor,
   clipsIn,
-  failureClips,
   loadCollection,
   picks,
   showcaseClips,
   skiCollection,
   skiDays,
   stats,
-  YARD_SALE_PATH,
 } from '../src/data/ski';
 
 const clip = (id: string, over: Record<string, unknown> = {}) => ({
@@ -46,7 +44,7 @@ const fixture = loadCollection({
   sport: 'ski',
   taxonomy: {
     version: 'klip-site-taxonomy-v1',
-    categories: ['speed', 'jump', 'park', 'powder', 'new_thing'],
+    categories: ['speed', 'jump', 'park', 'powder', 'new_thing', 'friend'],
     failure: ['crash'],
   },
   outings: [
@@ -59,16 +57,17 @@ const fixture = loadCollection({
     clip('c', { rank: 2, stars: 3, labels: ['jump'], failure: true }),
     clip('d', { rank: 3, outing: 'o2', date: '2026-02-03', stars: 5, labels: ['powder', 'new_thing'] }),
     clip('e', { rank: 5, outing: 'o2', date: '2026-02-03', stars: null, labels: [] }),
+    clip('f', { rank: 6, stars: 5, best: true, labels: ['speed', 'friend'] }),
   ],
 });
 
-test('crashes never reach the public lists, only the yard sale', () => {
+test('falls and friend clips never reach any public list, even from an older file', () => {
   assert.deepEqual(showcaseClips(fixture).map((c) => c.id), ['b', 'd', 'a', 'e']);
-  assert.deepEqual(failureClips(fixture).map((c) => c.id), ['c']);
   for (const list of [picks(fixture), ...categories(fixture).map((c) => clipsIn(c.id, fixture)), ...skiDays(fixture).map((d) => d.clips)]) {
-    assert.ok(list.every((c) => !c.failure));
+    assert.ok(list.every((c) => !c.failure && !c.labels.includes('friend')));
   }
-  assert.equal(stats(fixture).failures, 1);
+  assert.ok(!categories(fixture).some((c) => c.id === 'friend'));
+  assert.equal(stats(fixture).clips, 4);
 });
 
 test('picks are starred best first, then five-star clips', () => {
@@ -102,14 +101,11 @@ test('the shipped collection parses and slugs are unique and not the yard sale',
   assert.ok(!slugs.includes('yard-sale'));
 });
 
-test('the yard sale stays unlisted: noindex, out of the sitemap and the nav', () => {
-  const page = readFileSync(join(process.cwd(), 'app/photography/ski/yard-sale/page.tsx'), 'utf8');
-  assert.match(page, /index:\s*false/);
-  const sitemap = readFileSync(join(process.cwd(), 'app/sitemap.ts'), 'utf8');
-  assert.ok(!sitemap.includes('yard-sale'));
-  const nav = readFileSync(join(process.cwd(), 'src/data/siteNav.ts'), 'utf8');
-  assert.ok(!nav.includes('yard-sale'));
-  assert.equal(YARD_SALE_PATH, '/photography/ski/yard-sale');
+test('there is no falls page: no route, no link, nothing in the sitemap or nav', () => {
+  assert.ok(!existsSync(join(process.cwd(), 'app/photography/ski/yard-sale')));
+  for (const file of ['app/sitemap.ts', 'src/data/siteNav.ts', 'components/ski/SkiChrome.tsx']) {
+    assert.ok(!readFileSync(join(process.cwd(), file), 'utf8').includes('yard-sale'), file);
+  }
 });
 
 test('a collection with a model label source is refused', () => {

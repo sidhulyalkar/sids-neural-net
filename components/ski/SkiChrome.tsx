@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { CategorySummary } from '@/src/data/ski';
-import { YARD_SALE_PATH } from '@/src/data/skiCategories';
 import { formatSeconds } from '@/src/data/skiFormat';
 
 /** Section heading in the Visual Cortex style. */
@@ -92,19 +91,11 @@ export function CategoryRail({ categories, current }: { categories: CategorySumm
   );
 }
 
-/**
- * The foot of every ski page. The yard sale is reachable only from here, and only for those
- * who read to the end.
- */
+/** The foot of every ski page. Falls stay in Sid's private falls reel, never here. */
 export function SkiFooter() {
   return (
     <footer className="mt-24 border-t border-white/5 pt-6 text-center">
-      <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-white/20">
-        rated and sorted by hand in adventure-klip · every line ends{' '}
-        <Link href={YARD_SALE_PATH} className="text-white/20 no-underline transition-colors duration-700 hover:text-[#ffb08a]/80 focus-visible:text-[#ffb08a]/80">
-          somewhere
-        </Link>
-      </p>
+      <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-white/20">rated and sorted by hand in adventure-klip</p>
     </footer>
   );
 }

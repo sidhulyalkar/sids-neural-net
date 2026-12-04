@@ -25,12 +25,9 @@ const CATEGORY_COPY: Record<string, Omit<SkiCategory, 'id'>> = {
   powder: { slug: 'powder', title: 'Powder', kicker: 'deep days', blurb: 'Fresh snow, face shots and the quiet that comes with it.' },
   trees: { slug: 'trees', title: 'Trees', kicker: 'glades', blurb: 'Threading the glades.' },
   steep: { slug: 'steeps', title: 'Steeps', kicker: 'pitch', blurb: 'Chutes and steep faces.' },
-  friend: { slug: 'with-friends', title: 'With friends', kicker: 'crew', blurb: 'Following, chasing and filming the people I ski with.' },
   full_run: { slug: 'full-runs', title: 'Full runs', kicker: 'top to bottom', blurb: 'Whole runs, uncut.' },
   scenery: { slug: 'scenery', title: 'Scenery', kicker: 'the view', blurb: 'Where the mountains were the point.' },
 };
-
-export const YARD_SALE_PATH = '/photography/ski/yard-sale';
 
 export function categoryFor(id: string): SkiCategory {
   const copy = CATEGORY_COPY[id];

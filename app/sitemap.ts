@@ -61,7 +61,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  // The ski pages once there is footage; the unlisted yard sale never.
+  // The ski pages once there is footage.
   const skiEntries = showcaseClips().length
     ? ['/photography/ski', ...skiCategories().map((cat) => `/photography/ski/${cat.slug}`)].map((route) => ({
         url: canonicalSiteUrl(route),

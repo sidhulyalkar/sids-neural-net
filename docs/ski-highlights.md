@@ -9,7 +9,6 @@ that organisation; it never decides anything about a clip.
 | --- | --- |
 | `/photography/ski` | The compilation reel (with a jump-to mark per ski day), stats, Sid's picks, a tile per category, and a logbook of ski days |
 | `/photography/ski/[category]` | Every clip in one category, best first, with chips to the other categories. A page exists only for categories that have clips; anything else is a 404 |
-| `/photography/ski/yard-sale` | The crashes. **Unlisted:** not in the nav or the sitemap, `noindex`, and linked only from the word "somewhere" at the foot of the ski pages |
 
 Every clip opens in a full-screen viewer (← → / swipe / Esc; `s` toggles a linked sequence).
 The open clip is in the address as `#clip=<id>`, so a link opens straight to it. Clips are
@@ -22,12 +21,14 @@ All of it is Sid's own review in Klip, carried as `labelSource: "owner"`. The sc
 anything else.
 
 * **Categories** are the boxes he ticked in Klip's review pages: speed, jump (shown as "Air"),
-  park, halfpipe, powder, trees, steep, friend ("With friends"), full run, scenery.
+  park, halfpipe, powder, trees, steep, full run, scenery.
   Display copy and URL slugs live in `src/data/skiCategories.ts`. A tick Klip adds later
   without copy here still gets a plain page.
-* **Failures:** a ticked *crash* puts a clip on the yard sale and keeps it out of every other
-  list: picks, categories, days and the reel. The exception is a crash inside a linked
-  sequence (the line before it), which the reel plays whole, as Sid asked.
+* **Falls and friends are never shown** (Sid's decisions, 2026-12-02 and 2026-12-03). Falls
+  he wants to rewatch go in Klip's private falls reel (`reel --falls`); there is no falls page.
+  Klip's `collection` holds falls and friend clips back, `import-klip-ski.py` refuses a
+  collection that contains any, and `showcaseClips()` drops them again as a last guard. A
+  linked sequence is only offered whole when none of its parts is a fall or friend clip.
 * **Picks and order:** a starred best, then his 1–5 rating, then Klip's own ranking.
 * **Not shown:** clips he kept only as personal memories (rated 1–2) unless Klip exports them
   with `--purpose highlight keep memory`; clips he both kept and skipped in different reviews

@@ -38,6 +38,7 @@ PUBLIC = ROOT / "public" / "ski"
 CACHE = ROOT / ".cache" / "import-klip-ski.json"   # which source each placed file came from
 VERSION = "klip-site-collection-v1"
 SAFE_NAME = re.compile(r"^[\w-]+\.(mp4|jpg)$")
+PRIVATE_LABELS = {"friend"}  # someone Sid knows is in it: never on the site
 REPO_BUDGET_MB = 250
 
 
@@ -106,6 +107,13 @@ def main(argv=None) -> int:
     if doc.get("version") != VERSION or doc.get("sport") != "ski":
         print(f"not a Klip ski collection ({doc.get('version')}, {doc.get('sport')})", file=sys.stderr)
         return 2
+    private = [c["id"] for c in doc["clips"]
+               if c.get("failure") or set(c.get("labels") or []) & PRIVATE_LABELS]
+    if private:
+        print(f"refusing: {len(private)} clips are falls or have a friend in them, which never "
+              "go on the site. Re-run Klip `collection` without --include-falls / "
+              "--include-friends.", file=sys.stderr)
+        return 2
     out_dir = (args.media_out.expanduser() if args.media_out else PUBLIC)
     base = args.media_base.rstrip("/")
 
@@ -149,7 +157,7 @@ def main(argv=None) -> int:
     total = sum((folder / "media" / n).stat().st_size for n in wanted)
     unused = sorted(p.name for p in out_dir.glob("*") if p.is_file()
                     and p.name not in wanted) if out_dir.is_dir() else []
-    summary = {"clips": len(clips), "failures": sum(1 for c in clips if c["failure"]),
+    summary = {"clips": len(clips),
                "reel": bool(reel), "files": len(wanted), "sourceMB": round(total / 2**20, 1),
                "mediaFolder": str(out_dir), "unusedFiles": unused, "dryRun": args.dry_run}
     if args.dry_run:

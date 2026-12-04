@@ -2,7 +2,7 @@ import { z } from 'zod/v3';
 import collectionJson from './skiCollection.json';
 import { categoryFor, type SkiCategory } from './skiCategories';
 
-export { categoryFor, YARD_SALE_PATH, type SkiCategory } from './skiCategories';
+export { categoryFor, type SkiCategory } from './skiCategories';
 export { formatDate, formatSeconds, whereOf } from './skiFormat';
 
 /**
@@ -13,8 +13,9 @@ export { formatDate, formatSeconds, whereOf } from './skiFormat';
  * "best" picks. Klip's `collection --sport ski` exports that as skiCollection.json, and
  * scripts/import-klip-ski.py brings it here. Nothing on these pages is a model's guess.
  *
- * Crashes are kept apart: they never appear in picks, categories or days, only on the
- * unlisted yard-sale page.
+ * Falls and clips with a friend in them are never shown (Sid's decisions): Klip holds them
+ * back from the collection, the importer refuses a collection that has any, and the helpers
+ * below drop them again if an older file still carries them.
  */
 
 const Sequence = z.object({
@@ -101,14 +102,14 @@ export function byPreference(a: SkiClip, b: SkiClip): number {
   return Number(b.best) - Number(a.best) || (b.stars ?? 0) - (a.stars ?? 0) || a.rank - b.rank;
 }
 
-/** Clips that belong on the public pages: everything that is not a crash. */
-export function showcaseClips(c: SkiCollection = skiCollection): SkiClip[] {
-  return c.clips.filter((clip) => !clip.failure).sort(byPreference);
-}
+/** Labels that keep a clip off the site entirely: someone Sid knows is in it. */
+export const PRIVATE_LABELS: readonly string[] = ['friend'];
 
-/** The crashes, best (or worst) first. Only the yard-sale page shows these. */
-export function failureClips(c: SkiCollection = skiCollection): SkiClip[] {
-  return c.clips.filter((clip) => clip.failure).sort(byPreference);
+/** Clips that may be shown: never a fall, never one with a friend in it. */
+export function showcaseClips(c: SkiCollection = skiCollection): SkiClip[] {
+  return c.clips
+    .filter((clip) => !clip.failure && !clip.labels.some((l) => PRIVATE_LABELS.includes(l)))
+    .sort(byPreference);
 }
 
 /** Starred best, then anything rated 5; at most `limit`. */
@@ -123,7 +124,7 @@ export type CategorySummary = SkiCategory & { count: number; cover: SkiClip; sec
 /** Every category with at least one public clip, in taxonomy order. */
 export function categories(c: SkiCollection = skiCollection): CategorySummary[] {
   const shown = showcaseClips(c);
-  return c.taxonomy.categories.flatMap((id) => {
+  return c.taxonomy.categories.filter((id) => !PRIVATE_LABELS.includes(id)).flatMap((id) => {
     const clips = shown.filter((clip) => clip.labels.includes(id));
     if (!clips.length) return [];
     return [{ ...categoryFor(id), count: clips.length, cover: clips[0], seconds: clips.reduce((s, x) => s + x.durationS, 0) }];
@@ -175,6 +176,5 @@ export function stats(c: SkiCollection = skiCollection) {
     days: skiDays(c).length,
     categories: categories(c).length,
     seconds: shown.reduce((s, x) => s + x.durationS, 0),
-    failures: failureClips(c).length,
   };
 }
