@@ -30,8 +30,12 @@ export type LineupArtist = {
 };
 
 export type Theme = {
-  /** One or two words on the flyer. */
+  /** The festival's name: a pun on Sid / Siddhartha / Hulyalkar. */
   name: string;
+  /** What the year was, in a word or two (the flyer's subtitle). */
+  vibe: string;
+  /** The pun, explained in one line. */
+  nod: string;
   /** What the year sounded like, for the caption. */
   tagline: string;
   bg: string;
@@ -43,20 +47,23 @@ export type Theme = {
 };
 
 export const THEMES: Record<number, Theme> = {
-  2014: { name: 'Mixtape', tagline: 'Lil Wayne, A$AP Rocky and Kanye, with Tiësto and Avicii sneaking in.', bg: '#141210', ink: '#f2e6c9', accent: '#d9a441', art: 'tape', font: 'condensed' },
-  2015: { name: 'Driving', tagline: 'A playlist called Driving and a car full of Drake, A$AP and Fetty Wap.', bg: '#1a0f1f', ink: '#ffe3c2', accent: '#ff7a59', art: 'road', font: 'grotesk' },
-  2016: { name: 'Summer16', tagline: 'Watsky and Vince Staples, then The Chainsmokers and Flume, then off to college.', bg: '#0d1b2a', ink: '#fdf0d5', accent: '#ff9f68', art: 'sunset', font: 'rounded' },
-  2017: { name: 'Main stage', tagline: 'The first full year in San Diego. Marshmello, Kygo, R3HAB: big rooms and big drops.', bg: '#06101f', ink: '#ffffff', accent: '#3ad1ff', art: 'mainstage', font: 'condensed' },
-  2018: { name: 'Awake', tagline: 'Gryffin and Lucas & Steve, and Illenium’s Awake tour at Bill Graham.', bg: '#160c1c', ink: '#fbe8ff', accent: '#f6a6c1', art: 'sunrise', font: 'serif' },
-  2019: { name: 'Ascend', tagline: 'The melodic year. Illenium nine times in the top 100, Ultra, EDC and the Ascend tour.', bg: '#050a1a', ink: '#e8f6ff', accent: '#7ef0d0', art: 'aurora', font: 'rounded' },
-  2020: { name: 'Livestream', tagline: 'Almost no shows. Trivecta, Egzod and ROY KNOX through headphones, and Subtronics creeping in.', bg: '#08070f', ink: '#d9d5ff', accent: '#a78bfa', art: 'stream', font: 'mono' },
-  2021: { name: 'Return', tagline: 'Illenium and William Black on repeat, and MitiS at the Hollywood Palladium.', bg: '#0f1412', ink: '#f2fff8', accent: '#9be564', art: 'return', font: 'serif' },
-  2022: { name: 'Stereo Live', tagline: 'Houston and Stereo Live. Trivecta still topped Wrapped, but Subtronics took over the library.', bg: '#1a0805', ink: '#fff1e6', accent: '#ff5a1f', art: 'heat', font: 'condensed' },
-  2023: { name: 'Riddim', tagline: 'The heaviest year. Mox Jade on top of Wrapped, Kompany and Teminite all over the library, and Electric Zoo.', bg: '#060b05', ink: '#eaffd9', accent: '#b6ff3b', art: 'toxic', font: 'mono' },
-  2024: { name: 'Wonk', tagline: 'Back in the Bay. Subtronics and Afinity on top, with GRiZ and Tape B pulling toward funk and wonk.', bg: '#130a1f', ink: '#fff6d6', accent: '#ffcf33', art: 'wonk', font: 'rounded' },
-  2025: { name: 'Wobbleland', tagline: 'HEYZ and DENNETT at the top of Wrapped, and two days at the Cow Palace.', bg: '#0b0716', ink: '#f3eaff', accent: '#ff4fd8', art: 'wobble', font: 'grotesk' },
-  2026: { name: 'Now', tagline: 'TYNAN, Capochino, Tape B, TVBOO. Still being written.', bg: '#05080c', ink: '#eef6ff', accent: '#66e3ff', art: 'now', font: 'mono' },
+  2014: { name: 'Sid·e A', vibe: 'Mixtape', nod: 'The A-side of the tape, and of me.', tagline: 'Lil Wayne, A$AP Rocky and Kanye, with Tiësto and Avicii sneaking in.', bg: '#141210', ink: '#f2e6c9', accent: '#d9a441', art: 'tape', font: 'condensed' },
+  2015: { name: 'Sidecar', vibe: 'Driving', nod: 'Riding shotgun to a playlist called Driving.', tagline: 'A playlist called Driving and a car full of Drake, A$AP and Fetty Wap.', bg: '#1a0f1f', ink: '#ffe3c2', accent: '#ff7a59', art: 'road', font: 'grotesk' },
+  2016: { name: 'Sidsummer', vibe: 'Summer16', nod: 'A midsummer before college, Sid-style.', tagline: 'Watsky and Vince Staples, then The Chainsmokers and Flume, then off to college.', bg: '#0d1b2a', ink: '#fdf0d5', accent: '#ff9f68', art: 'sunset', font: 'rounded' },
+  2017: { name: 'Sidchella', vibe: 'Main stage', nod: 'Coachella-sized drops, before I had been to a single festival.', tagline: 'The first full year in San Diego. Marshmello, Kygo, R3HAB: big rooms and big drops.', bg: '#06101f', ink: '#ffffff', accent: '#3ad1ff', art: 'mainstage', font: 'condensed' },
+  2018: { name: 'Siddhartha Awake', vibe: 'Awake', nod: 'My name is the Buddha’s, and this was the year the music woke up.', tagline: 'Gryffin and Lucas & Steve, and Illenium’s Awake tour at Bill Graham.', bg: '#160c1c', ink: '#fbe8ff', accent: '#f6a6c1', art: 'sunrise', font: 'serif' },
+  2019: { name: 'Electric Sid Carnival', vibe: 'Ascend', nod: 'My first EDC, so the year takes its name.', tagline: 'The melodic year. Illenium nine times in the top 100, Ultra, EDC and the Ascend tour.', bg: '#050a1a', ink: '#e8f6ff', accent: '#7ef0d0', art: 'aurora', font: 'rounded' },
+  2020: { name: 'Sid-In', vibe: 'Livestream', nod: 'A sit-in: every set from the couch.', tagline: 'Almost no shows. Trivecta, Egzod and ROY KNOX through headphones, and Subtronics creeping in.', bg: '#08070f', ink: '#d9d5ff', accent: '#a78bfa', art: 'stream', font: 'mono' },
+  2021: { name: 'Return of the Sid', vibe: 'Return', nod: 'Back on a dance floor after the year without shows.', tagline: 'Illenium and William Black on repeat, and MitiS at the Hollywood Palladium.', bg: '#0f1412', ink: '#f2fff8', accent: '#9be564', art: 'return', font: 'serif' },
+  2022: { name: 'Hulyabaloo', vibe: 'Stereo Live', nod: 'Houston, and a hullabaloo every weekend.', tagline: 'Houston and Stereo Live. Trivecta still topped Wrapped, but Subtronics took over the library.', bg: '#1a0805', ink: '#fff1e6', accent: '#ff5a1f', art: 'heat', font: 'condensed' },
+  2023: { name: 'Siddim', vibe: 'Riddim', nod: 'Riddim, with a Sid in it.', tagline: 'The heaviest year. Mox Jade on top of Wrapped, Kompany and Teminite all over the library, and Electric Zoo.', bg: '#060b05', ink: '#eaffd9', accent: '#b6ff3b', art: 'toxic', font: 'mono' },
+  2024: { name: 'Sid Wonka', vibe: 'Wonk', nod: 'Wonk, funk and a golden ticket back to the Bay.', tagline: 'Back in the Bay. Subtronics and Afinity on top, with GRiZ and Tape B pulling toward funk and wonk.', bg: '#130a1f', ink: '#fff6d6', accent: '#ffcf33', art: 'wonk', font: 'rounded' },
+  2025: { name: 'Wobble Side Story', vibe: 'Wobbleland', nod: 'The Wobbleland year, told from my side.', tagline: 'HEYZ and DENNETT at the top of Wrapped, and two days at the Cow Palace.', bg: '#0b0716', ink: '#f3eaff', accent: '#ff4fd8', art: 'wobble', font: 'grotesk' },
+  2026: { name: 'Sid·e B', vibe: 'Now', nod: 'The B-side, still recording.', tagline: 'TYNAN, Capochino, Tape B, TVBOO. Still being written.', bg: '#05080c', ink: '#eef6ff', accent: '#66e3ff', art: 'now', font: 'mono' },
 };
+
+/** The series every yearly festival belongs to. */
+export const SERIES = 'Hulyalkarnival';
 
 export const LINEUP_YEARS = Object.keys(THEMES).map(Number);
 
@@ -97,6 +104,8 @@ export type Lineup = {
   stats: { adds: number; newArtists: number; shows: number; wrappedTop?: { title: string; artist: string; trackId: string } };
   wrappedPlaylist?: string;
   prep: { playlist: Playlist; concert: Concert }[];
+  /** Playlists I started that year (my crates), biggest first. */
+  crates: Playlist[];
   sources: ('wrapped' | 'library' | 'shows')[];
 };
 
@@ -164,6 +173,7 @@ export function lineupFor(year: number): Lineup {
     },
     wrappedPlaylist: wrappedPlaylists[year],
     prep,
+    crates: playlists.filter((p) => p.from === year && p.id !== 'liked' && !/^tmp\b/i.test(p.name)).sort((a, b) => b.tracks - a.tracks),
     sources,
   };
 }

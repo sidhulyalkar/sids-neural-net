@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LINEUP_YEARS, lineupFor, lineups, PREP, THEMES } from '../src/data/lineups';
+import { LINEUP_YEARS, lineupFor, lineups, PREP, SERIES, THEMES } from '../src/data/lineups';
 import { libraryYears, playlists, wrapped } from '../src/data/spotify';
 
 const sid = /^[0-9A-Za-z]{22}$/;
@@ -44,4 +44,19 @@ test('shows that year light up artists, and prep playlists land on their show', 
   assert.ok(l19.find((a) => a.name === 'Illenium')?.live.some((c) => c.id === 'edc-2019'));
   assert.equal(PREP.length, PREP.filter((p) => playlists.some((x) => x.id === p.playlist)).length);
   assert.ok(lineupFor(2025).prep.some((p) => p.concert.id === 'wobbleland-2025'));
+});
+
+test('every edition has a Sid pun, a plain vibe and a nod, and names are unique', () => {
+  const names = Object.values(THEMES).map((t) => t.name);
+  assert.equal(new Set(names).size, names.length);
+  for (const t of Object.values(THEMES)) {
+    assert.match(t.name, /sid|hulya/i, t.name);
+    assert.ok(t.vibe && t.nod, t.name);
+  }
+  assert.match(SERIES, /hulyalkar/i);
+});
+
+test('crates are the playlists started that year, never the hidden one', () => {
+  assert.ok(lineupFor(2023).crates.some((c) => c.name === 'EZØØ 2023 ™'));
+  for (const l of lineups()) for (const c of l.crates) assert.ok(c.from === l.year && c.id !== 'liked' && c.name !== '8==D');
 });

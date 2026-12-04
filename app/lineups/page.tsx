@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
 import { LineupGallery, type GalleryYear, type Resident } from '@/components/lineups/LineupGallery';
-import { lineups } from '@/src/data/lineups';
+import { lineups, SERIES } from '@/src/data/lineups';
 import { scSearch } from '@/src/data/music';
 import { spotifyLibrary } from '@/src/data/spotify';
 
 export const metadata: Metadata = {
   title: 'Lineups',
-  description: 'A festival flyer for every year of my listening since 2014, billed from my Spotify Wrapped, the songs I saved and the shows I went to.',
+  description: 'The Hulyalkarnival: a festival flyer for every year of my listening since 2014, billed from my Spotify Wrapped, the songs I saved and the shows I went to.',
   alternates: { canonical: '/lineups' },
   openGraph: {
     title: 'Lineups | Sids Neural Net',
@@ -28,7 +28,8 @@ function galleryData() {
     })),
     stats: l.stats,
     wrappedPlaylist: l.wrappedPlaylist,
-    prep: l.prep.map((p) => ({ playlistId: p.playlist.id, tracks: p.playlist.tracks, concertId: p.concert.id, concertTitle: p.concert.title })),
+    prep: l.prep.map((p) => ({ playlistId: p.playlist.id, playlistName: p.playlist.name, tracks: p.playlist.tracks, concertId: p.concert.id, concertTitle: p.concert.title })),
+    crates: l.crates.map((c) => ({ id: c.id, name: c.name, tracks: c.tracks, top: c.top.slice(0, 3) })),
     sources: l.sources,
   }));
   const seen = new Map<string, Resident>();
@@ -53,10 +54,10 @@ export default function LineupsPage() {
         <div className="max-w-2xl border-l border-cyan/25 pl-5 lg:col-span-7">
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan/70">one festival a year · {first} – {last}</p>
           <p className="mt-3 text-sm leading-7 text-text-secondary">
-            If every year of my listening were a festival, this is who would play it. Each bill comes from my Spotify Wrapped, what I
-            actually played most, and from every song I saved to my playlists that year, dated by when I added it. Before 2017 there
-            is no Wrapped, so those years come from the library alone. Each year gets its own flyer; open one and pick a name to hear
-            them.
+            If every year of my listening were a festival, this is who would play it. Welcome to the <span className="text-white/85">{SERIES}</span>: thirteen
+            editions, each with a name only I could get away with. Each bill comes from my Spotify Wrapped, what I actually played most, and from every song I
+            saved to my playlists that year, dated by when I added it. Before 2017 there is no Wrapped, so those years come from the library alone. Open a flyer
+            and pick a name to hear them.
           </p>
           <p className="mt-3 text-[13px] text-white/45">
             For the nights themselves, see the{' '}
@@ -83,7 +84,7 @@ export default function LineupsPage() {
       </section>
 
       <div className="mt-14">
-        <LineupGallery years={years} residents={residents} />
+        <LineupGallery years={years} residents={residents} series={SERIES} />
       </div>
 
       <nav className="mt-20 flex flex-wrap gap-6 border-t border-white/8 pt-8 font-mono text-[10px] uppercase tracking-[0.16em]">

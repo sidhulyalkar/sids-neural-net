@@ -28,7 +28,29 @@ open.spotify.com, scroll the virtualised tracklist, and collect `[data-testid="t
 Spotify connector's search ("Your Top Songs 2026"). Regenerate `spotify.ts` with the same shapes and
 run `node --import tsx --test tests/lineups.test.ts`.
 
+## Names
+
+Every year is an edition of the **Hulyalkarnival**, with a festival name that puns on Sid, Siddhartha or
+Hulyalkar (`THEMES[year].name`). `vibe` keeps the plain word for the year and `nod` explains the pun.
+
+| Year | Festival | Vibe |
+|---|---|---|
+| 2014 | Sid·e A | Mixtape |
+| 2015 | Sidecar | Driving |
+| 2016 | Sidsummer | Summer16 |
+| 2017 | Sidchella | Main stage |
+| 2018 | Siddhartha Awake | Awake |
+| 2019 | Electric Sid Carnival | Ascend |
+| 2020 | Sid-In | Livestream |
+| 2021 | Return of the Sid | Return |
+| 2022 | Hulyabaloo | Stereo Live |
+| 2023 | Siddim | Riddim |
+| 2024 | Sid Wonka | Wonk |
+| 2025 | Wobble Side Story | Wobbleland |
+| 2026 | Sid·e B | Now |
+
 ## Privacy
 
-Spotify playlist names are not shown (only Spotify's own "Your Top Songs" lists and links to prep
-playlists, described by their show). SoundCloud profiles are linked only when verified, as on /concerts.
+Sid OK'd showing both SoundCloud and Spotify playlist names (2026-12-03), except the `8==D` SoundCloud
+playlist. Each flyer lists the playlists he started that year and names the prep playlist for a show.
+SoundCloud profiles are linked only when verified, as on /concerts.
