@@ -60,3 +60,33 @@ test('crates are the playlists started that year, never the hidden one', () => {
   assert.ok(lineupFor(2023).crates.some((c) => c.name === 'EZØØ 2023 ™'));
   for (const l of lineups()) for (const c of l.crates) assert.ok(c.from === l.year && c.id !== 'liked' && c.name !== '8==D');
 });
+
+test('every year has its own poster style, typeface pairing and layout', async () => {
+  const { POSTER } = await import('../components/lineups/posterStyles');
+  for (const y of LINEUP_YEARS) assert.ok(POSTER[y], `poster for ${y}`);
+  const layouts = LINEUP_YEARS.map((y) => POSTER[y].layout);
+  assert.equal(new Set(layouts).size, layouts.length);
+  const heroes = LINEUP_YEARS.map((y) => POSTER[y].hero.family.split(',')[0]);
+  assert.ok(new Set(heroes).size >= 12, 'nearly every year has its own display face');
+  for (const y of LINEUP_YEARS) assert.match(POSTER[y].lineage, /^After /);
+});
+
+test('artist links are verified handles keyed to billed Spotify IDs, and fallbacks are searches', async () => {
+  const { artistLinks } = await import('../src/data/artistLinks');
+  const { linksFor } = await import('../components/lineups/ArtistCard');
+  const billed = new Set(lineups().flatMap((l) => l.tiers.flatMap((t) => t.artists.map((a) => a.spotify))));
+  const ids = Object.keys(artistLinks);
+  assert.ok(ids.length >= 200);
+  for (const id of ids) {
+    assert.ok(billed.has(id), id);
+    const l = artistLinks[id];
+    for (const v of [l.ig, l.sc, l.x, l.tt, l.bc]) if (v) assert.doesNotMatch(v, /[\s/?#]|^https?:/);
+    if (l.yt) assert.match(l.yt, /^UC[\w-]{22}$/);
+  }
+  const a = lineupFor(2019).tiers[0].artists.find((x) => x.name === 'Illenium')!;
+  const L = linksFor({ ...a, soundcloudUrl: 'https://soundcloud.com/illeniumofficial', verified: true }, artistLinks[a.spotify]);
+  assert.equal(L.listen[0].href, `https://open.spotify.com/artist/${a.spotify}`);
+  assert.ok(L.follow.some((x) => x.label === 'Instagram' && x.verified));
+  const unknown = linksFor({ ...a, name: 'Nobody Known', soundcloudUrl: '', verified: false }, undefined);
+  for (const x of [...unknown.listen, ...unknown.follow, ...unknown.dig]) assert.ok(x.verified ? x.label === 'Spotify' : /search|results/.test(x.href), x.href);
+});
