@@ -15,7 +15,7 @@ try {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
     const errors = [], requests = new Set();
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', e => errors.push({ route: new URL(page.url()).pathname, message: e.message }));
     page.on('request', r => { requests.add(new URL(r.url()).pathname); });
     await page.goto(base + '/photography/wild', { waitUntil: 'domcontentloaded' });
     const opener = page.getByRole('button', { name: /: open photo$/ }).first();
@@ -36,6 +36,7 @@ try {
     await photo.waitFor({ state: 'detached' });
     assert.ok(await opener.evaluate(el => el === document.activeElement));
     await page.screenshot({ path: out + '/wild-' + viewport.width + '.png' });
+    assert.deepEqual(errors, [], 'wildlife route hydration and viewer');
     requests.clear();
     await page.goto(base + '/photography/marine', { waitUntil: 'domcontentloaded' });
     const play = page.getByRole('button', { name: 'Play the reel', exact: true });
