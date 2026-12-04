@@ -53,7 +53,7 @@ export async function runCaptureBrowserFixtures() {
     check(!unavailable.ok && unavailable.code === 'unavailable', 'ineligible camera accepted capture');
     eligible = true; port.enter(); port.enter();
     port.setZoom(9);
-    check(camera.zoom === 5, 'zoom clamp or idempotent enter failed');
+    check(Number(camera.zoom) === 5, 'zoom clamp or idempotent enter failed');
     port.setZoom(1);
     const positive = await port.capture(signal);
     check(positive.ok, 'positive capture failed');
@@ -90,7 +90,7 @@ export async function runCaptureBrowserFixtures() {
     check(!staleResult.ok && staleResult.code === 'cancelled', 'stale epoch returned result');
     port.setZoom(2);
     port.exit();
-    check(camera.zoom === 1.25, 'camera zoom not restored');
+    check(Number(camera.zoom) === 1.25, 'camera zoom not restored');
     check((await journal.list()).length === 2, 'cancelled capture affected journal');
     results.lifecycle = { busy:true, aborted:true, stale:true, zoomRestored:true };
     port.enter();
