@@ -59,6 +59,28 @@ try {
     await theatre.waitFor({ state: 'detached' });
     assert.deepEqual(errors, []);
     evidence.push({ viewport, thumbnailFirst: true, posterOnlyReducedMotion: true, explicitPlayback: true, backgroundPaused: true, errors });
+    await page.goto(base + '/travel', { waitUntil: 'domcontentloaded' });
+    const map = page.getByRole('region', { name: 'Map of places' });
+    await map.waitFor();
+    const trips = map.getByRole('button', { name: /^Trips/ });
+    const links = map.locator('ol a');
+    await trips.waitFor();
+    await page.waitForFunction(() => document.querySelector('section[aria-label="Map of places"] ol a'));
+    const all = await links.count();
+    await trips.click();
+    await page.waitForFunction(n => document.querySelectorAll('section[aria-label="Map of places"] ol a').length < n, all);
+    assert.equal(await trips.getAttribute('aria-pressed'), 'false');
+    await trips.click();
+    await page.waitForFunction(n => document.querySelectorAll('section[aria-label="Map of places"] ol a').length === n, all);
+    await map.locator('canvas').waitFor({ timeout: 30000 });
+    await page.screenshot({ path: out + '/travel-' + viewport.width + '.png' });
+    const story = page.locator('a[href="/travel/costa-rica-2023"]').first();
+    await story.focus();
+    await story.press('Enter');
+    await page.waitForURL('**/travel/costa-rica-2023');
+    await page.getByRole('heading', { name: /costa rica/i }).first().waitFor();
+    assert.deepEqual(errors, []);
+    evidence.push({ viewport, travelFilters: true, globeMounted: true, keyboardTripNavigation: true, errors });
     await page.close();
   }
 } finally {
