@@ -76,13 +76,20 @@ export function WildLensVisitorJournal({ open, onClose, animals, regions, journa
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
   }, [open]);
+  const invalidateRefresh = useCallback(() => { generation.current++; }, []);
   useEffect(() => {
     if (!open) return;
-    void refresh();
-    const onFocus = () => { void refresh(); };
+    let cancelled = false;
+    // Start the external storage read after the effect has registered cleanup.
+    queueMicrotask(() => { if (!cancelled) void refresh(); });
+    const onFocus = () => { if (!cancelled) void refresh(); };
     window.addEventListener("focus", onFocus);
-    return () => { generation.current++; window.removeEventListener("focus", onFocus); };
-  }, [open, refresh, revision]);
+    return () => {
+      cancelled = true;
+      invalidateRefresh();
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [open, refresh, revision, invalidateRefresh]);
   const animalNames = useMemo(() => new Map(animals.map(a => [a.id, a.name])), [animals]);
   const regionNames = useMemo(() => new Map(regions.map(r => [r.id, r.name])), [regions]);
   const progress = useMemo(() => discoveryProgress(captures, animals, regions), [captures, animals, regions]);
