@@ -60,6 +60,20 @@ try {
     await theatre.waitFor({ state: 'detached' });
     assert.deepEqual(errors, []);
     evidence.push({ viewport, thumbnailFirst: true, posterOnlyReducedMotion: true, explicitPlayback: true, backgroundPaused: true, errors });
+    // A live motion-preference change must affect autoplay without a reload.
+    await page.goto(base + '/photography/marine', { waitUntil: 'domcontentloaded' });
+    const reelPlay = page.getByRole('button', { name: 'Play the reel', exact: true });
+    await reelPlay.waitFor();
+    await reelPlay.scrollIntoViewIfNeeded();
+    assert.equal(await page.locator('video').count(), 0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.getByRole('button', { name: 'Pause the reel', exact: true }).waitFor();
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('video')).some(v => !v.paused && v.readyState >= 2), null, { timeout: 30000 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await reelPlay.waitFor();
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('video')).every(v => v.paused));
+    assert.deepEqual(errors, [], 'live motion-preference change');
+    evidence.push({ viewport, liveMotionPreference: true });
     await page.goto(base + '/travel', { waitUntil: 'domcontentloaded' });
     const map = page.getByRole('region', { name: 'Map of places' });
     await map.waitFor();
