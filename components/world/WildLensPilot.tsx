@@ -3,15 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, BookOpen, X } from "lucide-react";
 import type { CaptureFailure, WildLensCapture, WildLensPort } from "@/lib/world/wildlens/contracts";
-import { WILDLENS_PILOT_CATALOG } from "@/lib/world/wildlens/pilotCatalog";
+import { ALPINE_CAPTURE_CATALOG } from "@/lib/world/wildlens/alpinePilot";
 import { saveWildLensCapture } from "@/lib/world/wildlens/journalAdapter";
 import type { VisitorJournal } from "@/lib/world/wildlens/visitorJournal";
 import styles from "./wildlensPilot.module.css";
-
-// Only the species with installed capture targets contribute to pilot progress.
-export const ALPINE_CAPTURE_CATALOG = WILDLENS_PILOT_CATALOG.filter(a =>
-  a.id === "american-pika" || a.id === "snowshoe-hare");
-export const ALPINE_CAPTURE_REGIONS = [{ id: "mountain", name: "Granite ridge" }];
 
 const failureMessage: Record<CaptureFailure, string> = {
   busy: "A photograph is already being captured.",

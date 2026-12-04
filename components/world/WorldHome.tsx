@@ -6,8 +6,7 @@ import type {Trick} from "@/lib/world/scooter/simulation";
 import {Bike, ChevronDown, Disc3, MountainSnow, Waves, Trees, Camera, BookOpen} from "lucide-react";
 import type { WildLensPort } from "@/lib/world/wildlens/contracts";
 import { createWildLensJournal } from "@/lib/world/wildlens/journalAdapter";
-import { WildLensPilot, ALPINE_CAPTURE_CATALOG, ALPINE_CAPTURE_REGIONS } from "./WildLensPilot";
-import { WildLensVisitorJournal } from "./WildLensVisitorJournal";
+import { ALPINE_CAPTURE_CATALOG, ALPINE_CAPTURE_REGIONS } from "@/lib/world/wildlens/alpinePilot";
 import wildLensStyles from "./wildlensPilot.module.css";
 
 import dynamic from "next/dynamic";
@@ -52,6 +51,8 @@ import {
 import styles from "./world.module.css";
 
 const WorldScene = dynamic(() => import("./WorldScene"), { ssr: false });
+const WildLensPilot = dynamic(() => import("./WildLensPilot").then(m => m.WildLensPilot), { ssr: false });
+const WildLensVisitorJournal = dynamic(() => import("./WildLensVisitorJournal").then(m => m.WildLensVisitorJournal), { ssr: false });
 // Publicly available crop of the Erik Jepsen lightning photograph.
 // Click through to the source post showing the full image.
 const GEISEL_PHOTO = "https://standardsmichigan.com/wp-content/uploads/2019/08/Lightning-strikes-last-night-over-Geisel-Library.-Photo-by-Erik-Jepsen-UC-San-Diego-california-facebook-timeline-1922-721-700x300.jpg";
@@ -290,7 +291,11 @@ export function WorldHome({ content }: { content: WorldContent }) {
   const [wildLensPort, setWildLensPort] = useState<WildLensPort | null>(null);
   const [wildLensJournal] = useState(createWildLensJournal);
   const [wildLensRevision, setWildLensRevision] = useState(0);
-  const closeWildLens = useCallback(() => { wildLensPort?.exit(); setWildLensMode(null); }, [wildLensPort]);
+  const wildLensTrigger = useRef<HTMLButtonElement | null>(null);
+  const closeWildLens = useCallback(() => {
+    wildLensPort?.exit(); setWildLensMode(null);
+    requestAnimationFrame(() => wildLensTrigger.current?.focus());
+  }, [wildLensPort]);
   const [command, setCommand] = useState<WorldCommand | null>(null);
   const worldRoot = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -736,8 +741,8 @@ export function WorldHome({ content }: { content: WorldContent }) {
              </nav>
            )}
           {wildLensEnabled && entered && !failed && !worldGameActive && !panel && <div className={wildLensStyles.tools} role="group" aria-label="WildLens alpine pilot">
-            <button type="button" aria-haspopup="dialog" disabled={!ready || !wildLensPort || quiet || region !== "mountain" || aquatic !== "land" || activity !== "run" || scooterSelected || galleryPhase !== "outside"} onClick={() => setWildLensMode("camera")}><Camera size={17} aria-hidden="true" /> Camera</button>
-            <button type="button" aria-haspopup="dialog" onClick={() => setWildLensMode("journal")}><BookOpen size={17} aria-hidden="true" /> Journal</button>
+            <button type="button" aria-haspopup="dialog" disabled={!ready || !wildLensPort || quiet || region !== "mountain" || aquatic !== "land" || activity !== "run" || scooterSelected || galleryPhase !== "outside"} onClick={e => { wildLensTrigger.current = e.currentTarget; setWildLensMode("camera"); }}><Camera size={17} aria-hidden="true" /> Camera</button>
+            <button type="button" aria-haspopup="dialog" onClick={e => { wildLensTrigger.current = e.currentTarget; setWildLensMode("journal"); }}><BookOpen size={17} aria-hidden="true" /> Journal</button>
           </div>}
         </div>
       </header>
@@ -949,8 +954,8 @@ export function WorldHome({ content }: { content: WorldContent }) {
       )}
       {wildLensMode === "camera" && <WildLensPilot port={wildLensPort} journal={wildLensJournal} onClose={closeWildLens}
         onSaved={() => setWildLensRevision(n => n + 1)} onJournal={() => { wildLensPort?.exit(); setWildLensMode("journal"); }} />}
-      <WildLensVisitorJournal open={wildLensMode === "journal"} onClose={closeWildLens} animals={ALPINE_CAPTURE_CATALOG}
-        regions={ALPINE_CAPTURE_REGIONS} journal={wildLensJournal} revision={wildLensRevision} scopeLabel="Alpine pilot" />
+      {wildLensMode === "journal" && <WildLensVisitorJournal open onClose={closeWildLens} animals={ALPINE_CAPTURE_CATALOG}
+        regions={ALPINE_CAPTURE_REGIONS} journal={wildLensJournal} revision={wildLensRevision} scopeLabel="Alpine pilot" />}
       <dialog
         ref={dialog}
         className={`${styles.dialog} ${photo || museumPhoto || panel === "trident-lagoon" ? styles.photoDialog : ""}`}
