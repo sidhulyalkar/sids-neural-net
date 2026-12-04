@@ -26,7 +26,7 @@ function Card({ animal, index }: { animal: WildAnimal; index: number }) {
   const tag = confidenceLabel[animal.confidence];
   const more = animal.photos.length - 1;
   return (
-    <figure className="m-0">
+    <figure id={animal.id} className="m-0 scroll-mt-24">
       <WildOpen index={index} label={`${animal.commonName}: open photo`}>
         <span className="relative block">
           {/* eslint-disable-next-line @next/next/no-img-element */}

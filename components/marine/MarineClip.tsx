@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Maximize2, Pause, Play } from 'lucide-react';
-import { useReducedMotion } from 'framer-motion';
+import { useMediaReducedMotion } from './useMediaReducedMotion';
 import type { MarineMedia } from '@/src/data/marineEncounters';
 import { useTheatre } from './MarineTheatre';
 
@@ -28,7 +28,7 @@ export function MarineClip({
 }) {
   const frame = useRef<HTMLDivElement | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMediaReducedMotion();
   const theatre = useTheatre();
   const [armed, setArmed] = useState(false);
   const [visible, setVisible] = useState(false);
