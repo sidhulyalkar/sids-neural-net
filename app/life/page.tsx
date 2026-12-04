@@ -37,6 +37,21 @@ export default function LifePage() {
           <h2 className="mt-2 text-xl text-text-primary">Brain, body and shared adventures</h2>
           <p className="mt-2 text-sm text-text-secondary">Explore the neural observatory and the research behind movement, behavior and life with Shasta.</p>
         </Link>
+        {/* Travels */}
+        <Link
+          href="/travel"
+          className="node-shell group flex items-center justify-between gap-4 p-5 transition hover:border-cyan/30"
+        >
+          <span>
+            <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/60">the story so far</span>
+            <span className="mt-1 block text-lg font-light tracking-tight text-text-primary">Travels</span>
+            <span className="mt-1 block text-sm text-text-secondary">
+              Every trip and the places I have lived, from San Diego to Vietnam, on a globe.
+            </span>
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-text-secondary transition group-hover:text-cyan">enter →</span>
+        </Link>
+
         {/* Shasta Section */}
         <section className="node-shell p-5">
           <div className="flex flex-col sm:flex-row gap-5">
