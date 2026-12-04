@@ -45,3 +45,11 @@ test('skipped stages, unknown IDs and duplicate readiness records are rejected',
   assert.ok(auditReadiness(wildAnimals, [{ archiveId: 'invented', proofs: {} }], sha).errors.some(e => e.startsWith('unknown readiness')));
   assert.ok(auditReadiness(wildAnimals, [full, full], sha).errors.some(e => e.startsWith('duplicate readiness')));
 });
+
+test('malformed and invalid readiness never inflate completion counts', () => {
+  assert.equal(auditReadiness(wildAnimals, [full, full], sha).complete.length, 0);
+  assert.equal(auditReadiness(wildAnimals, [{ ...full, proofs: { ...full.proofs, unknown: proof } }], sha).complete.length, 0);
+  assert.equal(auditReadiness(wildAnimals, null, sha).errors.length, 1);
+  assert.equal(auditReadiness(wildAnimals, [null], sha).errors.length, 1);
+  assert.equal(auditReadiness(wildAnimals, [{ archiveId: full.archiveId, proofs: [] }], sha).errors.length, 1);
+});

@@ -33,28 +33,39 @@ export function auditReadiness(animals, records, candidateSha) {
   const errors = [];
   const counts = Object.fromEntries(stages.map(stage => [stage, 0]));
   const seen = new Set();
+  const invalid = new Set();
   const complete = [];
-  const ready = {};
-  if (!/^[0-9a-f]{40}$/.test(candidateSha)) errors.push("invalid candidate SHA");
+  const ready = Object.create(null);
+  const shaValid = typeof candidateSha === "string" && /^[0-9a-f]{40}$/.test(candidateSha);
+  if (!shaValid) errors.push("invalid candidate SHA");
+  if (!Array.isArray(records)) { errors.push("readiness records must be an array"); records = []; }
   for (const record of records) {
+    if (!record || typeof record !== "object" || Array.isArray(record)) { errors.push("invalid readiness record"); continue; }
     const id = record.archiveId;
     if (!ids.has(id)) { errors.push("unknown readiness ID: " + id); continue; }
-    if (seen.has(id)) { errors.push("duplicate readiness ID: " + id); continue; }
+    if (seen.has(id)) { errors.push("duplicate readiness ID: " + id); invalid.add(id); continue; }
     seen.add(id);
+    const before = errors.length;
+    if (!record.proofs || typeof record.proofs !== "object" || Array.isArray(record.proofs)) { errors.push("invalid proofs: " + id); invalid.add(id); continue; }
+    for (const key of Object.keys(record)) if (!["archiveId","proofs"].includes(key)) errors.push("unexpected readiness field: " + id + "/" + key);
     const valid = new Set();
-    for (const [stage, proof] of Object.entries(record.proofs || {})) {
+    for (const [stage, proof] of Object.entries(record.proofs)) {
       if (!stages.includes(stage)) { errors.push("unknown stage: " + id + "/" + stage); continue; }
-      if (!proof || proof.sha !== candidateSha || typeof proof.artifact !== "string" || !proof.artifact.trim() || !/^[0-9a-f]{40}$/.test(proof.sha)) { errors.push("missing or stale proof: " + id + "/" + stage); continue; }
+      if (!shaValid || !proof || typeof proof !== "object" || Array.isArray(proof) || proof.sha !== candidateSha || typeof proof.artifact !== "string" || !proof.artifact.trim() || proof.artifact.length > 512 || Object.keys(proof).some(k => !["sha","artifact"].includes(k))) { errors.push("missing or stale proof: " + id + "/" + stage); continue; }
       valid.add(stage);
     }
     const accepted = [];
     for (const stage of stages) {
       if (!valid.has(stage)) break;
       accepted.push(stage);
-      counts[stage]++;
     }
     if (valid.size !== accepted.length) errors.push("noncontiguous stage evidence: " + id);
+    if (errors.length !== before) invalid.add(id);
     ready[id] = accepted;
+  }
+  for (const id of invalid) delete ready[id];
+  for (const [id, accepted] of Object.entries(ready)) {
+    for (const stage of accepted) counts[stage]++;
     if (accepted.length === stages.length) complete.push(id);
   }
   return {errors: errors.sort(), candidateSha, counts, complete: complete.sort(), unqualified: [...ids].filter(id => !complete.includes(id)).sort(), ready};
