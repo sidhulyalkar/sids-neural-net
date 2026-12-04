@@ -28,10 +28,9 @@ export function HighlightReel({ items }: { items: MarineReelItem[] }) {
   const theatreActive = theatre?.active ?? false;
   // Do not even attach a video source until the visible reel is permitted to play.
   const mayPlay = visible && !paused && !theatreActive;
-  const armed = armedIndex === index;
-  useEffect(() => {
-    if (mayPlay) setArmedIndex(index);
-  }, [mayPlay, index]);
+  // Derive initial attachment from eligibility; retain only a clip that
+  // actually began playback. No synchronous state update in an effect.
+  const armed = mayPlay || armedIndex === index;
   const item = items[index];
   const single = items.length === 1;
   const segment = Math.min(item.durationSeconds || SEGMENT_SECONDS, SEGMENT_SECONDS);
@@ -83,6 +82,7 @@ export function HighlightReel({ items }: { items: MarineReelItem[] }) {
         playsInline
         loop={single}
         preload="auto"
+        onPlaying={() => setArmedIndex(index)}
         onTimeUpdate={onTime}
         onEnded={() => !single && go(1)}
         aria-label={`${item.speciesName}: Sid's best clip`}
