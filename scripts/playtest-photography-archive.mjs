@@ -37,6 +37,7 @@ try {
     assert.ok(await opener.evaluate(el => el === document.activeElement));
     await page.screenshot({ path: out + '/wild-' + viewport.width + '.png' });
     assert.deepEqual(errors, [], 'wildlife route hydration and viewer');
+    assert.equal(await page.locator('#american-pika').count(), 1, 'stable animal deep link');
     requests.clear();
     await page.goto(base + '/photography/marine', { waitUntil: 'domcontentloaded' });
     const play = page.getByRole('button', { name: 'Play the reel', exact: true });

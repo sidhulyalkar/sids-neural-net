@@ -1,4 +1,7 @@
 import { createAlpineWildlife } from "./worldAlpineWildlife";
+import { createWildLensCapture } from "./wildlensCapture";
+import type { WildLensPort } from "@/lib/world/wildlens/contracts";
+import { WILDLENS_PILOT_CATALOG } from "@/lib/world/wildlens/pilotCatalog";
 import {isSnowBank,snowBankSurface} from "@/lib/world/snowBank";
 import {createCoastalRayVisual} from "./worldCoastalRayVisual";
 import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shastaRamp";
@@ -211,6 +214,7 @@ type State = {
   command: WorldCommand | null;
 };
 export type WorldRuntime = {
+  wildLens: WildLensPort;
   setState: (state: State) => void;
   dispose: () => void;
 };
@@ -4422,6 +4426,7 @@ export function createWorld(
     e.preventDefault();
     console.error("[world] WebGL context lost; gallery phase:",galleryPhase,
       "resident native photos:",hiddenShrineGallery.highResolutionPhotos());
+    wildLens.invalidate();
     callbacks.onError();
   }
   canvas.addEventListener("pointerdown", onDown);
@@ -8184,6 +8189,14 @@ export function createWorld(
   });
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
+  const wildLens = createWildLensCapture({ renderer, scene, camera,
+    targets: alpineWildlife.captureTargets, catalog: WILDLENS_PILOT_CATALOG,
+    eligible: () => !disposed && !document.hidden && state.entered && state.paused &&
+      state.activity === "run" && aquatic === "land" && caveLayer === "surface" &&
+      galleryPhase === "outside" && !nativeScooter && !jetSki && !jetChoosing &&
+      discGolf.phase === "off" && skimHeat.phase === "off" && !climb && !grind && airHeight < .04,
+    region: () => nearestRegion(player),
+  });
   installRenderAudit();
   renderer.render(scene, camera);
   callbacks.onAquatic("land");
@@ -8191,7 +8204,9 @@ export function createWorld(
   callbacks.onReady();
   schedule();
   return {
+    wildLens,
     setState(next) {
+      if (!next.paused || !next.entered || next.activity !== "run" || next.command !== state.command) wildLens.invalidate();
       const wasEntered = state.entered,
         wasPaused = state.paused;
       const changedActivity = next.activity !== state.activity;
@@ -8632,6 +8647,7 @@ export function createWorld(
       } else schedule();
     },
     dispose() {
+      wildLens.dispose();
       stopScooter();scooterRigPool.dispose();
       skiTrickNotice.remove();
       tracks?.dispose();
