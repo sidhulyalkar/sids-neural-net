@@ -1,0 +1,5 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import CalibrationLab from '@/components/twin/CalibrationLab';
+export const metadata:Metadata={title:'Behavioral Simulator',alternates:{canonical:'/twin/simulator'},description:'Local calibration and bounded synthetic decision simulation.'};
+export default function SimulatorPage(){return <div className="mx-auto max-w-5xl px-5 pb-20 pt-24 sm:px-10"><Link href="/twin" className="text-sm text-cyan underline">Living Twin / simulator</Link><h1 className="mt-4 text-4xl font-light sm:text-6xl">Behavioral Simulator</h1><p className="mt-4 text-text-secondary">Fit a task-specific decision policy without EEG. Import your own completed Neural Gym exports in chronological order or run a synthetic recovery example. No file leaves this page.</p><CalibrationLab/><p className="mt-8 text-sm text-text-secondary">Public API: <a href="/api/twin/simulate" className="text-cyan underline">bounded synthetic reversal simulation</a>. No personal model is published.</p></div>;}

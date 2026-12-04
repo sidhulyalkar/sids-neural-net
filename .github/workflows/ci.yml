@@ -52,6 +52,12 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Test Living Twin native export adapters
+        run: |
+          python3 scripts/twin/test_export_klip.py
+          python3 scripts/twin/test_export_pose.py
+          python3 scripts/twin/test_video_to_pose.py
+
       - name: Validate deterministic Nature Atlas corpus
         run: npm run check:nature-corpus
 
@@ -159,6 +165,14 @@ jobs:
           npm install --prefix /tmp/frontier-playwright --no-package-lock --no-save playwright@1.55.0
           /tmp/frontier-playwright/node_modules/.bin/playwright install --with-deps chromium firefox webkit
           /tmp/frontier-playwright/node_modules/.bin/playwright install chrome
+
+      - name: Audit Living Twin local replay and behavioral simulation
+        env:
+          NODE_PATH: /tmp/frontier-playwright/node_modules
+          TWIN_AUDIT_URL: http://127.0.0.1:3000
+        run: |
+          node scripts/twin/visual-audit.cjs
+          node scripts/twin/browser-audit.cjs
 
       - name: Audit FRONTIER focused reader first paint and intentional labeling
         env:
