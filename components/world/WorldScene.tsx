@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { createWorld, type WorldRuntime } from "./worldRenderer";
+import type { WildLensPort } from "@/lib/world/wildlens/contracts";
 import type { RegionId, WorldCommand } from "@/lib/world/model";
 import styles from "./world.module.css";
 
@@ -46,6 +47,7 @@ type Props = {
   paused: boolean;
   command: WorldCommand | null;
   onReady: () => void;
+  onWildLensPort?: (port: WildLensPort | null) => void;
   onError: () => void;
   onAquatic: (mode: AquaticMode) => void;
   onGalleryPhase: (phase:GalleryPhase)=>void;
@@ -89,6 +91,7 @@ export default function WorldScene(props: Props) {
         }, WebGLRenderer, callbacks.current.gameTitles,
           callbacks.current.publicationCards);
         runtime.current.setState(callbacks.current);
+        callbacks.current.onWildLensPort?.(runtime.current.wildLens);
       } catch (error) {
         console.error("[world] initialization or initial command failed",error);
         callbacks.current.onError();
@@ -99,6 +102,7 @@ export default function WorldScene(props: Props) {
     });
     return () => {
       cancelled = true;
+      callbacks.current.onWildLensPort?.(null);
       runtime.current?.dispose();
       runtime.current = null;
     };
