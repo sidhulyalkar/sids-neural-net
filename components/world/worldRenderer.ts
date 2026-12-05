@@ -8118,6 +8118,7 @@ export function createWorld(
     hiddenShrineGallery.updatePhotoTransitions(rawDelta);
     canvas.dataset.hiddenGalleryHdFade=hiddenShrineGallery.transitionOpacity(focusedPhotoId).toFixed(2);
     hiddenShrineGallery.interior.visible=galleryPhase!=="outside";
+    applyLensView();
     phaseEnd("environment");
     if(renderAudit)renderSubmissions.clear();
     renderer.render(scene, camera);
@@ -8189,14 +8190,64 @@ export function createWorld(
   });
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const wildLens = createWildLensCapture({ renderer, scene, camera,
+  let lensActive = false;
+  let lensPitch = 0;
+  let lensSnapshot: { yaw:number; pitch:number; zoom:number; position:THREE.Vector3; quaternion:THREE.Quaternion; look:THREE.Vector3; player:Point; playerY:number; explorerVisible:boolean } | null = null;
+  function applyLensView() {
+    if (!lensActive) return;
+    camera.position.set(player.x, playerY + (aquatic === "land" ? 1.55 : .25), player.z);
+    camera.lookAt(player.x-Math.sin(yaw)*Math.cos(lensPitch), camera.position.y+Math.sin(lensPitch), player.z-Math.cos(yaw)*Math.cos(lensPitch));
+    camera.updateMatrixWorld(true);
+    explorer.visible=false;
+    if(renderAudit) {
+      canvas.dataset.lensYaw=String(yaw); canvas.dataset.lensPitch=String(lensPitch);
+      canvas.dataset.lensPosition=camera.position.toArray().join(",");
+    }
+  }
+  const captureBridge = createWildLensCapture({ renderer, scene, camera,
     targets: alpineWildlife.captureTargets, catalog: WILDLENS_PILOT_CATALOG,
-    eligible: () => !disposed && !document.hidden && state.entered && state.paused &&
-      state.activity === "run" && aquatic === "land" && caveLayer === "surface" &&
+    eligible: () => !disposed && !document.hidden && state.entered && !state.paused &&
+      state.activity === "run" && caveLayer === "surface" &&
       galleryPhase === "outside" && !nativeScooter && !jetSki && !jetChoosing &&
       discGolf.phase === "off" && skimHeat.phase === "off" && !climb && !grind && airHeight < .04,
     region: () => nearestRegion(player),
   });
+  function restoreLens(invalidate=false) {
+    if (invalidate) captureBridge.invalidate(); else captureBridge.exit();
+    if (!lensActive || !lensSnapshot) return;
+    lensActive=false;
+    yaw=lensSnapshot.yaw; pitch=lensSnapshot.pitch; zoom=lensSnapshot.zoom;
+    const displacement=new THREE.Vector3(player.x-lensSnapshot.player.x,playerY-lensSnapshot.playerY,player.z-lensSnapshot.player.z);
+    camera.position.copy(lensSnapshot.position).add(displacement);
+    camera.quaternion.copy(lensSnapshot.quaternion); look.copy(lensSnapshot.look).add(displacement);
+    explorer.visible=lensSnapshot.explorerVisible;
+    keys.clear(); drag=null; destination=null;
+    lensSnapshot=null; canvas.dataset.wildlensActive="false";
+  }
+  const wildLens: typeof captureBridge = {
+    ...captureBridge,
+    enter() {
+      const result=captureBridge.enter();
+      if (!result.ok || lensActive) return result;
+      lensSnapshot={yaw,pitch,zoom,position:camera.position.clone(),quaternion:camera.quaternion.clone(),look:look.clone(),player:{...player},playerY,explorerVisible:explorer.visible};
+      keys.clear(); drag=null; destination=null;
+      lensPitch=0; lensActive=true; canvas.dataset.wildlensActive="true";
+      applyLensView(); renderer.render(scene,camera);
+      return result;
+    },
+    aim(dx,dy) {
+      if (!lensActive || !Number.isFinite(dx) || !Number.isFinite(dy)) return;
+      yaw-=Math.max(-200,Math.min(200,dx))*.003/camera.zoom;
+      lensPitch=THREE.MathUtils.clamp(lensPitch-Math.max(-200,Math.min(200,dy))*.003/camera.zoom,-1.35,1.35);
+      applyLensView();
+    },
+    move(key,held) { if (lensActive && ["w","a","s","d"].includes(key)) { if(held)keys.add(key); else keys.delete(key); } },
+    clearInput() { keys.clear(); },
+    capture(signal) { applyLensView(); return captureBridge.capture(signal); },
+    exit() { restoreLens(); },
+    invalidate() { restoreLens(true); },
+    dispose() { restoreLens(true); captureBridge.dispose(); },
+  };
   installRenderAudit();
   renderer.render(scene, camera);
   callbacks.onAquatic("land");
@@ -8206,7 +8257,7 @@ export function createWorld(
   return {
     wildLens,
     setState(next) {
-      if (!next.paused || !next.entered || next.activity !== "run" || next.command !== state.command) wildLens.invalidate();
+      if (next.paused || !next.entered || next.activity !== "run" || next.command !== state.command) wildLens.invalidate();
       const wasEntered = state.entered,
         wasPaused = state.paused;
       const changedActivity = next.activity !== state.activity;

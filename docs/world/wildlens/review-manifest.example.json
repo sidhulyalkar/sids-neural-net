@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "candidateSha": "0000000000000000000000000000000000000000",
+  "animals": [
+    {
+      "archiveId": "american-pika",
+      "worldId": "american-pika",
+      "views": {}
+    }
+  ]
+}

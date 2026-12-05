@@ -33,7 +33,10 @@ export interface WildLensCapture {
 export type CaptureFailure = 'busy' | 'cancelled' | 'unavailable' | 'context-lost' | 'encoding-failed' | 'image-too-large';
 export type CaptureResult = { ok: true; capture: WildLensCapture } | { ok: false; code: CaptureFailure };
 export interface WildLensPort {
-  enter(): void;
+  enter(): { ok: true } | { ok: false; code: 'unavailable' | 'context-lost' };
+  aim?(dx: number, dy: number): void;
+  move?(key: string, held: boolean): void;
+  clearInput?(): void;
   setZoom(zoom: number): void;
   capture(signal: AbortSignal): Promise<CaptureResult>;
   exit(): void;
