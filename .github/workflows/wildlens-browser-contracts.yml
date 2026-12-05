@@ -1,0 +1,41 @@
+name: WildLens Browser Contract Fixtures
+on:
+  pull_request:
+    paths:
+      - 'tests/fixtures/wildlens-*.ts'
+      - 'components/world/wildlensCapture.ts'
+      - 'lib/world/wildlens/**'
+      - 'scripts/playtest-wildlens-contracts.mjs'
+      - '.github/workflows/wildlens-browser-contracts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: |
+          npm install --prefix /tmp/wildlens-playwright --no-package-lock --no-save playwright@1.55.0
+          /tmp/wildlens-playwright/node_modules/.bin/playwright install --with-deps chromium
+      - name: Real capture and migration fixtures
+        env:
+          PLAYWRIGHT_MODULE_ROOT: /tmp/wildlens-playwright/node_modules/playwright
+        run: node scripts/playtest-wildlens-contracts.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wildlens-browser-contracts
+          path: artifacts/wildlens-contracts
+          if-no-files-found: warn
+          retention-days: 14

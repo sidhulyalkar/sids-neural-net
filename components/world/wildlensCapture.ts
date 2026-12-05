@@ -1,71 +1,11 @@
 import * as THREE from 'three/src/Three.Core.js';
 import type { WebGLRenderer } from 'three/src/renderers/WebGLRenderer.js';
-import { clampZoom, observedAnimalIds, WILDLENS_LIMITS, type CaptureObservation, type CaptureResult, type WildLensPort, type WorldAnimal } from '@/lib/world/wildlens/contracts';
+import { clampZoom, observedAnimalIds, WILDLENS_LIMITS, type CaptureResult, type WildLensPort, type WorldAnimal } from '@/lib/world/wildlens/contracts';
 import type { RegionId } from '@/lib/world/model';
 
-export interface CaptureTarget extends CaptureObservation {
-  mesh: THREE.InstancedMesh;
-  index: number;
-}
-
-const MAX_TARGETS = 64;
-const MAX_OCCLUDERS = 2048;
+import { visibleCaptureObservations, type CaptureTarget } from './wildlensVisibility';
+export { visibleCaptureObservations, type CaptureTarget } from './wildlensVisibility';
 const MAX_EDGE = 1280;
-const MIN_NDC_RADIUS = .018;
-function effectivelyVisible(object: THREE.Object3D) {
-  for (let node: THREE.Object3D | null = object; node; node = node.parent) {
-    if (!node.visible) return false;
-  }
-  return true;
-}
-function materialVisible(mesh: THREE.Mesh) {
-  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-  return materials.some(m => m.visible && m.opacity > 0);
-}
-
-/** Conservative center-hit qualification. An inconclusive or blocked target earns no credit.
- * All work is shutter-only; no per-frame scene traversal or raycasting.
- */
-export function visibleCaptureObservations(scene: THREE.Scene, camera: THREE.PerspectiveCamera, targets: readonly CaptureTarget[]): CaptureObservation[] {
-  scene.updateMatrixWorld(true);
-  camera.updateMatrixWorld(true);
-  const occluders: THREE.Mesh[] = [];
-  scene.traverseVisible(object => {
-    if (occluders.length <= MAX_OCCLUDERS && object instanceof THREE.Mesh &&
-        object.layers.test(camera.layers) && materialVisible(object)) occluders.push(object);
-  });
-  if (occluders.length > MAX_OCCLUDERS || targets.length > MAX_TARGETS) return [];
-  const ray = new THREE.Raycaster();
-  ray.layers.mask = camera.layers.mask;
-  ray.near = camera.near;
-  ray.far = camera.far;
-  const instance = new THREE.Matrix4(), world = new THREE.Matrix4();
-  const center = new THREE.Vector3(), ndc = new THREE.Vector3(), cameraPosition = new THREE.Vector3();
-  camera.getWorldPosition(cameraPosition);
-  const observations: CaptureObservation[] = [];
-  for (const target of targets) {
-    const { mesh, index } = target;
-    if (!effectivelyVisible(mesh) || !mesh.layers.test(camera.layers) || !materialVisible(mesh) ||
-        index < 0 || index >= mesh.count || !Number.isInteger(index)) continue;
-    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
-    const sphere = mesh.geometry.boundingSphere;
-    if (!sphere) continue;
-    mesh.getMatrixAt(index, instance);
-    world.multiplyMatrices(mesh.matrixWorld, instance);
-    center.copy(sphere.center).applyMatrix4(world);
-    ndc.copy(center).project(camera);
-    if (![ndc.x, ndc.y, ndc.z].every(Number.isFinite) || Math.abs(ndc.x) > .92 || Math.abs(ndc.y) > .92 || ndc.z < -1 || ndc.z > 1) continue;
-    const distance = center.distanceTo(cameraPosition);
-    const radius = sphere.radius * world.getMaxScaleOnAxis();
-    if (distance <= radius || radius * camera.projectionMatrix.elements[5] / distance < MIN_NDC_RADIUS) continue;
-    ray.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera);
-    const hit = ray.intersectObjects(occluders, false)[0];
-    if (hit?.object === mesh && hit.instanceId === index) {
-      observations.push({ animalId: target.animalId, instanceId: target.instanceId });
-    }
-  }
-  return observations;
-}
 
 interface CaptureOptions {
   renderer: WebGLRenderer;
@@ -92,10 +32,13 @@ export function createWildLensCapture(options: CaptureOptions): CaptureControlle
   }
   return {
     enter() {
-      if (active || !usable()) return;
+      if (destroyed || contextLost()) return { ok: false, code: 'context-lost' } as const;
+      if (!usable()) return { ok: false, code: 'unavailable' } as const;
+      if (active) return { ok: true } as const;
       previousZoom = camera.zoom;
       active = true;
       epoch++;
+      return { ok: true } as const;
     },
     setZoom(zoom) {
       if (!active || busy || !usable()) return;
