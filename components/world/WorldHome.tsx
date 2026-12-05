@@ -629,7 +629,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
         <SceneBoundary key={failed ? "retry" : "scene"} onError={onError}>
           <WorldScene
             entered={entered}
-            paused={!!panel || quiet || !!wildLensMode}
+            paused={!!panel || quiet || wildLensMode === "journal"}
             wildLensCameraOpen={wildLensMode === "camera"}
             onWildLensPort={setWildLensPort}
             command={command}
@@ -741,7 +741,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
              </nav>
            )}
           {wildLensEnabled && entered && !failed && !worldGameActive && !panel && <div className={wildLensStyles.tools} role="group" aria-label="WildLens alpine pilot">
-            <button type="button" aria-haspopup="dialog" disabled={!ready || !wildLensPort || quiet || region !== "mountain" || aquatic !== "land" || activity !== "run" || scooterSelected || galleryPhase !== "outside"} onClick={e => { wildLensTrigger.current = e.currentTarget; setWildLensMode("camera"); }}><Camera size={17} aria-hidden="true" /> Camera</button>
+            <button type="button" aria-haspopup="dialog" disabled={!ready || !wildLensPort || quiet || activity !== "run" || scooterSelected || galleryPhase !== "outside"} onClick={e => { wildLensTrigger.current = e.currentTarget; setWildLensMode("camera"); }}><Camera size={17} aria-hidden="true" /> Camera</button>
             <button type="button" aria-haspopup="dialog" onClick={e => { wildLensTrigger.current = e.currentTarget; setWildLensMode("journal"); }}><BookOpen size={17} aria-hidden="true" /> Journal</button>
           </div>}
         </div>

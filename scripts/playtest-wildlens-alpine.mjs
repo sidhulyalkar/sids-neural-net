@@ -7,12 +7,12 @@ const root = process.env.PLAYWRIGHT_MODULE_ROOT;
 if (!root) throw Error('Set PLAYWRIGHT_MODULE_ROOT');
 const { chromium } = createRequire(path.join(root, 'package.json'))('playwright');
 const base = process.env.WORLD_BASE_URL || 'http://127.0.0.1:3000';
-const out = 'artifacts/wildlens-alpine';
+const out = process.env.WORLD_AUDIT_DIR || 'artifacts/wildlens-alpine';
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] });
 const results = [];
 try {
-  for (const viewport of [{width:1280,height:800},{width:390,height:844}]) {
+  for (const viewport of [{width:1280,height:800},{width:390,height:844}].filter(v => !process.env.WILDLENS_MOBILE_ONLY || v.width < 500)) {
     const page = await browser.newPage({ viewport, deviceScaleFactor: 1, hasTouch: viewport.width < 500 });
     page.setDefaultTimeout(60000);
     const errors = [];
@@ -33,6 +33,18 @@ try {
       await camera.click();
       const lens = page.getByRole('dialog',{name:'WildLens alpine camera'});
       await lens.waitFor();
+      await page.waitForFunction(() => document.querySelector('canvas')?.dataset.wildlensActive === 'true');
+      await lens.getByText('Camera active. Walking and swimming controls remain available.',{exact:true}).waitFor();
+      if(viewport.width<500){
+        const forward=lens.getByRole('button',{name:'Move forward',exact:true});
+        const box=await forward.boundingBox();assert.ok(box,'touch control is visible');
+        const before=await page.locator('canvas').getAttribute('data-player');
+        const cdp=await page.context().newCDPSession(page);
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});
+        try{await page.waitForFunction(p=>document.querySelector('canvas')?.dataset.player!==p,before,{timeout:15000});}
+        finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+        await page.waitForFunction(()=>document.querySelector('canvas')?.dataset.rideInputVector==='0.000,0.000');
+      }
       await lens.getByRole('slider',{name:'WildLens zoom'}).focus();
       await page.keyboard.press('End');
       assert.equal(await lens.getByRole('slider').inputValue(),'4');

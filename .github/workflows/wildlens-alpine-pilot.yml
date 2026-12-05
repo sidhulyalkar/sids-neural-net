@@ -7,8 +7,15 @@ on:
       - 'components/world/WorldHome.tsx'
       - 'components/world/WorldScene.tsx'
       - 'components/world/wildlensCapture.ts'
+      - 'components/world/wildlensVisibility.ts'
+      - 'components/world/worldRenderer.ts'
+      - 'components/world/worldAlpineWildlife.ts'
+      - 'components/world/worldFaunaGeometry.ts'
       - 'lib/world/wildlens/**'
       - 'scripts/playtest-wildlens-alpine.mjs'
+      - 'scripts/playtest-wildlens-island.mjs'
+      - 'scripts/playtest-wildlens-journal.mjs'
+      - 'tests/fixtures/wildlens-journal.browser.ts'
       - '.github/workflows/wildlens-alpine-pilot.yml'
   workflow_dispatch:
 permissions:
@@ -43,14 +50,25 @@ jobs:
           done
           cat /tmp/wildlens-site.log
           exit 1
+      - name: Independent IndexedDB migration and transactional limits
+        env:
+          PLAYWRIGHT_MODULE_ROOT: /tmp/wildlens-playwright/node_modules/playwright
+        run: node scripts/playtest-wildlens-journal.mjs
       - name: Actual WebGL shutter and IndexedDB persistence
         env:
           PLAYWRIGHT_MODULE_ROOT: /tmp/wildlens-playwright/node_modules/playwright
         run: node scripts/playtest-wildlens-alpine.mjs
+      - name: Moving camera and positive actual island pika discovery
+        env:
+          PLAYWRIGHT_MODULE_ROOT: /tmp/wildlens-playwright/node_modules/playwright
+        run: node scripts/playtest-wildlens-island.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: wildlens-alpine-pilot
-          path: artifacts/wildlens-alpine
+          path: |
+            artifacts/wildlens-alpine
+            artifacts/wildlens-journal
+            artifacts/wildlens-island
           if-no-files-found: warn
           retention-days: 14
