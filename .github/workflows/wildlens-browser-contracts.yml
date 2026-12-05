@@ -4,6 +4,7 @@ on:
     paths:
       - 'tests/fixtures/wildlens-*.ts'
       - 'components/world/wildlensCapture.ts'
+      - 'components/world/wildlensVisibility.ts'
       - 'lib/world/wildlens/**'
       - 'scripts/playtest-wildlens-contracts.mjs'
       - '.github/workflows/wildlens-browser-contracts.yml'

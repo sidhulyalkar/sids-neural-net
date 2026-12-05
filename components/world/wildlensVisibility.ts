@@ -81,7 +81,10 @@ export function visibleCaptureObservations(scene: THREE.Scene, camera: THREE.Per
           if (part.mesh.morphTexture) part.mesh.getMorphAt(part.index!, proxy);
           proxy.raycast(ray,hits);
         }
-        for (const hit of hits) if (hit.distance < nearestDistance) { nearestDistance=hit.distance; nearest=part; }
+        for (const hit of hits) {
+          const material=Array.isArray(part.mesh.material)?part.mesh.material[hit.face?.materialIndex??0]:part.mesh.material;
+          if(material?.visible&&material.opacity>0&&hit.distance < nearestDistance) { nearestDistance=hit.distance; nearest=part; }
+        }
       }
       if (nearest && candidate.parts.includes(nearest)) {
         observations.push({animalId:candidate.target.animalId,instanceId:candidate.target.instanceId}); break;

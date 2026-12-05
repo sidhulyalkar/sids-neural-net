@@ -34,13 +34,14 @@ const views: Record<string, {position:[number,number,number];zoom:number}> = {
   'three-quarter': {position:[.85,.50,.85],zoom:1},
   'max-zoom': {position:[1.98,.70,1.98],zoom:4},
 };
-function render(view: string) {
+function render(view: string, pose: {breath:number;head:number} = {breath:0,head:0}) {
+  if (pika.morphTargetInfluences) { pika.morphTargetInfluences[0]=pose.breath; pika.morphTargetInfluences[1]=pose.head; }
   const shot = views[view]; if (!shot) throw Error(`Unknown review view: ${view}`);
   camera.position.set(...shot.position); camera.zoom = shot.zoom;
   camera.lookAt(0,.20,.025); camera.updateProjectionMatrix();
   renderer.render(scene,camera);
   const gl=renderer.getContext(), debug=gl.getExtension('WEBGL_debug_renderer_info');
-  return {view,zoom:shot.zoom,vertices:geometry.getAttribute('position').count,
+  return {view,pose,zoom:shot.zoom,vertices:geometry.getAttribute('position').count,
     triangles:geometry.index?geometry.index.count/3:geometry.getAttribute('position').count/3,
     drawCalls:renderer.info.render.calls,renderer:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),
     pixelWidth:renderer.domElement.width,pixelHeight:renderer.domElement.height};

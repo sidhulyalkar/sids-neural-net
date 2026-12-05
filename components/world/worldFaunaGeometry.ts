@@ -1,3 +1,4 @@
+import {createPikaGeometry} from './worldPikaGeometry';
 import * as THREE from "three/src/Three.Core.js";
 import { GeometryBatch } from "./worldGeometry";
 
@@ -183,6 +184,7 @@ export function createPinnipedGeometry(kind:"harbor-seal"|"sea-lion") {
 }
 
 export function createAlpineSmallMammalGeometry(kind:"pika"|"snowshoe-hare") {
+  if(kind==="pika") return createPikaGeometry();
   const b=new GeometryBatch(),hare=kind==="snowshoe-hare",fur=hare?"#e1e3dc":"#958776";
   const add=(c:string,p:number[],s:number[])=>{
     const g=new THREE.SphereGeometry(1,10,6);

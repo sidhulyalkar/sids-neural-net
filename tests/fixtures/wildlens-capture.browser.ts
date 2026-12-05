@@ -48,10 +48,12 @@ export async function runCaptureBrowserFixtures() {
   const journal = new VisitorJournal(name);
   const results: Record<string, unknown> = {};
   try {
-    port.enter();
+    const denied=port.enter();
+    check(!denied.ok && denied.code==='unavailable', 'activation did not acknowledge ineligibility');
     const unavailable = await port.capture(signal);
     check(!unavailable.ok && unavailable.code === 'unavailable', 'ineligible camera accepted capture');
-    eligible = true; port.enter(); port.enter();
+    eligible = true;
+    check(port.enter().ok && port.enter().ok, 'eligible idempotent activation not acknowledged');
     port.setZoom(9);
     check(Number(camera.zoom) === 5, 'zoom clamp or idempotent enter failed');
     port.setZoom(1);
@@ -89,10 +91,10 @@ export async function runCaptureBrowserFixtures() {
     const staleResult = await stale;
     check(!staleResult.ok && staleResult.code === 'cancelled', 'stale epoch returned result');
     port.setZoom(2);
-    port.exit();
+    port.exit(); port.exit();
     check(Number(camera.zoom) === 1.25, 'camera zoom not restored');
     check((await journal.list()).length === 2, 'cancelled capture affected journal');
-    results.lifecycle = { busy:true, aborted:true, stale:true, zoomRestored:true };
+    results.lifecycle = { activationAcknowledged:true, busy:true, aborted:true, stale:true, zoomRestored:true, idempotentExit:true };
     port.enter();
     if (renderer.getContext().getExtension('WEBGL_lose_context')) {
       renderer.forceContextLoss();

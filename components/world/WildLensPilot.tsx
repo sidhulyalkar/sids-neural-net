@@ -71,11 +71,17 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal }: {
       if (mounted) setActivation({ port, ok: result.ok,
         message: result.ok ? "Camera active. Walking and swimming controls remain available." : failureMessage[result.code] });
     });
+    const unsubscribe = port.subscribe?.(status => {
+      if (!mounted) return;
+      setActivation({port,ok:status.ok,message:status.ok ? "Camera active." : failureMessage[status.code]});
+      if (!status.ok) { pending.current?.abort();setMessage(failureMessage[status.code]); }
+    });
     const clear = () => { drag.current = null; port.clearInput?.(); };
     window.addEventListener("blur", clear);
     document.addEventListener("visibilitychange", clear);
     return () => {
       mounted = false;
+      unsubscribe?.();
       pending.current?.abort();
       clear(); port.exit();
       window.removeEventListener("blur", clear);
@@ -123,7 +129,11 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal }: {
     try {
       const result = await port.capture(controller.signal);
       if (controller.signal.aborted) return;
-      if (!result.ok) { setPhase("error"); setMessage(failureMessage[result.code]); return; }
+      if (!result.ok) {
+        setPhase("error"); setMessage(failureMessage[result.code]);
+        if(result.code==="unavailable"||result.code==="context-lost")setActivation({port,ok:false,message:failureMessage[result.code]});
+        return;
+      }
       // Do not start a transaction after closing the lens. Once the explicitly
       // requested save starts, the modal stays open until it commits or fails.
       committing.current = true;
@@ -164,6 +174,13 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal }: {
       onLostPointerCapture={() => { drag.current = null; port?.clearInput?.(); }}>
       <i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
       <div className={styles.reticle} aria-hidden="true">+</div>
+    </div>
+    <div className={styles.walk} role="group" aria-label="Camera touch movement">
+      {([['w','Forward'],['a','Left'],['s','Back'],['d','Right']] as const).map(([key,label]) =>
+        <button key={key} type="button" disabled={!active} aria-label={`Move ${label.toLowerCase()}`}
+          onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);port?.move?.(key,true);}}
+          onPointerUp={e=>{port?.move?.(key,false);if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}}
+          onPointerCancel={()=>port?.move?.(key,false)} onLostPointerCapture={()=>port?.move?.(key,false)}>{label}</button>)}
     </div>
     <div className={styles.panel}>
       <div className={styles.heading}><div><p>WILDLENS · ALPINE PILOT</p><h2>Field camera</h2></div>

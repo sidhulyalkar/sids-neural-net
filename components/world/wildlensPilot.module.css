@@ -40,3 +40,8 @@
 .preview { width:100%; height:auto; border-radius:6px; }
 .result a { color:#b9e6dc; text-decoration:underline; }
 @media(max-width:500px) { .tools button { font-size:12px; padding:6px 8px; } .panel { max-height:56dvh; } }
+
+.walk { display:none; position:absolute; left:12px; top:32%; grid-template-columns:repeat(2,54px); gap:5px; }
+.walk button { min-height:44px; touch-action:none; border:1px solid #ffffff55; border-radius:8px; color:#f5f1e7; background:#18343add; font-size:11px; }
+.walk button:focus-visible { outline:2px solid #e2ce95; }
+@media(pointer:coarse) { .walk { display:grid; } }

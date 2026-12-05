@@ -37,6 +37,7 @@ export interface WildLensPort {
   aim?(dx: number, dy: number): void;
   move?(key: string, held: boolean): void;
   clearInput?(): void;
+  subscribe?(listener: (status: { ok: true } | { ok: false; code: 'unavailable' | 'context-lost' }) => void): () => void;
   setZoom(zoom: number): void;
   capture(signal: AbortSignal): Promise<CaptureResult>;
   exit(): void;

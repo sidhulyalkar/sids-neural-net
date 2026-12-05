@@ -74,3 +74,16 @@ test('compound individual can be identified by an unoccluded articulated part', 
   assert.deepEqual(visibleCaptureObservations(f.scene,f.camera,[target]),[]);
   blocker.geometry.dispose(); f.mesh.dispose(); f.material.dispose(); f.geometry.dispose();
 });
+
+test('invisible material groups do not occlude a visible animal', () => {
+  const f=fixture();
+  const materials=Array.from({length:6},(_,i)=>new THREE.MeshBasicMaterial({visible:i===0}));
+  const blocker=new THREE.Mesh(new THREE.BoxGeometry(2,2,.3),materials);
+  blocker.position.z=2;f.scene.add(blocker);
+  assert.deepEqual(visibleCaptureObservations(f.scene,f.camera,f.targets.slice(0,1)),
+    [{animalId:'american-pika',instanceId:'pika-one'}]);
+  materials[4].visible=true;
+  assert.deepEqual(visibleCaptureObservations(f.scene,f.camera,f.targets.slice(0,1)),[]);
+  blocker.geometry.dispose();materials.forEach(m=>m.dispose());
+  f.mesh.dispose();f.material.dispose();f.geometry.dispose();
+});
