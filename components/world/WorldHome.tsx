@@ -954,7 +954,7 @@ export function WorldHome({ content }: { content: WorldContent }) {
       )}
       {wildLensMode === "camera" && <WildLensPilot port={wildLensPort} journal={wildLensJournal} onClose={closeWildLens}
         onSaved={() => setWildLensRevision(n => n + 1)} onJournal={() => { wildLensPort?.exit(); setWildLensMode("journal"); }} />}
-      {wildLensMode === "journal" && <WildLensVisitorJournal open onClose={closeWildLens} animals={ALPINE_CAPTURE_CATALOG}
+      {wildLensMode === "journal" && <WildLensVisitorJournal open onClose={closeWildLens} animals={ALPINE_CAPTURE_CATALOG} evidenceCatalog={ALPINE_CAPTURE_CATALOG}
         regions={ALPINE_CAPTURE_REGIONS} journal={wildLensJournal} revision={wildLensRevision} scopeLabel="Alpine pilot" />}
       <dialog
         ref={dialog}
