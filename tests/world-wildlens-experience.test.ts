@@ -43,3 +43,20 @@ test('mismatched confidence and missing evidence fail closed',()=>{
   const missing:WorldAnimal={...altered,evidence:{kind:'photo',archiveId:'missing',confidence:'sure'}};
   for(const animal of [altered,missing]) assert.equal(resolveCaptureEvidence([animal.id],[animal],createArchiveIndex())[0].archive,null);
 });
+
+import { buildComparisonManifest } from '../lib/world/wildlens/buildComparisonManifest';
+import { createComparisonIndex } from '../lib/world/wildlens/comparisonManifest';
+test('client manifest contains only registered evidence, public photo fields and ready travel links',()=>{
+  const manifest=buildComparisonManifest(catalog);
+  assert.deepEqual(manifest.animals.map(a=>a.id),['american-pika']);
+  assert.deepEqual(manifest.marine,[]);
+  for(const a of manifest.animals){
+    assert.ok(a.travel.every(t=>t.status==='ready'));
+    assert.equal(a.habitat,null);
+    for(const p of a.photos) assert.deepEqual(Object.keys(p).sort(),['height','id','src','thumb','width']);
+  }
+  const resolved=resolveCaptureEvidence(['american-pika','snowshoe-hare'],catalog,createComparisonIndex(manifest));
+  assert.equal(resolved[0].archive?.id,'american-pika');
+  assert.equal(resolved[1].archive,null);
+  assert.deepEqual(buildComparisonManifest([]),{animals:[],marine:[]});
+});

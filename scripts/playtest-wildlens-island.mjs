@@ -84,7 +84,8 @@ try{
  assert.ok(capture.bytes>0&&capture.bytes<=2*1024*1024);
  await page.getByRole('button',{name:'Compare with real wildlife',exact:true}).click();
  const comparison=page.getByRole('region',{name:'Real-world comparison'});
- await comparison.getByRole('img',{name:'Owner archive photograph: American pika'}).evaluate(img=>img.decode());
+ const ownerPhoto=comparison.getByRole('img',{name:'Owner archive photograph: American pika'});
+ await ownerPhoto.scrollIntoViewIfNeeded();await ownerPhoto.evaluate(img=>img.decode());
  assert.equal(await comparison.getByRole('link',{name:'View real-world photograph'}).getAttribute('href'),'/photography/wild#american-pika');
  await page.screenshot({path:out+'/island-comparison.png'});
  await page.getByRole('button',{name:'Hide archive comparison',exact:true}).click();
@@ -98,7 +99,8 @@ try{
  assert.equal(await expedition.getAttribute('value'),'1');
  await journal.getByRole('button',{name:'Review encounter',exact:true}).click();
  await journal.getByRole('button',{name:'Compare with real wildlife',exact:true}).click();
- await journal.getByRole('img',{name:'Owner archive photograph: American pika'}).evaluate(img=>img.decode());
+ const journalPhoto=journal.getByRole('img',{name:'Owner archive photograph: American pika'});
+ await journalPhoto.scrollIntoViewIfNeeded();await journalPhoto.evaluate(img=>img.decode());
  await page.screenshot({path:out+'/island-expeditions.png'});
  await journal.getByRole('button',{name:/Delete photograph of/}).click();
  await journal.getByRole('button',{name:'Delete',exact:true}).click();

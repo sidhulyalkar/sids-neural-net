@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { createArchiveIndex } from "@/lib/world/wildlens/archive";
+import { createComparisonIndex, type PublicComparisonManifest } from "@/lib/world/wildlens/comparisonManifest";
 import { resolveCaptureEvidence } from "@/lib/world/wildlens/captureEvidence.mjs";
 import type { WorldAnimal } from "@/lib/world/wildlens/contracts";
 import type { ArchivePhoto } from "@/lib/world/wildlens/archive";
@@ -14,8 +14,8 @@ function ArchiveImage({ photo, name }: { photo: ArchivePhoto; name: string }) {
     <img src={photo.thumb} width={photo.width} height={photo.height} loading="lazy" decoding="async"
       alt={"Owner archive photograph: " + name} onError={() => setFailed(true)} className={styles.referenceImage} />;
 }
-export function WildLensEvidencePanel({ ids, catalog }: { ids: readonly string[]; catalog: readonly WorldAnimal[] }) {
-  const index = useMemo(() => createArchiveIndex(), []);
+export function WildLensEvidencePanel({ ids, catalog, manifest }: { ids: readonly string[]; catalog: readonly WorldAnimal[]; manifest: PublicComparisonManifest }) {
+  const index = useMemo(() => createComparisonIndex(manifest), [manifest]);
   const evidence = useMemo(() => resolveCaptureEvidence(ids, catalog, index), [ids, catalog, index]);
   const [selected, setSelected] = useState("");
   const [photoIndex, setPhotoIndex] = useState(0);

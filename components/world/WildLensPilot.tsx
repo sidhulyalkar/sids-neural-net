@@ -8,6 +8,7 @@ import { saveWildLensCapture } from "@/lib/world/wildlens/journalAdapter";
 import type { VisitorJournal } from "@/lib/world/wildlens/visitorJournal";
 import styles from "./wildlensPilot.module.css";
 import { WildLensComparison } from "./WildLensComparison";
+import type { PublicComparisonManifest } from "@/lib/world/wildlens/comparisonManifest";
 
 const failureMessage: Record<CaptureFailure, string> = {
   busy: "A photograph is already being captured.",
@@ -18,7 +19,8 @@ const failureMessage: Record<CaptureFailure, string> = {
   "image-too-large": "The photograph exceeded the image limit.",
 };
 
-export function WildLensPilot({ port, journal, onClose, onSaved, onJournal }: {
+export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comparisonManifest }: {
+  comparisonManifest: PublicComparisonManifest;
   port: WildLensPort | null;
   journal: VisitorJournal;
   onClose: () => void;
@@ -180,7 +182,7 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal }: {
         <button type="button" disabled={phase === "saving"} onClick={() => close(onJournal)}><BookOpen size={18} aria-hidden="true" /> Field journal</button>
       </div>
       <p role={phase === "error" || activation?.ok === false ? "alert" : "status"}>{!port ? "The camera is unavailable." : message || (activation?.port === port ? activation.message : "Activating camera…")}</p>
-      {saved && <WildLensComparison key={saved.id} capture={saved} catalog={ALPINE_CAPTURE_CATALOG} />}
+      {saved && <WildLensComparison key={saved.id} capture={saved} catalog={ALPINE_CAPTURE_CATALOG} manifest={comparisonManifest} />}
     </div>
   </dialog>;
 }

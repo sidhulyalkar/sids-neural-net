@@ -5,6 +5,7 @@ import { VisitorJournal, JOURNAL_LIMITS, discoveryProgress, filterCaptures, jour
   type JournalAnimal, type JournalCapture, type JournalRegion } from "@/lib/world/wildlens/visitorJournal";
 import styles from "./visitorJournal.module.css";
 import type { WorldAnimal } from "@/lib/world/wildlens/contracts";
+import { EMPTY_COMPARISON_MANIFEST, type PublicComparisonManifest } from "@/lib/world/wildlens/comparisonManifest";
 import { WildLensComparison } from "./WildLensComparison";
 import { WildLensFieldGuide } from "./WildLensFieldGuide";
 
@@ -21,6 +22,7 @@ interface Props {
   revision?: number;
   scopeLabel?: string;
   evidenceCatalog?: readonly WorldAnimal[];
+  comparisonManifest?: PublicComparisonManifest;
 }
 function Photo({ capture, names }: { capture: JournalCapture; names: string }) {
   const imageRef = useRef<HTMLImageElement>(null);
@@ -46,7 +48,7 @@ function describeError(error: unknown) {
   if (error instanceof DOMException && error.name === "QuotaExceededError") return "Browser storage is full. Delete photos or free up space.";
   return error instanceof Error ? error.message : "The journal could not be accessed. Try again.";
 }
-export function WildLensVisitorJournal({ open, onClose, animals, regions, journal = defaultJournal, revision = 0, scopeLabel, evidenceCatalog = EMPTY_CATALOG }: Props) {
+export function WildLensVisitorJournal({ open, onClose, animals, regions, journal = defaultJournal, revision = 0, scopeLabel, evidenceCatalog = EMPTY_CATALOG, comparisonManifest = EMPTY_COMPARISON_MANIFEST }: Props) {
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -149,7 +151,7 @@ export function WildLensVisitorJournal({ open, onClose, animals, regions, journa
           <span>{regionNames.get(c.regionId) ?? c.regionId} · <time dateTime={new Date(c.capturedAt).toISOString()}>{new Date(c.capturedAt).toLocaleDateString()}</time></span>
           {c.animalIds.some(id => evidenceCatalog.some(a => a.id === id)) && <button type="button" aria-expanded={comparisonId === c.id}
             onClick={() => setComparisonId(old => old === c.id ? null : c.id)}>{comparisonId === c.id ? "Close encounter review" : "Review encounter"}</button>}
-          {comparisonId === c.id && <WildLensComparison capture={c} catalog={evidenceCatalog} />}
+          {comparisonId === c.id && <WildLensComparison capture={c} catalog={evidenceCatalog} manifest={comparisonManifest} />}
           {deletion === c.id ? <div className={styles.actions}><span>Delete this photo?</span><button type="button" disabled={busy} onClick={() => void perform(async () => { await journal.remove(c.id); setDeletion(null); setComparisonId(old => old === c.id ? null : old); }, "Photo deleted.", true)}>Delete</button><button type="button" onClick={() => setDeletion(null)}>Cancel</button></div>
             : <button type="button" disabled={busy} aria-label={`Delete photograph of ${names || "unidentified wildlife"}`} onClick={() => setDeletion(c.id)}>Delete photo</button>}
         </div></li>;

@@ -4,6 +4,13 @@ on:
     paths:
       - 'components/world/WildLens*.tsx'
       - 'components/world/wildlensPilot.module.css'
+      - 'components/world/wildlensExperience.module.css'
+      - 'components/world/visitorJournal.module.css'
+      - 'app/world/page.tsx'
+      - 'src/data/wildAnimals.ts'
+      - 'src/data/marineEncounters.ts'
+      - 'src/data/travel.ts'
+      - 'tests/world-wildlens-*.test.ts'
       - 'components/world/WorldHome.tsx'
       - 'components/world/WorldScene.tsx'
       - 'components/world/wildlensCapture.ts'
