@@ -5,6 +5,7 @@ import {worldGameSession} from "@/lib/world/gameMode";
 import type {Trick} from "@/lib/world/scooter/simulation";
 import {Bike, ChevronDown, Disc3, MountainSnow, Waves, Trees, Camera, BookOpen} from "lucide-react";
 import type { WildLensPort } from "@/lib/world/wildlens/contracts";
+import { EMPTY_COMPARISON_MANIFEST, type PublicComparisonManifest } from "@/lib/world/wildlens/comparisonManifest";
 import { createWildLensJournal } from "@/lib/world/wildlens/journalAdapter";
 import { ALPINE_CAPTURE_CATALOG, ALPINE_CAPTURE_REGIONS } from "@/lib/world/wildlens/alpinePilot";
 import wildLensStyles from "./wildlensPilot.module.css";
@@ -113,7 +114,7 @@ const serverReady = () => false;
 const scooterOptIn = () => new URLSearchParams(window.location.search).get("scooter")!=="0";
 const wildLensOptIn = () => new URLSearchParams(window.location.search).get("wildlens")==="1";
 
-export function WorldHome({ content }: { content: WorldContent }) {
+export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIFEST }: { content: WorldContent; comparisonManifest?: PublicComparisonManifest }) {
   const router=useRouter();
   const [galleryPhase,setGalleryPhase]=useState<GalleryPhase>("outside");
   const [enabled, setEnabled] = useState(false);
@@ -952,9 +953,9 @@ export function WorldHome({ content }: { content: WorldContent }) {
           </Link>
         </footer>
       )}
-      {wildLensMode === "camera" && <WildLensPilot port={wildLensPort} journal={wildLensJournal} onClose={closeWildLens}
+      {wildLensMode === "camera" && <WildLensPilot comparisonManifest={comparisonManifest} port={wildLensPort} journal={wildLensJournal} onClose={closeWildLens}
         onSaved={() => setWildLensRevision(n => n + 1)} onJournal={() => { wildLensPort?.exit(); setWildLensMode("journal"); }} />}
-      {wildLensMode === "journal" && <WildLensVisitorJournal open onClose={closeWildLens} animals={ALPINE_CAPTURE_CATALOG}
+      {wildLensMode === "journal" && <WildLensVisitorJournal open onClose={closeWildLens} animals={ALPINE_CAPTURE_CATALOG} evidenceCatalog={ALPINE_CAPTURE_CATALOG} comparisonManifest={comparisonManifest}
         regions={ALPINE_CAPTURE_REGIONS} journal={wildLensJournal} revision={wildLensRevision} scopeLabel="Alpine pilot" />}
       <dialog
         ref={dialog}

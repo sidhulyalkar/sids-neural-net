@@ -1,0 +1,30 @@
+.comparison{display:grid;gap:10px;min-width:0;margin:8px 0}
+.comparison figure,.evidence figure{margin:0;min-width:0}
+.comparison figcaption{font-size:12px;color:#c5d7cf;margin-top:6px}
+.single{display:grid;grid-template-columns:minmax(0,1fr)}
+.single figure{display:grid;grid-template-columns:minmax(85px,120px) 1fr;gap:5px 12px;align-items:start}
+.single figure img{grid-row:span 2}
+.single figure p{margin:0}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.captureImage,.referenceImage{display:block;width:100%;height:auto;max-height:220px;object-fit:contain;background:#091a1e;border-radius:8px}
+.evidence{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+.evidence h3,.evidence p{margin:0}
+.evidence a{color:#b9e6dc;text-decoration:underline}
+.evidence a:focus-visible,.comparison button:focus-visible,.fieldGuide summary:focus-visible{outline:2px solid #e2ce95;outline-offset:3px}
+.scientific{font-style:italic;color:#c5d7cf}
+.confidence{font-size:12px;color:#e2ce95}
+.navigation{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.navigation button{flex:1}
+.evidence select{width:100%;min-height:44px;background:#18343a;color:inherit;border:1px solid #ffffff55;border-radius:8px;padding:6px}
+.guide{margin:16px 0;display:grid;gap:12px}
+.guide h3{font-size:18px;margin:0 0 6px}
+.expeditions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px}
+.expeditions article,.fieldGuide{border:1px solid #ffffff38;border-radius:12px;padding:12px;background:#203e43}
+.expeditions article>div{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.expeditions progress{width:100%;accent-color:#ffdc8f;height:9px;margin:8px 0}
+.expeditions article p{font-size:13px;margin:0}
+.fieldGuide summary{cursor:pointer;font-weight:600;padding:8px 0}
+.fieldGuide ul{list-style:none;padding:0;display:grid;gap:8px}
+.fieldGuide li{display:grid;gap:2px;border-top:1px solid #ffffff26;padding:8px 0}
+.fieldGuide li span{font-size:13px;color:#c5d7cf}
+@media(max-width:500px){.pair{grid-template-columns:1fr}.captureImage,.referenceImage{max-height:150px}}

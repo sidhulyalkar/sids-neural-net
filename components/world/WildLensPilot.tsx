@@ -7,6 +7,8 @@ import { ALPINE_CAPTURE_CATALOG } from "@/lib/world/wildlens/alpinePilot";
 import { saveWildLensCapture } from "@/lib/world/wildlens/journalAdapter";
 import type { VisitorJournal } from "@/lib/world/wildlens/visitorJournal";
 import styles from "./wildlensPilot.module.css";
+import { WildLensComparison } from "./WildLensComparison";
+import type { PublicComparisonManifest } from "@/lib/world/wildlens/comparisonManifest";
 
 const failureMessage: Record<CaptureFailure, string> = {
   busy: "A photograph is already being captured.",
@@ -17,22 +19,8 @@ const failureMessage: Record<CaptureFailure, string> = {
   "image-too-large": "The photograph exceeded the image limit.",
 };
 
-function SavedPhoto({ capture }: { capture: WildLensCapture }) {
-  const image = useRef<HTMLImageElement>(null);
-  useEffect(() => {
-    const node = image.current;
-    if (!node) return;
-    const url = URL.createObjectURL(capture.image);
-    node.src = url;
-    return () => { node.removeAttribute("src"); URL.revokeObjectURL(url); };
-  }, [capture.image]);
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img ref={image} alt="Your captured island photograph" className={styles.preview} />
-  );
-}
-
-export function WildLensPilot({ port, journal, onClose, onSaved, onJournal }: {
+export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comparisonManifest }: {
+  comparisonManifest: PublicComparisonManifest;
   port: WildLensPort | null;
   journal: VisitorJournal;
   onClose: () => void;
@@ -194,18 +182,7 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal }: {
         <button type="button" disabled={phase === "saving"} onClick={() => close(onJournal)}><BookOpen size={18} aria-hidden="true" /> Field journal</button>
       </div>
       <p role={phase === "error" || activation?.ok === false ? "alert" : "status"}>{!port ? "The camera is unavailable." : message || (activation?.port === port ? activation.message : "Activating camera…")}</p>
-      {saved && <section aria-label="Captured photograph and evidence" className={styles.result}>
-        <SavedPhoto capture={saved} />
-        <div>{saved.animalIds.length === 0 ? <p>No verified wildlife. Reposition and try again.</p> :
-          saved.animalIds.map(id => {
-            const animal = ALPINE_CAPTURE_CATALOG.find(a => a.id === id);
-            if (!animal) return null;
-            return <div key={id}><strong>{animal.name}</strong>
-              {animal.evidence.kind === "photo" ? <p><a href={"/photography/wild#" + animal.evidence.archiveId}>View real-world photograph</a> · {animal.evidence.confidence}</p> :
-                <p>Virtual encounter; no matching owner photograph.</p>}
-            </div>;
-          })}</div>
-      </section>}
+      {saved && <WildLensComparison key={saved.id} capture={saved} catalog={ALPINE_CAPTURE_CATALOG} manifest={comparisonManifest} />}
     </div>
   </dialog>;
 }

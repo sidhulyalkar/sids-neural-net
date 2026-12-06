@@ -4,9 +4,14 @@ import { BookOpen, Download, X } from "lucide-react";
 import { VisitorJournal, JOURNAL_LIMITS, discoveryProgress, filterCaptures, journalUsage,
   type JournalAnimal, type JournalCapture, type JournalRegion } from "@/lib/world/wildlens/visitorJournal";
 import styles from "./visitorJournal.module.css";
+import type { WorldAnimal } from "@/lib/world/wildlens/contracts";
+import { EMPTY_COMPARISON_MANIFEST, type PublicComparisonManifest } from "@/lib/world/wildlens/comparisonManifest";
+import { WildLensComparison } from "./WildLensComparison";
+import { WildLensFieldGuide } from "./WildLensFieldGuide";
 
 const defaultJournal = new VisitorJournal();
 const PAGE_SIZE = 12;
+const EMPTY_CATALOG: readonly WorldAnimal[] = [];
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -16,6 +21,8 @@ interface Props {
   /** Increment after the capture pipeline successfully saves a photo. */
   revision?: number;
   scopeLabel?: string;
+  evidenceCatalog?: readonly WorldAnimal[];
+  comparisonManifest?: PublicComparisonManifest;
 }
 function Photo({ capture, names }: { capture: JournalCapture; names: string }) {
   const imageRef = useRef<HTMLImageElement>(null);
@@ -41,7 +48,7 @@ function describeError(error: unknown) {
   if (error instanceof DOMException && error.name === "QuotaExceededError") return "Browser storage is full. Delete photos or free up space.";
   return error instanceof Error ? error.message : "The journal could not be accessed. Try again.";
 }
-export function WildLensVisitorJournal({ open, onClose, animals, regions, journal = defaultJournal, revision = 0, scopeLabel }: Props) {
+export function WildLensVisitorJournal({ open, onClose, animals, regions, journal = defaultJournal, revision = 0, scopeLabel, evidenceCatalog = EMPTY_CATALOG, comparisonManifest = EMPTY_COMPARISON_MANIFEST }: Props) {
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -57,6 +64,7 @@ export function WildLensVisitorJournal({ open, onClose, animals, regions, journa
   const [repeatOnly, setRepeat] = useState(false);
   const [page, setPage] = useState(0);
   const [deletion, setDeletion] = useState<string | null>(null);
+  const [comparisonId, setComparisonId] = useState<string | null>(null);
   const [clearPending, setClearPending] = useState(false);
   const refresh = useCallback(async () => {
     const request = ++generation.current;
@@ -98,6 +106,7 @@ export function WildLensVisitorJournal({ open, onClose, animals, regions, journa
   const filtered = useMemo(() => filterCaptures(captures, { regionId, animalId, repeatOnly }), [captures, regionId, animalId, repeatOnly]);
   const lastPage = Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1);
   const currentPage = Math.min(page, lastPage);
+  const visibleCaptures = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
   const regionOptions = [...new Set([...regions.map(r => r.id), ...captures.map(c => c.regionId)])];
   const animalOptions = [...new Set([...animals.map(a => a.id), ...captures.flatMap(c => c.animalIds)])];
   async function perform(action: () => Promise<void>, message: string, reload = false) {
@@ -127,6 +136,7 @@ export function WildLensVisitorJournal({ open, onClose, animals, regions, journa
           {r.total > 0 && <progress aria-label={`${r.name} discovery progress`} value={r.discovered} max={r.total} />}
         </div>)}</div>
       </section>
+      <WildLensFieldGuide captures={captures} catalog={evidenceCatalog} regions={regions} />
       <section aria-label="Journal filters" className={styles.filters}>
         <label>Region<select value={regionId} onChange={e => { setRegion(e.target.value); setPage(0); }}><option value="">All regions</option>{regionOptions.map(id => <option key={id} value={id}>{regionNames.get(id) ?? id}</option>)}</select></label>
         <label>Animal<select value={animalId} onChange={e => { setAnimal(e.target.value); setPage(0); }}><option value="">All animals</option>{animalOptions.map(id => <option key={id} value={id}>{animalNames.get(id) ?? id}</option>)}</select></label>
@@ -134,19 +144,22 @@ export function WildLensVisitorJournal({ open, onClose, animals, regions, journa
       </section>
       <p>{filtered.length} {filtered.length === 1 ? "photograph" : "photographs"}</p>
       {filtered.length === 0 && <p className={styles.empty}>{captures.length ? "No photographs match these filters." : "Your first expedition awaits. Open WildLens and photograph an island animal."}</p>}
-      <ul className={styles.photos}>{filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map(c => {
+      <ul className={styles.photos}>{visibleCaptures.map(c => {
         const names = c.animalIds.map(id => animalNames.get(id) ?? id).join(", ");
-        return <li key={c.id}><Photo capture={c} names={names} /><div className={styles.caption}>
+        return <li key={c.id} className={comparisonId === c.id ? styles.expandedPhoto : undefined}>{comparisonId !== c.id && <Photo capture={c} names={names} />}<div className={styles.caption}>
           <strong>{names || "Unidentified wildlife"}</strong>
           <span>{regionNames.get(c.regionId) ?? c.regionId} · <time dateTime={new Date(c.capturedAt).toISOString()}>{new Date(c.capturedAt).toLocaleDateString()}</time></span>
-          {deletion === c.id ? <div className={styles.actions}><span>Delete this photo?</span><button type="button" disabled={busy} onClick={() => void perform(async () => { await journal.remove(c.id); setDeletion(null); }, "Photo deleted.", true)}>Delete</button><button type="button" onClick={() => setDeletion(null)}>Cancel</button></div>
+          {c.animalIds.some(id => evidenceCatalog.some(a => a.id === id)) && <button type="button" aria-expanded={comparisonId === c.id}
+            onClick={() => setComparisonId(old => old === c.id ? null : c.id)}>{comparisonId === c.id ? "Close encounter review" : "Review encounter"}</button>}
+          {comparisonId === c.id && <WildLensComparison capture={c} catalog={evidenceCatalog} manifest={comparisonManifest} />}
+          {deletion === c.id ? <div className={styles.actions}><span>Delete this photo?</span><button type="button" disabled={busy} onClick={() => void perform(async () => { await journal.remove(c.id); setDeletion(null); setComparisonId(old => old === c.id ? null : old); }, "Photo deleted.", true)}>Delete</button><button type="button" onClick={() => setDeletion(null)}>Cancel</button></div>
             : <button type="button" disabled={busy} aria-label={`Delete photograph of ${names || "unidentified wildlife"}`} onClick={() => setDeletion(c.id)}>Delete photo</button>}
         </div></li>;
       })}</ul>
       {lastPage > 0 && <nav aria-label="Journal pages" className={styles.actions}><button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button><span>Page {currentPage + 1} of {lastPage + 1}</span><button type="button" disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}>Next</button></nav>}
       <footer className={styles.actions}>
         <button type="button" disabled={busy || !captures.length} onClick={() => void perform(async () => download(await journal.export()), "Journal export prepared.")}><Download size={16} aria-hidden="true" /> Export all photos</button>
-        {clearPending ? <><span>Delete all local photos and discovery progress?</span><button type="button" disabled={busy} onClick={() => void perform(async () => { await journal.clear(); setClearPending(false); setDeletion(null); }, "Journal cleared.", true)}>Delete all</button><button type="button" onClick={() => setClearPending(false)}>Cancel</button></> : <button type="button" disabled={busy || !captures.length} onClick={() => setClearPending(true)}>Clear journal</button>}
+        {clearPending ? <><span>Delete all local photos and discovery progress?</span><button type="button" disabled={busy} onClick={() => void perform(async () => { await journal.clear(); setClearPending(false); setDeletion(null); setComparisonId(null); }, "Journal cleared.", true)}>Delete all</button><button type="button" onClick={() => setClearPending(false)}>Cancel</button></> : <button type="button" disabled={busy || !captures.length} onClick={() => setClearPending(true)}>Clear journal</button>}
       </footer>
     </>}
   </dialog>;
