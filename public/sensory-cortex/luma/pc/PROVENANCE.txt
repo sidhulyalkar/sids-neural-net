@@ -1,0 +1,6 @@
+Original procedural geometry for the Sensory Cortex / Luma modular PC exhibit.
+
+No imported meshes, no ripped models, no manufacturer CAD, and no game assets.
+The Corsair 5000X family envelope is a presentation scale only. Axis order is unverified.
+Lucas is a generic blank figure, not a depiction of a copyrighted character.
+Textures are drawn in the browser at runtime. Nothing in this directory is a licensed file.
