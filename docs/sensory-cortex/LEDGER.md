@@ -105,3 +105,17 @@ Commands observed on this commit:
 Chromium screenshots, HeadlessChrome, SwiftShader, labeled in the page with viewport, browser, mode, and `806ade279e7f4cf349f408a5b342d1ef6332d8bf`, are in `docs/sensory-cortex/artifacts/lu-01/`. `documentElement.scrollWidth` matched the viewport at 1440 and at 320.
 
 Frame timing on this VM's software WebGL, not a desktop GPU: the 320×780 daylight view completed one 30-frame window at about 102 ms average with 77 draw calls. A 1440×900 window did not finish 30 frames within 8 seconds, so no desktop frame time is claimed. Reduced motion uses a demand loop, so it does not produce a running average. `npm run build` and `npm run check:bundle` were not run.
+
+### Fidelity pass
+
+Scene commit `d3cae0914022bf8a5fb6280fbd63fd2460a58dc8`, capture commit follows on the same branch. The galaxy is an additive star field with a soft falloff instead of a hard disc. The perimeter strip is a slim channel plus instanced light pools. Night is a dim room lit by the panels, strip, displays, fans, and galaxy. Two realtime lights remain. Bloom stays on the high tier at night. Low tier still drops bloom, shadows, and contact shadows.
+
+Commands re-run after the fidelity edits, before the capture commit:
+
+| Command | Result |
+|---|---|
+| `npx tsc --noEmit --pretty false` | exit 0 |
+| `npm run lint` | exit 0 |
+| `npm test` | exit 0, 677 pass, 0 fail |
+
+New captures are labeled `9c68d5882514cefd1682df887fdd523dd27edd09`. The previous night frame is `desktop-night-before-1440x900-chromium-806ade27.png`. On SwiftShader, 12-frame windows measured about 506 ms desktop daylight, 415 ms desktop night, 214 ms at 320 daylight, and 184 ms at 320 night. The earlier 320 daylight window was about 102 ms. Draw-call samples in this pass stayed at 1 and are not a scene total; the prior trusted count was 77 on 320 daylight. The dev route hides the Next indicator. No dependency upgrade.
