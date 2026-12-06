@@ -52,14 +52,16 @@
         "status": "owner-reported",
         "exactSku": null,
         "referenceUrls": [
-          "https://www.corsair.com/ww/en/p/pc-cases/cc-9011213-ww/icue-5000x-rgb-tempered-glass-mid-tower-atx-pc-smart-case-white-cc-9011213-ww"
+          "https://www.corsair.com/ww/en/p/pc-cases/cc-9011213-ww/icue-5000x-rgb-tempered-glass-mid-tower-atx-pc-smart-case-white-cc-9011213-ww",
+          "https://assets.corsair.com/image/upload/corsairmedia/sys_master/productcontent/WW_5000X_RGB_QSG_WEB_AA.pdf",
+          "https://www.corsair.com/us/en/explorer/diy-builder/cases/icue-5000x-rgb-mid-tower-atx-pc-smart-case-instruction-manual/"
         ],
         "verificationNeeded": [
           "installed SKU",
           "color confirmation",
           "desk-relative placement"
         ],
-        "notes": "White tower visible historically; manufacturer envelope 520 × 245 × 520 mm, not measured."
+        "notes": "White tower visible historically; manufacturer envelope 520 × 245 × 520 mm, not measured. The linked quick start guide lists width 248 mm. Neither width is an installed measurement."
       },
       {
         "id": "gpu",
@@ -69,7 +71,8 @@
         "status": "owner-reported",
         "exactSku": null,
         "referenceUrls": [
-          "https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3070-3070ti/"
+          "https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3070-3070ti/",
+          "https://www.nvidia.com/content/geforce-gtx/GEFORCE_RTX_3070_Ti_USER_GUIDE_v01.pdf"
         ],
         "verificationNeeded": [
           "board partner",
@@ -89,7 +92,8 @@
         "exactSku": null,
         "referenceUrls": [
           "https://rog.asus.com/us/motherboards/rog-strix/rog-strix-b450-f-gaming-model/helpdesk_manual/",
-          "https://rog.asus.com/us/motherboards/rog-strix/rog-strix-b450-f-gaming-model/spec/"
+          "https://rog.asus.com/us/motherboards/rog-strix/rog-strix-b450-f-gaming-model/spec/",
+          "https://dlcdnets.asus.com/pub/ASUS/mb/SocketAM4/ROG_STRIX_B450_F_GAMING/E14401_ROG_STRIX_B450-F_GAMING_UM_WEB.pdf"
         ],
         "verificationNeeded": [
           "GAMING or GAMING II",
@@ -131,7 +135,8 @@
           "part numbers",
           "speed",
           "slot population",
-          "RGB presence"
+          "RGB presence",
+          "memory type"
         ],
         "notes": "Capacity owner-reported."
       },
@@ -175,7 +180,8 @@
         "status": "owner-reported",
         "exactSku": null,
         "referenceUrls": [
-          "https://www.tp-link.com/us/support/download/"
+          "https://www.tp-link.com/us/support/download/",
+          "https://www.tp-link.com/us/support/faq/2053/"
         ],
         "verificationNeeded": [
           "model",
