@@ -18,7 +18,7 @@ Branch new work from the tip of `sensory-cortex/luma-foundation`, which is this 
 | SC-00 | draft, in review | none | contracts, ADR, ownership, ledger | #244 | local suites recorded below; browser NOT RUN; CI audit still red for a pre-existing advisory |
 | SC-01 | ready | SC-00 | hub page and hub components | none | not started |
 | LU-01 | ready | SC-00 | historical room scene | none | not started |
-| LU-02 | draft | SC-00 | PC geometry | draft, this branch | local typecheck, lint, LU-02 and contract tests; Chromium screenshots in artifacts/lu-02 |
+| LU-02 | draft | SC-00 | PC geometry | #250 | local typecheck, lint, and npm test passed; Chromium screenshots in artifacts/lu-02 |
 | LU-04 | ready | SC-00 | seed content and evidence notes | none | not started |
 | LU-03 | blocked | LU-01, LU-02 | Luma interaction and `luma/page.tsx` | none | do not start |
 | LU-05 | blocked | LU-03 | `lib/sensory-cortex/dsp/**` | none | do not start |
