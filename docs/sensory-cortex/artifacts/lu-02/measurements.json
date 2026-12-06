@@ -4,15 +4,81 @@
   "renderer": "headless SwiftShader (ANGLE). Not a discrete GPU measurement.",
   "overflowAt320": false,
   "frames": [
-    { "viewport": "1440x900", "view": "exterior", "quality": "high", "frameMs": 39.53, "drawCalls": 47, "triangles": 6764 },
-    { "viewport": "1440x900", "view": "cutaway", "quality": "high", "frameMs": 38.34, "drawCalls": 47, "triangles": 6714 },
-    { "viewport": "1440x900", "view": "exploded", "quality": "high", "frameMs": 39.11, "drawCalls": 52, "triangles": 6774 },
-    { "viewport": "1440x900", "view": "cutaway", "selected": "gpu", "quality": "high", "frameMs": 41.06, "drawCalls": 49, "triangles": 6716 },
-    { "viewport": "390x844", "view": "exterior", "quality": "low", "frameMs": 16.78, "drawCalls": 47, "triangles": 6764 },
-    { "viewport": "390x844", "view": "cutaway", "quality": "low", "frameMs": 16.66, "drawCalls": 47, "triangles": 6714 },
-    { "viewport": "390x844", "view": "exploded", "quality": "low", "frameMs": 16.66, "drawCalls": 52, "triangles": 6774 },
-    { "viewport": "390x844", "view": "cutaway", "selected": "gpu", "quality": "low", "frameMs": 16.66, "drawCalls": 49, "triangles": 6716 },
-    { "viewport": "320x720", "view": "exterior", "quality": "low", "frameMs": 16.67, "drawCalls": 47, "triangles": 6764 }
+    {
+      "viewport": "1440x900",
+      "view": "exterior",
+      "quality": "high",
+      "frameMs": 39.53,
+      "drawCalls": 47,
+      "triangles": 6764
+    },
+    {
+      "viewport": "1440x900",
+      "view": "cutaway",
+      "quality": "high",
+      "frameMs": 38.34,
+      "drawCalls": 47,
+      "triangles": 6714
+    },
+    {
+      "viewport": "1440x900",
+      "view": "exploded",
+      "quality": "high",
+      "frameMs": 39.11,
+      "drawCalls": 52,
+      "triangles": 6774
+    },
+    {
+      "viewport": "1440x900",
+      "view": "cutaway",
+      "selected": "gpu",
+      "quality": "high",
+      "frameMs": 41.06,
+      "drawCalls": 49,
+      "triangles": 6716
+    },
+    {
+      "viewport": "390x844",
+      "view": "exterior",
+      "quality": "low",
+      "frameMs": 16.78,
+      "drawCalls": 47,
+      "triangles": 6764
+    },
+    {
+      "viewport": "390x844",
+      "view": "cutaway",
+      "quality": "low",
+      "frameMs": 16.66,
+      "drawCalls": 47,
+      "triangles": 6714
+    },
+    {
+      "viewport": "390x844",
+      "view": "exploded",
+      "quality": "low",
+      "frameMs": 16.66,
+      "drawCalls": 52,
+      "triangles": 6774
+    },
+    {
+      "viewport": "390x844",
+      "view": "cutaway",
+      "selected": "gpu",
+      "quality": "low",
+      "frameMs": 16.66,
+      "drawCalls": 49,
+      "triangles": 6716
+    },
+    {
+      "viewport": "320x720",
+      "view": "exterior",
+      "quality": "low",
+      "frameMs": 16.67,
+      "drawCalls": 47,
+      "triangles": 6764
+    }
   ],
-  "note": "Frame time is the mean of 20 frames after the first stats sample, then another 1.6s settle, read from the exhibit meter. SwiftShader is software WebGL. Do not treat these milliseconds as a desktop GPU result."
+  "note": "Frame time is the mean of 20 frames after the first stats sample, then another 1.6s settle, read from the exhibit meter. SwiftShader is software WebGL. Do not treat these milliseconds as a desktop GPU result.",
+  "commit": "25d2b2870d0be448734a7ba440da6d8070ea0931"
 }
