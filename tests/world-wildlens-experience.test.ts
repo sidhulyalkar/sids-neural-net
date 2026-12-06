@@ -5,6 +5,8 @@ import { resolveCaptureEvidence } from '../lib/world/wildlens/captureEvidence.mj
 import { createArchiveIndex } from '../lib/world/wildlens/archive';
 import { ALPINE_CAPTURE_CATALOG, ALPINE_CAPTURE_REGIONS } from '../lib/world/wildlens/alpinePilot';
 import type { WorldAnimal } from '../lib/world/wildlens/contracts';
+import { buildComparisonManifest } from '../lib/world/wildlens/buildComparisonManifest';
+import { createComparisonIndex } from '../lib/world/wildlens/comparisonManifest';
 const catalog = ALPINE_CAPTURE_CATALOG;
 const regions = [...ALPINE_CAPTURE_REGIONS,{id:'lagoon',name:'Reef'}];
 const shot = (id:string,animalIds:string[],regionId='mountain') => ({id,animalIds,regionId});
@@ -44,8 +46,6 @@ test('mismatched confidence and missing evidence fail closed',()=>{
   for(const animal of [altered,missing]) assert.equal(resolveCaptureEvidence([animal.id],[animal],createArchiveIndex())[0].archive,null);
 });
 
-import { buildComparisonManifest } from '../lib/world/wildlens/buildComparisonManifest';
-import { createComparisonIndex } from '../lib/world/wildlens/comparisonManifest';
 test('client manifest contains only registered evidence, public photo fields and ready travel links',()=>{
   const manifest=buildComparisonManifest(catalog);
   assert.deepEqual(manifest.animals.map(a=>a.id),['american-pika']);

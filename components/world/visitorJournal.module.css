@@ -35,3 +35,7 @@
 .alert { padding: 12px; border: 1px solid #ffdc8f; border-radius: 12px; }
 .status:empty { margin: 0; }
 @media (max-width: 480px) { .dialog { width: calc(100% - 12px); max-height: 94dvh; border-radius: 14px; } .actions button { flex: 1 1 auto; } }
+
+.photos .expandedPhoto { grid-column: 1 / -1; }
+.photos .expandedPhoto .caption { padding: clamp(12px, 2vw, 20px); }
+.photos .expandedPhoto figure img { aspect-ratio: auto; height: auto; }

@@ -146,7 +146,7 @@ export function WildLensVisitorJournal({ open, onClose, animals, regions, journa
       {filtered.length === 0 && <p className={styles.empty}>{captures.length ? "No photographs match these filters." : "Your first expedition awaits. Open WildLens and photograph an island animal."}</p>}
       <ul className={styles.photos}>{visibleCaptures.map(c => {
         const names = c.animalIds.map(id => animalNames.get(id) ?? id).join(", ");
-        return <li key={c.id}><Photo capture={c} names={names} /><div className={styles.caption}>
+        return <li key={c.id} className={comparisonId === c.id ? styles.expandedPhoto : undefined}>{comparisonId !== c.id && <Photo capture={c} names={names} />}<div className={styles.caption}>
           <strong>{names || "Unidentified wildlife"}</strong>
           <span>{regionNames.get(c.regionId) ?? c.regionId} · <time dateTime={new Date(c.capturedAt).toISOString()}>{new Date(c.capturedAt).toLocaleDateString()}</time></span>
           {c.animalIds.some(id => evidenceCatalog.some(a => a.id === id)) && <button type="button" aria-expanded={comparisonId === c.id}
