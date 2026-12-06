@@ -13,3 +13,21 @@ Control states: direct-programmable-historical, potential-unverified, autonomous
 
 ## Testing contracts
 Reject duplicate IDs, dangling parents/edges, cycles, invalid enums, NaN, malformed URLs, unknown exact SKU claims, unsafe public fields, oversized import, impossible transform bounds; verify no autonomous device can receive a physical control command. Seed fixtures are read-only; proposed editor state isolated. Browser assertions for selection/back/deep-link/keyboard/fallback/resize/pause/permission teardown. Visual fixture cameras and fixed random seed. Commit schema version and migration before dependent branches.
+
+## Implemented module (SC-00)
+
+Import the public API from `@/lib/sensory-cortex/contracts`.
+
+| Export | Role |
+|---|---|
+| `SENSORY_CONTRACT_VERSION` (`sensory-cortex.v1`) | Reject any other document version via `assertContractVersion`. |
+| `SENSORY_SEED_SCHEMA_VERSION` (`1`) | `schemaVersion` on `data/sensory-cortex/seed.json`. |
+| `SensorySeedSchema`, `parseSensorySeed` | Validate the seed, including hierarchy, https URLs, and the autonomous-device rule. |
+| `projectSeedCatalog`, `SensoryCatalogSchema` | Map a valid seed into the shared catalog. Installed SKU, installed dimensions, transforms, signal edges, and power edges stay empty or unknown. |
+| `AUTONOMOUS_DEVICE_IDS` | `galaxy-light` and `light-bar`. |
+| `evaluateControlCommand`, `evaluateDeviceCommand` | Physical I/O and GPIO writes are refused. Simulation command frames are refused for autonomous and unverified devices. |
+| `historicalUcsdRoomFixture`, `RoomSceneFixtureSchema` | Deterministic historical scene with null poses, instanced-LED representation, and pixel count unknown. |
+| `renderBudgetPolicy`, `experiencePolicy` | DPR cap 1.5, instanced LEDs, at most 4 realtime lights, one lazy canvas on `/sensory-cortex/luma`. |
+| `publicDocumentIssues` | Rejects serials, network identifiers, raw biosignals, GPIO fields, and the private source-media token. |
+
+Seed statuses `historical-observed`, `historical-owner-reported`, `historical-estimated`, `current-unmeasured`, and `incoming` stay in the evidence enum so those claims are not collapsed into a generic unknown. A manufacturer URL is a `manufacturer-family-reference` with `provesInstallation: false`. The Smash Bros. character page is a `character-reference`. `verified-installed-manual` is a separate kind and is unused by the seed projection. The Corsair 5000X family envelope is stored only as `manufacturerFamilyEnvelopeMm` with `axisOrder: 'unverified'`; `installedDimensionsMm` is null. Seed v1 rejects `geometryMeasured: true`, `publicMediaApproved: true`, and `historicalConfigurationVerified: true`. Changing those flags requires a contract version bump owned by SC-00.

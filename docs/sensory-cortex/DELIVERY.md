@@ -3,6 +3,8 @@
 ## Coordination
 Integration lead (GrokBot) selects latest compatible base by inspecting master and active draft PRs, pins commit SHA, records branch inventory and merge dependencies. Recent concurrent work includes WildLens, travels, photography/ski archive. Do not assume master includes those branches; use isolated feature worktrees, never overwrite other work, never force-push shared branches, never merge production. Initial branch contains isolated starter routes and documents. Compare to chosen base and cherry-pick/rebase only intended changes; resolve overlap with owner. One integration owner controls shared navigation and route metadata. No broad dependency upgrades.
 
+SC-00 pinned that base and recorded the decision in ADR-001.md, the file matrix in OWNERSHIP.md, and the running status in LEDGER.md. Parallel workers branch from the foundation SHA in the ledger. They do not rebase onto WildLens, travel, ski, or Rotation heads.
+
 ## Work packets
 | ID | Owner / scope | Dependency | Deliverable / exit gate |
 |---|---|---|---|
