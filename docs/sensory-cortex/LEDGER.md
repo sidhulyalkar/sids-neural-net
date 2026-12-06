@@ -3,13 +3,13 @@
 Updated: 2026-12-06 by SC-00.
 Integration base (master): `57f19216b9f0687f6b67d37e8dcae31578ebf812`
 Foundation seed commit: `b36774e8ec1fa0bfdafbc62776e7fbddaac246c1`
-Contract baseline: recorded in the pin commit on `sensory-cortex/luma-foundation` (see the latest `contractBaseline` line below once that pin commit lands).
+Contract baseline: `52b1feb683b366725ae9299bc6c99dee1639ebff`
 Contract version: `sensory-cortex.v1`
 Seed schema version: `1`
 Draft PR: https://github.com/sidhulyalkar/sids-neural-net/pull/244
 Production: not merged, not deployed.
 
-`contractBaseline` is the commit workers branch from. Until the pin commit below replaces this sentence, use the tip of `sensory-cortex/luma-foundation` after the SC-00 contract commit and do not branch from master alone.
+Branch new work from the tip of `sensory-cortex/luma-foundation`, which is this pin commit or a later integrator ledger update. The contracts were introduced in `52b1feb683b366725ae9299bc6c99dee1639ebff`. Do not branch from master alone.
 
 ## Tasks
 

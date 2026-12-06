@@ -3,7 +3,7 @@
 Contract version: `sensory-cortex.v1`
 Integration base (master): `57f19216b9f0687f6b67d37e8dcae31578ebf812`
 Dependency PR: https://github.com/sidhulyalkar/sids-neural-net/pull/244 (draft)
-Worker base: the `contractBaseline` SHA in LEDGER.md on `sensory-cortex/luma-foundation`
+Worker base: `52b1feb683b366725ae9299bc6c99dee1639ebff` (contracts) on `sensory-cortex/luma-foundation`. Branch from the branch tip so the ledger pin is included.
 
 ## Pinned-base rules
 
@@ -39,7 +39,7 @@ Dev harness routes under `app/sensory-cortex/luma/dev/**` are unlinked, carry `r
 ### LU-01
 
 TASK ID / owner: LU-01 / room geometry
-Pinned base SHA / dependency PR: integration base `57f19216b9f0687f6b67d37e8dcae31578ebf812`; branch from LEDGER `contractBaseline` on `sensory-cortex/luma-foundation`; draft PR targeting that branch; dependency PR #244
+Pinned base SHA / dependency PR: integration base `57f19216b9f0687f6b67d37e8dcae31578ebf812`; contract baseline `52b1feb683b366725ae9299bc6c99dee1639ebff`; draft PR targeting `sensory-cortex/luma-foundation`; dependency PR #244
 Read only relevant sections + named files: docs/sensory-cortex/ADR-001.md (scene and canvas), ROOM_AND_SIGNALS.md (historical arrangement), CONTRACTS.md (spatial), `lib/sensory-cortex/contracts/fixtures.ts`, `historicalUcsdRoomFixture`
 Owned paths: `components/sensory-cortex/luma/scene/**`; `app/sensory-cortex/luma/dev/room/**`; `public/sensory-cortex/luma/scene/**`; `tests/sensory-cortex-lu-01.test.ts`; `docs/sensory-cortex/artifacts/lu-01/**`
 Implement: a historical UCSD room that validates against `RoomSceneFixtureSchema`. Keep the camera seed deterministic. Estimated poses use `placementStatus: 'estimated'` and `approximation: true`. Leave unknown measurements null. Show seven hex panels, the perimeter strip path as an instanced mesh, dual displays without brand or model, compact speakers, desk, and the historical PC exterior (`historical-pc`). Include daylight and night materials. Honor `renderBudgetPolicy` and reduced motion by stopping animated lighting. Original procedural geometry only.
@@ -50,7 +50,7 @@ Report: SHA, draft PR, changed paths, test outputs, unresolved data, rollback, n
 ### LU-02
 
 TASK ID / owner: LU-02 / modular PC geometry
-Pinned base SHA / dependency PR: integration base `57f19216b9f0687f6b67d37e8dcae31578ebf812`; branch from LEDGER `contractBaseline`; draft PR targeting `sensory-cortex/luma-foundation`; dependency PR #244
+Pinned base SHA / dependency PR: integration base `57f19216b9f0687f6b67d37e8dcae31578ebf812`; contract baseline `52b1feb683b366725ae9299bc6c99dee1639ebff`; draft PR targeting `sensory-cortex/luma-foundation`; dependency PR #244
 Read only relevant sections + named files: docs/sensory-cortex/PC_EXHIBIT.md, ADR-001.md (evidence and controllability), `projectSeedCatalog` output for `pc-01`
 Owned paths: `components/sensory-cortex/luma/pc/**`; `app/sensory-cortex/luma/dev/pc/**`; `public/sensory-cortex/luma/pc/**`; `tests/sensory-cortex-lu-02.test.ts`; `docs/sensory-cortex/artifacts/lu-02/**`
 Implement: procedural case and child meshes keyed by catalog component id. Case origin on the bottom face center. Unknown parts (PSU, cooler, storage mounts, Lucas) are neutral labeled placeholders. Front of the historical observation shows three fan rings as their own ids. Exterior, cutaway, and exploded views are separate and exploded offsets do not write `localTransform` back as installed geometry. Materials and bounds travel with each child. GPU, board, memory, and cables use family-level scale only where the catalog has a family envelope; otherwise the placeholder is unlabeled as to SKU. Lucas is a simple original placeholder.
@@ -61,7 +61,7 @@ Report: SHA, draft PR, changed paths, test outputs, unresolved data, rollback, n
 ### LU-04
 
 TASK ID / owner: LU-04 / hardware evidence and manuals
-Pinned base SHA / dependency PR: integration base `57f19216b9f0687f6b67d37e8dcae31578ebf812`; branch from LEDGER `contractBaseline`; draft PR targeting `sensory-cortex/luma-foundation`; dependency PR #244
+Pinned base SHA / dependency PR: integration base `57f19216b9f0687f6b67d37e8dcae31578ebf812`; contract baseline `52b1feb683b366725ae9299bc6c99dee1639ebff`; draft PR targeting `sensory-cortex/luma-foundation`; dependency PR #244
 Read only relevant sections + named files: docs/sensory-cortex/PC_EXHIBIT.md reference index, CONTRACTS.md implemented module, `data/sensory-cortex/seed.json`, `SensorySeedSchema`
 Owned paths: `data/sensory-cortex/**`; `docs/sensory-cortex/evidence/**`; `tests/sensory-cortex-lu-04.test.ts`; `docs/sensory-cortex/artifacts/lu-04/**`
 Implement: extend the seed only with facts that `parseSensorySeed` already accepts. Keep an unresolved-SKU queue in `docs/sensory-cortex/evidence/`. Separate owner statements, historical video notes, and manufacturer-family URLs. Record link status without changing `linkChecked` to true unless a fresh fetch is described in the evidence note. CPU naming stays owner-reported until a redacted system inventory exists. Galaxy light and light bar remain `autonomous-native`.
@@ -72,7 +72,7 @@ Report: SHA, draft PR, changed paths, test outputs, unresolved data, rollback, n
 ### SC-01
 
 TASK ID / owner: SC-01 / Sensory Cortex hub and narrative
-Pinned base SHA / dependency PR: integration base `57f19216b9f0687f6b67d37e8dcae31578ebf812`; branch from LEDGER `contractBaseline`; draft PR targeting `sensory-cortex/luma-foundation`; dependency PR #244
+Pinned base SHA / dependency PR: integration base `57f19216b9f0687f6b67d37e8dcae31578ebf812`; contract baseline `52b1feb683b366725ae9299bc6c99dee1639ebff`; draft PR targeting `sensory-cortex/luma-foundation`; dependency PR #244
 Read only relevant sections + named files: docs/sensory-cortex/FRONTEND_SPEC.md (hub and composition), ADR-001.md (routes), `app/sensory-cortex/page.tsx`, `experiencePolicy`
 Owned paths: `app/sensory-cortex/page.tsx`; `components/sensory-cortex/hub/**`; `tests/sensory-cortex-sc-01.test.ts`; `docs/sensory-cortex/artifacts/sc-01/**`
 Implement: hub art direction and narrative using the existing Geist type and cyan, violet, and rose palette. Keep links to `/photography`, `/rotation`, `/sensory-cortex/luma`, and `/perceptual-cortex`. Introduce the line "From signals to sensations." State that the name is a portfolio metaphor. Desktop and mobile layout with no horizontal overflow at 320px, visible focus, and a real heading hierarchy. Do not add a canvas.
