@@ -70,16 +70,25 @@ function FrameProbe({
 }: {
   onSample?: (sample: { averageFrameMs: number; drawCalls: number }) => void;
 }) {
-  const gl = useThree((state) => state.gl);
   const samples = useRef<number[]>([]);
-  useFrame((_, delta) => {
+  const drawCalls = useRef(0);
+  const patched = useRef(false);
+  useFrame(({ gl }, delta) => {
+    if (!patched.current) {
+      patched.current = true;
+      const render = gl.render.bind(gl);
+      gl.render = (scene, camera) => {
+        render(scene, camera);
+        drawCalls.current = gl.info.render.calls;
+      };
+    }
     if (!onSample) return;
     const bucket = samples.current;
     bucket.push(delta * 1000);
     if (bucket.length < 12) return;
     const averageFrameMs = bucket.reduce((sum, value) => sum + value, 0) / bucket.length;
     bucket.length = 0;
-    onSample({ averageFrameMs, drawCalls: gl.info.render.calls });
+    onSample({ averageFrameMs, drawCalls: drawCalls.current });
   });
   return null;
 }
