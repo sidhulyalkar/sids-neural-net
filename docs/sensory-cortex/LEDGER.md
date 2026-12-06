@@ -19,7 +19,7 @@ Branch new work from the tip of `sensory-cortex/luma-foundation`, which is this 
 | SC-01 | ready | SC-00 | hub page and hub components | none | not started |
 | LU-01 | ready | SC-00 | historical room scene | none | not started |
 | LU-02 | ready | SC-00 | PC geometry | none | not started |
-| LU-04 | draft | SC-00 | seed content and evidence notes | this branch | local suites and Chromium captures recorded below |
+| LU-04 | draft | SC-00 | seed content and evidence notes | #246 | local suites and Chromium captures recorded below |
 | LU-03 | blocked | LU-01, LU-02 | Luma interaction and `luma/page.tsx` | none | do not start |
 | LU-05 | blocked | LU-03 | `lib/sensory-cortex/dsp/**` | none | do not start |
 | LU-06 | blocked | SC-00, LU-01, LU-03 slice | editor | none | do not start |
