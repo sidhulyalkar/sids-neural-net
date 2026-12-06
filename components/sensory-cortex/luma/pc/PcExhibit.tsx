@@ -108,11 +108,11 @@ export function PcExhibit({
       data-selected-catalog-id={selected ?? ''}
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       data-lighting={lighting}
-      className={`flex min-w-0 flex-col gap-4 ${className ?? ''}`}
+      className={`flex min-w-0 flex-col gap-4 px-5 sm:px-8 ${className ?? ''}`}
     >
       <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-cyan">pc-01 · modular exhibit</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cyan">PC-01 · modular exhibit</p>
           <h2 className="mt-1 text-2xl font-light text-text-primary sm:text-3xl">The computer as an instrument</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-text-secondary">
             A Corsair 5000X-family envelope, used as presentation scale. Exact SKUs and installed dimensions stay unknown.

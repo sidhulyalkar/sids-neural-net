@@ -4,7 +4,7 @@ import {
   CircleGeometry,
   Color,
   CylinderGeometry,
-  MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   SphereGeometry,
   TorusGeometry,
@@ -24,6 +24,7 @@ export type PcResources = {
     disc: BufferGeometry;
   };
   materials: Record<PcMaterialId, Material>;
+  glassAlpha: Material;
   bag: DisposeBag;
   dispose: () => void;
 };
@@ -34,9 +35,9 @@ function paintBoard(): HTMLCanvasElement {
   canvas.height = 640;
   const context = canvas.getContext('2d');
   if (!context) return canvas;
-  context.fillStyle = '#1a4a32';
+  context.fillStyle = '#070b09';
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.strokeStyle = '#8fd0a4';
+  context.strokeStyle = '#2f6a48';
   context.lineWidth = 2;
   for (let y = 40; y < canvas.height; y += 28) {
     context.beginPath();
@@ -96,23 +97,23 @@ function paintGpu(): HTMLCanvasElement {
 
 export function createLabelTexture(text: string, tone: 'placeholder' | 'schematic' | 'part'): CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
+  canvas.width = 1024;
+  canvas.height = 256;
   const context = canvas.getContext('2d');
   if (context) {
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.fillStyle = 'rgba(8, 12, 20, 0.82)';
-    roundRect(context, 8, 28, 496, 72, 16);
+    roundRect(context, 16, 48, 992, 160, 28);
     context.fill();
     context.strokeStyle = tone === 'schematic' ? '#7dfff0' : tone === 'placeholder' ? '#f7c66b' : '#66e3ff';
-    context.lineWidth = 3;
-    roundRect(context, 8, 28, 496, 72, 16);
+    context.lineWidth = 6;
+    roundRect(context, 16, 48, 992, 160, 28);
     context.stroke();
     context.fillStyle = '#f8fbff';
-    context.font = '600 28px Geist, sans-serif';
+    context.font = '600 64px Geist, sans-serif';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillText(text, 256, 64, 460);
+    context.fillText(text, 512, 128, 940);
   }
   const texture = new CanvasTexture(canvas);
   texture.needsUpdate = true;
@@ -145,12 +146,30 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
   const bag = createDisposeBag();
   const boardTexture = bag.add(new CanvasTexture(paintBoard()));
   const gpuTexture = bag.add(new CanvasTexture(paintGpu()));
-  const shell = standard('#f3f0e8', { roughness: 0.58, metalness: 0.02 });
-  const glass = standard('#d5e2ee', {
-    roughness: 0.16,
+  const shell = new MeshPhysicalMaterial({
+    color: '#eceae3',
+    metalness: 0.28,
+    roughness: 0.34,
+    clearcoat: 0.62,
+    clearcoatRoughness: 0.26,
+    envMapIntensity: 1.15,
+  });
+  const glass = new MeshPhysicalMaterial({
+    color: '#c5d5e6',
     metalness: 0,
+    roughness: 0.05,
+    transmission: 0.62,
+    thickness: 0.012,
+    ior: 1.45,
     transparent: true,
-    opacity: 0.34,
+    opacity: 1,
+    envMapIntensity: 1.5,
+  });
+  const glassAlpha = standard('#c5d5e6', {
+    roughness: 0.08,
+    metalness: 0.06,
+    transparent: true,
+    opacity: 0.28,
   });
 
   const materials: Record<PcMaterialId, Material> = {
@@ -163,17 +182,23 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
     foot: standard('#16181d', { roughness: 0.5, metalness: 0.35 }),
     tray: standard('#2a2e33', { roughness: 0.48, metalness: 0.4 }),
     shroud: standard('#f3efe6', { roughness: 0.4, metalness: 0.05 }),
-    pcb: new MeshStandardMaterial({ map: boardTexture, color: '#ffffff', roughness: 0.62, metalness: 0.12 }),
-    ihs: standard('#d5d8de', { roughness: 0.22, metalness: 0.85 }),
-    cooler: standard('#9aa3ad', { roughness: 0.38, metalness: 0.55 }),
-    memory: standard('#3a342c', { roughness: 0.46, metalness: 0.18 }),
-    'gpu-shroud': new MeshStandardMaterial({ map: gpuTexture, color: '#ffffff', roughness: 0.4, metalness: 0.55 }),
-    'gpu-accent': standard('#8d84d8', { roughness: 0.32, metalness: 0.4, emissive: '#6a5acd', emissiveIntensity: 0.18 }),
-    wifi: standard('#8a7044', { roughness: 0.5, metalness: 0.25 }),
-    cable: new MeshBasicMaterial({ color: '#ffffff' }),
-    'fan-ring-cyan': standard('#1a1e24', { roughness: 0.28, metalness: 0.55, emissive: '#66e3ff', emissiveIntensity: 1.6 }),
-    'fan-ring-violet': standard('#1a1e24', { roughness: 0.28, metalness: 0.55, emissive: '#a78bfa', emissiveIntensity: 1.6 }),
-    'fan-ring-rose': standard('#1a1e24', { roughness: 0.28, metalness: 0.55, emissive: '#ff7aa2', emissiveIntensity: 1.6 }),
+    pcb: new MeshStandardMaterial({ map: boardTexture, color: '#d7e0d4', roughness: 0.78, metalness: 0.08 }),
+    ihs: standard('#d5d8de', { roughness: 0.22, metalness: 0.88 }),
+    cooler: standard('#8e98a3', { roughness: 0.34, metalness: 0.62 }),
+    memory: standard('#8a9098', { roughness: 0.28, metalness: 0.78 }),
+    'gpu-shroud': new MeshStandardMaterial({ map: gpuTexture, color: '#d0d4dc', roughness: 0.38, metalness: 0.62 }),
+    'gpu-accent': standard('#8d84d8', { roughness: 0.28, metalness: 0.45, emissive: '#6a5acd', emissiveIntensity: 0.35 }),
+    wifi: standard('#8a7044', { roughness: 0.48, metalness: 0.3 }),
+    cable: new MeshStandardMaterial({
+      color: '#f4f7ff',
+      roughness: 0.25,
+      metalness: 0.15,
+      emissive: '#9ecbff',
+      emissiveIntensity: 0.85,
+    }),
+    'fan-ring-cyan': standard('#12151a', { roughness: 0.22, metalness: 0.7, emissive: '#66e3ff', emissiveIntensity: 3.2 }),
+    'fan-ring-violet': standard('#12151a', { roughness: 0.22, metalness: 0.7, emissive: '#a78bfa', emissiveIntensity: 3.2 }),
+    'fan-ring-rose': standard('#12151a', { roughness: 0.22, metalness: 0.7, emissive: '#ff7aa2', emissiveIntensity: 3.2 }),
     'fan-blade': standard('#2a3038', { roughness: 0.4, metalness: 0.3, emissive: '#9ec9ff', emissiveIntensity: 0.25 }),
     placeholder: standard('#b7b1a8', { roughness: 0.72, metalness: 0.02 }),
     schematic: standard('#8ef6ea', { roughness: 0.3, metalness: 0.05, emissive: '#67f0e4', emissiveIntensity: 0.35, transparent: true, opacity: 0.45 }),
@@ -183,7 +208,7 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
     outline: standard('#66e3ff', { emissive: '#66e3ff', emissiveIntensity: 1 }),
   };
   (materials.schematic as MeshStandardMaterial).depthWrite = false;
-  (materials.glass as MeshStandardMaterial).depthWrite = false;
+  (glassAlpha as MeshStandardMaterial).depthWrite = false;
 
   const box = bag.add(new BoxGeometry(1, 1, 1));
   const torus = bag.add(new TorusGeometry(0.044, 0.004, 12, 48));
@@ -193,9 +218,11 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
 
   for (const id of PC_MATERIAL_IDS) bag.add(materials[id]);
 
+  bag.add(glassAlpha);
   return {
     geometries: { box, torus, blades, sphere, disc },
     materials,
+    glassAlpha,
     bag,
     dispose: () => bag.dispose(),
   };

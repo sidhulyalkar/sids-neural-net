@@ -3,23 +3,28 @@
 /* WebGL materials, the camera, and the scene environment are mutable three.js objects. */
 /* eslint-disable react-hooks/immutability */
 
-import { OrbitControls } from '@react-three/drei';
+import { ContactShadows, OrbitControls, RoundedBox } from '@react-three/drei';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ACESFilmicToneMapping,
   BoxGeometry,
+  BufferGeometry,
   Color,
   EdgesGeometry,
+  Float32BufferAttribute,
   Group,
   InstancedMesh,
   MeshStandardMaterial,
   Object3D,
+  PMREMGenerator,
   Vector3,
   type Material,
   type Mesh,
   type WebGLRenderer,
 } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   cameraForView,
   componentBounds,
@@ -27,7 +32,7 @@ import {
   writePositionForView,
 } from './assembly';
 import type { PcAssembly, PcFrameStats, PcLighting, PcNode, PcQualityTier, PcView, Vec3 } from './types';
-import { devicePixelRatioCap, initialPcQuality, lightRig } from './quality';
+import { adaptPcQuality, bloomForTier, devicePixelRatioCap, glassMode, initialPcQuality, lightRig } from './quality';
 import { createLabelTexture, createPcResources, type PcResources } from './resources';
 
 const noopRaycast: Mesh['raycast'] = () => undefined;
@@ -52,15 +57,18 @@ type StageProps = {
 };
 
 export function PcStage(props: StageProps) {
-  const [tier] = useState<PcQualityTier>(() => props.quality ?? initialPcQuality(window.innerWidth, deviceMemory()));
+  const [tier, setTier] = useState<PcQualityTier>(() => props.quality ?? initialPcQuality(window.innerWidth, deviceMemory()));
   const activeTier = props.quality ?? tier;
   const hidden = useDocumentHidden();
   const pose = useMemo(() => cameraForView(props.assembly, props.view), [props.assembly, props.view]);
   const [initialCamera] = useState(() => pose);
   const onStats = props.onStats;
+  const qualityLocked = props.quality !== undefined;
   const handleStats = useCallback((stats: PcFrameStats) => {
     onStats(stats);
-  }, [onStats]);
+    if (qualityLocked) return;
+    setTier((current) => adaptPcQuality(current, stats.frameMs));
+  }, [onStats, qualityLocked]);
 
   return (
     <Canvas
@@ -96,7 +104,8 @@ function useDocumentHidden(): boolean {
 
 function PcWorld(props: StageProps & { tier: PcQualityTier; pose: ReturnType<typeof cameraForView>; onStats: (stats: PcFrameStats) => void }) {
   const { onContextLost } = props;
-  const resources = useMemo(() => createPcResources(props.tier), [props.tier]);
+  // Geometry stays mounted when the quality tier changes. Rebuilding it reset mesh scales.
+  const resources = useMemo(() => createPcResources('high'), []);
   const gl = useThree((state) => state.gl);
   useEffect(() => () => {
     resources.dispose();
@@ -170,10 +179,14 @@ function PcWorld(props: StageProps & { tier: PcQualityTier; pose: ReturnType<typ
         }
         return <pointLight key={light.id} position={light.position} intensity={light.intensity} color={light.color} distance={light.distance} decay={2} />;
       })}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.017, 0]} onClick={() => props.onSelectCatalogId(null)}>
-        <circleGeometry args={[0.55, 64]} />
-        <meshStandardMaterial color={props.lighting === 'night' ? '#07090f' : '#10151f'} roughness={0.9} metalness={0.04} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.018, 0]} onClick={() => props.onSelectCatalogId(null)}>
+        <planeGeometry args={[6, 6]} />
+        <shadowMaterial opacity={props.tier === 'low' ? 0.28 : 0.45} />
       </mesh>
+      {props.tier !== 'low' ? <StudioEnvironment /> : null}
+      {props.tier !== 'low' ? (
+        <ContactShadows position={[0, -0.017, 0]} opacity={0.55} scale={1.8} blur={2.4} far={0.9} resolution={props.tier === 'high' ? 512 : 256} color="#05070c" />
+      ) : null}
       {props.assembly.nodes.map((entry) => (
         <ExhibitNode
           key={entry.meshId}
@@ -183,18 +196,26 @@ function PcWorld(props: StageProps & { tier: PcQualityTier; pose: ReturnType<typ
           reducedMotion={props.reducedMotion}
           rgbSimulation={props.rgbSimulation && !props.reducedMotion}
           selected={props.selectedCatalogId === entry.catalogId}
+          hovered={props.hoveredCatalogId === entry.catalogId}
+          tier={props.tier}
           onSelect={props.onSelectCatalogId}
           onHover={props.onHoverCatalogId}
         />
       ))}
       {selected ? <SelectionCage center={selected.center} size={selected.size} color="#66e3ff" opacity={0.95} /> : null}
       {hovered ? <SelectionCage center={hovered.center} size={hovered.size} color="#a78bfa" opacity={0.55} /> : null}
-      <CameraRig pose={props.pose} reducedMotion={props.reducedMotion} />
+      {props.view === 'exploded' ? <LeaderLines assembly={props.assembly} /> : null}
+      <FramedCamera
+        assembly={props.assembly}
+        view={props.view}
+        selectedCatalogId={props.selectedCatalogId}
+        reducedMotion={props.reducedMotion}
+      />
       <OrbitControls
         makeDefault
         enablePan={false}
         minDistance={0.45}
-        maxDistance={8}
+        maxDistance={14}
         minPolarAngle={0.35}
         maxPolarAngle={1.35}
         enableDamping
@@ -202,6 +223,11 @@ function PcWorld(props: StageProps & { tier: PcQualityTier; pose: ReturnType<typ
         onStart={() => { cameraMotion.current = false; }}
       />
       <FrameProbe quality={props.tier} onStats={props.onStats} />
+      {bloomForTier(props.tier) === 'selective' ? (
+        <EffectComposer multisampling={0} enableNormalPass={false}>
+          <Bloom luminanceThreshold={0.72} luminanceSmoothing={0.25} intensity={0.42} mipmapBlur radius={0.45} />
+        </EffectComposer>
+      ) : null}
     </>
   );
 }
@@ -215,11 +241,72 @@ function releaseRenderer(gl: WebGLRenderer) {
   gl.dispose();
 }
 
+function StudioEnvironment() {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  useEffect(() => {
+    const pmrem = new PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const target = pmrem.fromScene(room, 0.04);
+    scene.environment = target.texture;
+    return () => {
+      if (scene.environment === target.texture) scene.environment = null;
+      target.texture.dispose();
+      target.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+}
+
+function FramedCamera({
+  assembly,
+  view,
+  selectedCatalogId,
+  reducedMotion,
+}: {
+  assembly: PcAssembly;
+  view: PcView;
+  selectedCatalogId: string | null;
+  reducedMotion: boolean;
+}) {
+  const width = useThree((state) => state.size.width);
+  const height = useThree((state) => state.size.height);
+  const aspect = width / Math.max(1, height);
+  const focus = selectedCatalogId ? componentBounds(assembly, selectedCatalogId, view) : null;
+  const pose = useMemo(() => cameraForView(assembly, view, { aspect, focus }), [assembly, view, aspect, focus]);
+  return <CameraRig pose={pose} reducedMotion={reducedMotion} />;
+}
+
+function LeaderLines({ assembly }: { assembly: PcAssembly }) {
+  const geometry = useMemo(() => {
+    const positions: number[] = [];
+    const seen = new Set<string>();
+    for (const entry of assembly.nodes) {
+      if (seen.has(entry.catalogId) || entry.kind === 'fan-blades' || entry.kind === 'box-instances') continue;
+      const offset = entry.explodedOffsetM;
+      if (Math.hypot(offset[0], offset[1], offset[2]) < 0.04) continue;
+      seen.add(entry.catalogId);
+      positions.push(entry.positionM[0], entry.positionM[1], entry.positionM[2]);
+      positions.push(entry.positionM[0] + offset[0], entry.positionM[1] + offset[1], entry.positionM[2] + offset[2]);
+    }
+    const lines = new BufferGeometry();
+    lines.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    return lines;
+  }, [assembly]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <lineSegments geometry={geometry}>
+      <lineBasicMaterial color="#9fb0c4" transparent opacity={0.4} />
+    </lineSegments>
+  );
+}
+
 function Exposure({ lighting }: { lighting: PcLighting }) {
   const gl = useThree((state) => state.gl);
   useEffect(() => {
     gl.toneMapping = ACESFilmicToneMapping;
-    gl.toneMappingExposure = lighting === 'night' ? 0.7 : 0.92;
+    gl.toneMappingExposure = lighting === 'night' ? 0.82 : 1.12;
   }, [gl, lighting]);
   return null;
 }
@@ -261,21 +348,27 @@ function CameraRig({ pose, reducedMotion }: { pose: { position: Vec3; target: Ve
 
 function FrameProbe({ quality, onStats }: { quality: PcQualityTier; onStats: (stats: PcFrameStats) => void }) {
   const gl = useThree((state) => state.gl);
-  const samples = useRef({ frames: 0, ms: 0 });
+  const samples = useRef({ frames: 0, ms: 0, calls: 0, triangles: 0 });
+  useEffect(() => {
+    gl.info.autoReset = false;
+    return () => {
+      gl.info.autoReset = true;
+    };
+  }, [gl]);
   useFrame((_, delta) => {
     const bucket = samples.current;
     bucket.frames += 1;
     bucket.ms += delta * 1000;
-    if (bucket.frames < 20) return;
+    bucket.calls = gl.info.render.calls;
+    bucket.triangles = gl.info.render.triangles;
+    gl.info.reset();
+    if (bucket.frames < 8) return;
     const frameMs = bucket.ms / bucket.frames;
+    const drawCalls = bucket.calls;
+    const triangles = bucket.triangles;
     bucket.frames = 0;
     bucket.ms = 0;
-    onStats({
-      frameMs,
-      drawCalls: gl.info.render.calls,
-      triangles: gl.info.render.triangles,
-      quality,
-    });
+    onStats({ frameMs, drawCalls, triangles, quality });
   });
   return null;
 }
@@ -305,6 +398,8 @@ function ExhibitNode({
   reducedMotion,
   rgbSimulation,
   selected,
+  hovered,
+  tier,
   onSelect,
   onHover,
 }: {
@@ -314,6 +409,8 @@ function ExhibitNode({
   reducedMotion: boolean;
   rgbSimulation: boolean;
   selected: boolean;
+  hovered: boolean;
+  tier: PcQualityTier;
   onSelect: (catalogId: string | null) => void;
   onHover: (catalogId: string | null) => void;
 }) {
@@ -362,15 +459,13 @@ function ExhibitNode({
       onHover(null);
     },
   } : {};
-  const showCallout = Boolean(entry.callout)
-    && (entry.kind === 'box' || entry.kind === 'sphere')
-    && (selected || (view !== 'exterior' && (entry.placeholder || entry.schematic)));
+  const showCallout = Boolean(entry.callout) && (selected || hovered) && (entry.kind === 'box' || entry.kind === 'sphere');
 
   return (
     <group ref={ref} visible={visible}>
-      <NodeBody entry={entry} resources={resources} material={material} pickable={pickable} handlers={handlers} rgbSimulation={rgbSimulation} reducedMotion={reducedMotion} />
+      <NodeBody entry={entry} resources={resources} material={entry.materialId === 'glass' && glassMode(tier) === 'alpha' ? resources.glassAlpha : material} pickable={pickable} handlers={handlers} rgbSimulation={rgbSimulation} reducedMotion={reducedMotion} tier={tier} />
       {showCallout && entry.callout ? (
-        <Callout text={entry.callout} tone={entry.schematic ? 'schematic' : entry.placeholder ? 'placeholder' : 'part'} offsetY={entry.sizeM[1] / 2 + 0.045} />
+        <Callout text={entry.callout} tone={entry.schematic ? 'schematic' : entry.placeholder ? 'placeholder' : 'part'} offsetY={entry.sizeM[1] / 2 + 0.07} />
       ) : null}
     </group>
   );
@@ -390,6 +485,7 @@ function NodeBody({
   handlers,
   rgbSimulation,
   reducedMotion,
+  tier,
 }: {
   entry: PcNode;
   resources: PcResources;
@@ -398,8 +494,26 @@ function NodeBody({
   handlers: PickHandlers;
   rgbSimulation: boolean;
   reducedMotion: boolean;
+  tier: PcQualityTier;
 }) {
   const raycast = pickable ? undefined : noopRaycast;
+  if (entry.kind === 'box' && tier !== 'low') {
+    const radius = Math.min(0.008, entry.sizeM[0], entry.sizeM[1], entry.sizeM[2]) * 0.42;
+    return (
+      <RoundedBox
+        args={[entry.sizeM[0], entry.sizeM[1], entry.sizeM[2]]}
+        radius={Math.max(0.0012, radius)}
+        smoothness={2}
+        bevelSegments={2}
+        material={material}
+        name={entry.meshId}
+        castShadow
+        receiveShadow
+        {...(raycast ? { raycast } : {})}
+        {...handlers}
+      />
+    );
+  }
   if (entry.kind === 'box') {
     return (
       <mesh
@@ -568,7 +682,7 @@ function Callout({ text, tone, offsetY }: { text: string; tone: 'placeholder' | 
   const texture = useMemo(() => createLabelTexture(text, tone), [text, tone]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
-    <sprite position={[0, offsetY, 0]} scale={[0.2, 0.05, 1]}>
+    <sprite position={[0, offsetY, 0]} scale={[0.28, 0.07, 1]}>
       <spriteMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
     </sprite>
   );

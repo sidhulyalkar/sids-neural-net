@@ -218,8 +218,8 @@ export function buildPcAssembly(catalog: SensoryCatalog): PcAssembly {
 function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D: number) {
   const panel = 0.008;
   const shell = 'manufacturer-family-envelope' as const;
-  const frontZ = 0.2;
-  const glassX = -0.24;
+  const frontZ = 0.48;
+  const glassX = -0.5;
 
   add(nodes, present, {
     meshId: 'case-bottom',
@@ -238,7 +238,7 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     materialId: 'shell',
     positionM: [0, H - panel / 2, -0.006],
     sizeM: [W - 0.006, panel, D - 0.028],
-    explodedOffsetM: [0, 0.18, 0],
+    explodedOffsetM: [0, 0.46, 0],
     scaleSource: shell,
   });
   add(nodes, present, {
@@ -248,7 +248,7 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     materialId: 'mesh',
     positionM: [0, H - 0.001, -0.04],
     sizeM: [W * 0.62, 0.003, D * 0.42],
-    explodedOffsetM: [0, 0.18, 0],
+    explodedOffsetM: [0, 0.46, 0],
     scaleSource: shell,
     hitTarget: false,
   });
@@ -259,7 +259,7 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     materialId: 'shell',
     positionM: [W / 2 - panel / 2, H / 2, 0],
     sizeM: [panel, H - 0.016, D - 0.02],
-    explodedOffsetM: [0.2, 0, 0],
+    explodedOffsetM: [0.44, 0, 0],
     scaleSource: shell,
   });
   add(nodes, present, {
@@ -269,7 +269,7 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     materialId: 'shell',
     positionM: [0, H / 2, -D / 2 + panel / 2],
     sizeM: [W - 0.012, H - 0.02, panel],
-    explodedOffsetM: [0, 0, -0.16],
+    explodedOffsetM: [0, 0, -0.42],
     scaleSource: shell,
   });
   add(nodes, present, {
@@ -279,7 +279,7 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     materialId: 'front',
     positionM: [0.01, H * 0.62, -D / 2 + panel + 0.001],
     sizeM: [0.09, 0.11, 0.004],
-    explodedOffsetM: [0, 0, -0.16],
+    explodedOffsetM: [0, 0, -0.42],
     scaleSource: shell,
     hitTarget: false,
   });
@@ -300,7 +300,7 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     materialId: 'shroud',
     positionM: [0.008, 0.148, 0.03],
     sizeM: [W - 0.05, 0.01, D * 0.58],
-    explodedOffsetM: [0, -0.02, 0.12],
+    explodedOffsetM: [0, -0.22, 0.26],
     scaleSource: shell,
   });
 
@@ -403,7 +403,7 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     positionM: [0, H + 0.001, D / 2 - 0.05],
     rotationRad: [-Math.PI / 2, 0, 0],
     sizeM: [0.016, 0.016, 0.004],
-    explodedOffsetM: [0, 0.18, 0],
+    explodedOffsetM: [0, 0.46, 0],
     scaleSource: shell,
     hitTarget: false,
   });
@@ -423,7 +423,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'pcb',
     positionM: [boardX, boardY, boardZ],
     sizeM: boardSize,
-    explodedOffsetM: [0.36, 0.04, 0],
+    explodedOffsetM: [0.64, 0.08, 0],
     scaleSource: 'illustrative-form-factor',
   });
   add(nodes, present, {
@@ -433,7 +433,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'tray',
     positionM: [boardX - 0.006, boardY + boardSize[1] * 0.28, boardZ - boardSize[2] * 0.42],
     sizeM: [0.01, 0.04, 0.012],
-    explodedOffsetM: [0.36, 0.04, 0],
+    explodedOffsetM: [0.64, 0.08, 0],
     scaleSource: 'illustrative-placeholder',
     hitTarget: false,
   });
@@ -447,7 +447,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'ihs',
     positionM: cpuPosition,
     sizeM: [0.005, 0.036, 0.036],
-    explodedOffsetM: [0.28, 0.08, 0],
+    explodedOffsetM: [0.78, 0.24, 0],
     scaleSource: 'illustrative-placeholder',
   });
   add(nodes, present, {
@@ -458,7 +458,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'placeholder',
     positionM: [cpuPosition[0] - 0.012, cpuPosition[1], cpuPosition[2]],
     sizeM: [0.012, 0.058, 0.058],
-    explodedOffsetM: [0.06, 0.2, 0],
+    explodedOffsetM: [0.34, 0.52, 0],
     placeholder: true,
     provenance: 'neutral-placeholder',
   });
@@ -470,7 +470,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
       materialId: 'cooler',
       positionM: [cpuPosition[0] - 0.026 - fin * 0.008, cpuPosition[1], cpuPosition[2]],
       sizeM: [0.003, 0.052, 0.052],
-      explodedOffsetM: [0.06, 0.2, 0],
+      explodedOffsetM: [0.34, 0.52, 0],
       placeholder: true,
       provenance: 'neutral-placeholder',
       hitTarget: false,
@@ -485,7 +485,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'memory',
     positionM: [boardX - 0.012, boardY + 0.07, boardZ + 0.06],
     sizeM: [0.016, 0.034, 0.1],
-    explodedOffsetM: [0.16, 0.12, 0.06],
+    explodedOffsetM: [0.7, 0.36, 0.22],
     scaleSource: 'illustrative-placeholder',
   });
 
@@ -497,7 +497,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'gpu-shroud',
     positionM: [0.012, 0.185, 0.02],
     sizeM: [Math.min(0.13, W * 0.55), 0.04, Math.min(0.26, D * 0.52)],
-    explodedOffsetM: [0, 0.04, 0.36],
+    explodedOffsetM: [0.06, -0.12, 0.62],
     scaleSource: 'illustrative-placeholder',
   });
   add(nodes, present, {
@@ -507,7 +507,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'gpu-accent',
     positionM: [0.012, 0.207, 0.02],
     sizeM: [Math.min(0.11, W * 0.48), 0.004, Math.min(0.22, D * 0.44)],
-    explodedOffsetM: [0, 0.04, 0.36],
+    explodedOffsetM: [0.06, -0.12, 0.62],
     hitTarget: false,
     scaleSource: 'illustrative-placeholder',
   });
@@ -520,7 +520,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'wifi',
     positionM: [boardX - 0.01, boardY + 0.09, boardZ - boardSize[2] * 0.28],
     sizeM: [0.01, 0.016, 0.06],
-    explodedOffsetM: [0.16, 0, -0.04],
+    explodedOffsetM: [0.7, -0.16, -0.16],
     scaleSource: 'illustrative-placeholder',
   });
 
@@ -532,7 +532,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'placeholder',
     positionM: [0.02, 0.07, -D * 0.22],
     sizeM: [0.14, 0.078, 0.15],
-    explodedOffsetM: [0, -0.1, 0],
+    explodedOffsetM: [0.1, -0.42, -0.12],
     placeholder: true,
     provenance: 'neutral-placeholder',
   });
@@ -545,7 +545,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'schematic',
     positionM: [-0.06, 0.25, -0.14],
     sizeM: [0.004, 0.07, 0.09],
-    explodedOffsetM: [-0.18, 0.04, 0],
+    explodedOffsetM: [-0.56, 0.18, -0.22],
     schematic: true,
     placeholder: true,
     provenance: 'neutral-placeholder',
@@ -559,14 +559,14 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'schematic',
     positionM: [0.02, 0.24, -D * 0.3],
     sizeM: [0.09, 0.055, 0.004],
-    explodedOffsetM: [0, 0.1, -0.16],
+    explodedOffsetM: [-0.56, 0.18, 0.24],
     schematic: true,
     placeholder: true,
     provenance: 'neutral-placeholder',
     scaleSource: 'schematic',
   });
 
-  const cableOffset: Vec3 = [0, 0.14, 0.02];
+  const cableOffset: Vec3 = [0, 0.64, 0.12];
   add(nodes, present, {
     meshId: 'rgb-cables-board',
     catalogId: 'rgb-cables',
@@ -606,7 +606,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
   const fanYs = [0.28, 0.5, 0.72].map((t) => 0.02 + t * (H - 0.06));
   const fanColors: PcMaterialId[] = ['fan-ring-cyan', 'fan-ring-violet', 'fan-ring-rose'];
   fanYs.forEach((y, index) => {
-    const spread = (index - 1) * 0.045;
+    const spread = (index - 1) * 0.11;
     add(nodes, present, {
       meshId: `front-fans-ring-${index + 1}`,
       catalogId: 'front-fans',
@@ -615,7 +615,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
       materialId: fanColors[index],
       positionM: [0, y, D / 2 - 0.014],
       sizeM: [0.096, 0.096, 0.012],
-      explodedOffsetM: [0, spread, 0.28],
+      explodedOffsetM: [0, spread, 0.72],
       scaleSource: 'illustrative-placeholder',
     });
     add(nodes, present, {
@@ -626,7 +626,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
       materialId: 'fan-blade',
       positionM: [0, y, D / 2 - 0.02],
       sizeM: [0.078, 0.078, 0.008],
-      explodedOffsetM: [0, spread, 0.28],
+      explodedOffsetM: [0, spread, 0.72],
       hitTarget: false,
       spin: 1.1 + index * 0.35,
     });
@@ -643,7 +643,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'keepsake-plinth',
     positionM: [figureX, standY, figureZ],
     sizeM: [0.046, 0.01, 0.046],
-    explodedOffsetM: [0, 0.22, 0.1],
+    explodedOffsetM: [-0.08, 0.62, 0.38],
     placeholder: true,
     provenance: 'original-procedural',
     scaleSource: 'original-placeholder',
@@ -656,7 +656,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'keepsake',
     positionM: [figureX, standY + 0.055, figureZ],
     sizeM: [0.036, 0.056, 0.026],
-    explodedOffsetM: [0, 0.22, 0.1],
+    explodedOffsetM: [-0.08, 0.62, 0.38],
     placeholder: true,
     provenance: 'original-procedural',
     scaleSource: 'original-placeholder',
@@ -670,7 +670,7 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'keepsake',
     positionM: [figureX, standY + 0.1, figureZ],
     sizeM: [0.03, 0.03, 0.03],
-    explodedOffsetM: [0, 0.22, 0.1],
+    explodedOffsetM: [-0.08, 0.62, 0.38],
     placeholder: true,
     provenance: 'original-procedural',
     scaleSource: 'original-placeholder',
@@ -771,25 +771,88 @@ export function boundsForView(assembly: PcAssembly, view: PcView): { min: Vec3; 
 }
 
 const VIEW_DIRECTION: Record<PcView, Vec3> = {
-  exterior: [-0.55, 0.28, 0.9],
-  cutaway: [-0.95, 0.2, 0.36],
-  exploded: [-0.55, 0.34, 0.82],
+  exterior: [-0.62, 0.48, 0.95],
+  cutaway: [-1.05, 0.22, 0.42],
+  exploded: [-0.7, 0.42, 0.95],
 };
 
-/** Fit the camera to the presentation bounds. Directions are exhibit framing, not measured room cameras. */
-export function cameraForView(assembly: PcAssembly, view: PcView): PcCameraPose {
+function normalize(value: Vec3): Vec3 {
+  const length = Math.hypot(value[0], value[1], value[2]) || 1;
+  return [value[0] / length, value[1] / length, value[2] / length];
+}
+
+function cross(a: Vec3, b: Vec3): Vec3 {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+function dot(a: Vec3, b: Vec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+/** Distance that fits an axis-aligned box into the vertical and horizontal field of view. */
+export function fitDistance(center: Vec3, size: Vec3, direction: Vec3, fovDeg: number, aspect: number, margin: number): number {
+  const forward = normalize([-direction[0], -direction[1], -direction[2]]);
+  let worldUp: Vec3 = [0, 1, 0];
+  let right = cross(forward, worldUp);
+  if (Math.hypot(right[0], right[1], right[2]) < 1e-4) {
+    worldUp = [0, 0, 1];
+    right = cross(forward, worldUp);
+  }
+  right = normalize(right);
+  const camUp = normalize(cross(right, forward));
+  let halfW = 0.001;
+  let halfH = 0.001;
+  for (const sx of [-0.5, 0.5]) {
+    for (const sy of [-0.5, 0.5]) {
+      for (const sz of [-0.5, 0.5]) {
+        const point: Vec3 = [sx * size[0], sy * size[1], sz * size[2]];
+        halfW = Math.max(halfW, Math.abs(dot(point, right)));
+        halfH = Math.max(halfH, Math.abs(dot(point, camUp)));
+      }
+    }
+  }
+  void center;
+  const vertical = (fovDeg * Math.PI) / 180;
+  const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * Math.max(0.4, aspect));
+  const distance = Math.max(halfH / Math.tan(vertical / 2), halfW / Math.tan(horizontal / 2)) * margin;
+  return Math.max(distance, 0.45);
+}
+
+/**
+ * Fit the camera to the view bounds, or to a selected part.
+ * Directions are exhibit framing, not measured room cameras.
+ */
+export function cameraForView(
+  assembly: PcAssembly,
+  view: PcView,
+  options?: { aspect?: number; focus?: { center: Vec3; size: Vec3 } | null },
+): PcCameraPose {
   const bounds = boundsForView(assembly, view);
+  const size: Vec3 = [
+    Math.max(0.04, bounds.max[0] - bounds.min[0]),
+    Math.max(0.04, bounds.max[1] - bounds.min[1]),
+    Math.max(0.04, bounds.max[2] - bounds.min[2]),
+  ];
+  const focus = options?.focus ?? null;
+  const target = focus?.center ?? bounds.center;
+  const box = focus?.size ?? size;
   const direction = VIEW_DIRECTION[view];
-  const length = Math.hypot(direction[0], direction[1], direction[2]) || 1;
-  const fov = view === 'cutaway' ? 30 : 28;
-  const distance = (bounds.radius / Math.tan((fov * Math.PI) / 360)) * (view === 'exploded' ? 2.15 : 1.9);
+  const fov = view === 'cutaway' ? 32 : 30;
+  const margin = focus ? 1.9 : view === 'exploded' ? 1.16 : 1.42;
+  const distance = fitDistance(target, box, direction, fov, options?.aspect ?? 1.55, margin);
+  const unit = normalize(direction);
+  const aim: Vec3 = [target[0], target[1] + (focus ? box[1] * 0.08 : box[1] * 0.04), target[2]];
   return {
     position: [
-      bounds.center[0] + (direction[0] / length) * distance,
-      bounds.center[1] + (direction[1] / length) * distance,
-      bounds.center[2] + (direction[2] / length) * distance,
+      aim[0] + unit[0] * distance,
+      aim[1] + unit[1] * distance,
+      aim[2] + unit[2] * distance,
     ],
-    target: bounds.center,
+    target: aim,
     fov,
   };
 }

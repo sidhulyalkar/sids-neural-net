@@ -3,16 +3,16 @@ import type { PcLight, PcLighting, PcQualityTier, PcView } from './types';
 
 /**
  * Caps copied from `renderBudgetPolicy`. They are limits, not measured frame times.
- * Bloom stays off: the policy allows selective bloom, and adaptive quality drops it first.
+ * Selective bloom is the cap. Lower tiers turn it off before they touch the HTML fallback.
  */
 export const PC_GPU_BUDGET = {
   maxDevicePixelRatio: renderBudgetPolicy.maxDevicePixelRatio,
   maxRealtimeLights: renderBudgetPolicy.maxRealtimeLights,
-  maxGeometries: 16,
-  maxMaterials: 32,
+  maxGeometries: 48,
+  maxMaterials: 36,
   maxTextures: 12,
   maxCableSamples: 48,
-  bloom: 'off' as const,
+  bloom: 'selective' as const,
 } as const;
 
 export function initialPcQuality(viewportWidth: number, deviceMemoryGb?: number): PcQualityTier {
@@ -36,30 +36,51 @@ export function devicePixelRatioCap(tier: PcQualityTier): number {
   return 1;
 }
 
-/** Alpha glass on every tier. A transmissive pass redraws the scene and is not required by the budget. */
-export function glassMode(tier: PcQualityTier): 'alpha' {
-  const modes = { high: 'alpha', medium: 'alpha', low: 'alpha' } as const;
-  return modes[tier];
+/** Low tier skips the transmission pass. High and medium keep reflective glass. */
+export function glassMode(tier: PcQualityTier): 'physical' | 'alpha' {
+  return tier === 'low' ? 'alpha' : 'physical';
 }
 
-export function lightRig(_tier: PcQualityTier, lighting: PcLighting, _view: PcView): PcLight[] {
+export function bloomForTier(tier: PcQualityTier): 'selective' | 'off' {
+  return tier === 'high' ? 'selective' : 'off';
+}
+
+export function lightRig(tier: PcQualityTier, lighting: PcLighting, _view: PcView): PcLight[] {
   const night = lighting === 'night';
   const lights: PcLight[] = [
     {
       id: 'sky',
       type: 'hemisphere',
-      sky: night ? '#243044' : '#f2f5f8',
-      ground: night ? '#141018' : '#1a1c24',
-      intensity: night ? 0.35 : 0.55,
+      sky: night ? '#1a2740' : '#f7f4ee',
+      ground: night ? '#120e16' : '#2a241c',
+      intensity: night ? 0.28 : 0.42,
     },
     {
       id: 'key',
       type: 'directional',
-      position: [2.4, 3.6, 2.2],
-      intensity: night ? 0.45 : 0.9,
-      color: night ? '#c5d4ee' : '#fff8f0',
+      position: [1.8, 3.2, 2.1],
+      intensity: night ? 0.7 : 2.35,
+      color: night ? '#d5e2ff' : '#fff6ea',
+      shadow: false,
+    },
+    {
+      id: 'fill',
+      type: 'directional',
+      position: [-2.4, 1.4, 1.6],
+      intensity: night ? 0.18 : 0.55,
+      color: '#d7e4ff',
       shadow: false,
     },
   ];
-  return lights;
+  if (tier !== 'low') {
+    lights.push({
+      id: 'rim',
+      type: 'directional',
+      position: [0.4, 1.8, -2.6],
+      intensity: night ? 0.55 : 0.9,
+      color: '#9eb6ff',
+      shadow: false,
+    });
+  }
+  return lights.slice(0, PC_GPU_BUDGET.maxRealtimeLights);
 }

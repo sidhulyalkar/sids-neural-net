@@ -12,6 +12,7 @@ export function PcDevHarness({
   reducedMotion,
   keepAwake = false,
   quality,
+  capture = false,
 }: {
   catalog: SensoryCatalog;
   initialView: PcView;
@@ -20,10 +21,20 @@ export function PcDevHarness({
   reducedMotion: boolean;
   keepAwake?: boolean;
   quality?: PcQualityTier;
+  capture?: boolean;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6">
-      <p className="mb-6 max-w-3xl text-sm leading-6 text-text-muted">
+    <div className="mx-auto w-full max-w-[1440px] px-6 py-8 sm:px-10">
+      {capture ? (
+        <style>{`
+          nextjs-portal,
+          [data-nextjs-dev-tools-button],
+          [data-next-badge],
+          [data-nextjs-toast] { display: none !important; }
+          [data-gesture-ignore] { display: none !important; }
+        `}</style>
+      ) : null}
+      <p className="mb-6 max-w-3xl pl-1 text-sm leading-6 text-text-muted">
         Unlinked development harness for the modular PC. It is not the public Luma page. Exploded offsets are presentation-only.
       </p>
       <PcExhibit

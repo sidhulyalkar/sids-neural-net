@@ -44,10 +44,10 @@ Unknown catalog ids become neutral labeled placeholders. SSD and HDD are schemat
 
 ## Budget and teardown
 
-`PC_GPU_BUDGET` follows `renderBudgetPolicy`: device pixel ratio at most 1.5, at most 4 realtime lights, bloom off. Quality starts from the viewport and steps down when a frame exceeds 34 ms. It does not step back up. Unmount disposes geometries, materials, and textures through a bag that is safe to dispose twice, and disposes the renderer after the canvas leaves the document. Hiding the tab sets the frame loop to `never`.
+`PC_GPU_BUDGET` follows `renderBudgetPolicy`: device pixel ratio at most 1.5, at most 4 realtime lights, selective bloom on the high tier only. Quality starts from the viewport and steps down when a frame exceeds 34 ms. It does not step back up. Shared geometries stay mounted when the tier changes; only pixel ratio, bloom, and the contact shadow change. Unmount disposes geometries, materials, and textures through a bag that is safe to dispose twice, and disposes the renderer after the canvas leaves the document. Hiding the tab sets the frame loop to `never`.
 
 A lost WebGL context leaves the component list in place and offers Retry.
 
 ## Dev harness
 
-`/sensory-cortex/luma/dev/pc` is unlinked and `noindex`. Query keys: `view`, `select` (catalog id), `lighting=night`, `motion=reduce`, `present=1`, `quality`. `present=1` keeps the frame loop running when a headless browser reports the document as hidden. The quality tier is chosen when the canvas mounts and is not swapped afterward; rebuilding materials mid-session dropped mesh scales. `adaptPcQuality` remains a pure helper for a later pass that can change pixel ratio without recreating geometry. LU-03 should mount `PcExhibit` on the public Luma page and may delete this harness.
+`/sensory-cortex/luma/dev/pc` is unlinked and `noindex`. Query keys: `view`, `select` (catalog id), `lighting=night`, `motion=reduce`, `present=1`, `quality`, `capture=1`. `present=1` keeps the frame loop running when a headless browser reports the document as hidden. `capture=1` hides the Next.js dev indicator and the site camera-signals control for screenshots. Selecting a catalog id eases the camera to that part's presentation bounds. LU-03 should mount `PcExhibit` on the public Luma page and may delete this harness.

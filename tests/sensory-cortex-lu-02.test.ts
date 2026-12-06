@@ -12,12 +12,13 @@ import {
   boundsForView,
   buildPcAssembly,
   cameraForView,
+  componentBounds,
   positionForView,
   selectionFromMesh,
   visibleInView,
 } from '../components/sensory-cortex/luma/pc/assembly';
 import { createDisposeBag } from '../components/sensory-cortex/luma/pc/disposeBag';
-import { PC_GPU_BUDGET, adaptPcQuality, devicePixelRatioCap, glassMode, lightRig } from '../components/sensory-cortex/luma/pc/quality';
+import { PC_GPU_BUDGET, adaptPcQuality, bloomForTier, devicePixelRatioCap, glassMode, lightRig } from '../components/sensory-cortex/luma/pc/quality';
 import { PC_MATERIAL_IDS, PC_VIEWS } from '../components/sensory-cortex/luma/pc/types';
 import { VIEW_TRANSITION_MS, mixVec3, viewBlend } from '../components/sensory-cortex/luma/pc/viewMotion';
 
@@ -140,9 +141,23 @@ test('view changes snap under reduced motion and cameras fit the bounds', () => 
   assert.ok(mid > 0 && mid < 1);
   assert.deepEqual(mixVec3([0, 0, 0], [2, 4, 6], 0.5), [1, 2, 3]);
   const assembly = buildPcAssembly(catalog);
-  const exterior = cameraForView(assembly, 'exterior');
-  const exploded = cameraForView(assembly, 'exploded');
+  const exterior = cameraForView(assembly, 'exterior', { aspect: 1.6 });
+  const exploded = cameraForView(assembly, 'exploded', { aspect: 1.6 });
   assert.ok(boundsForView(assembly, 'exploded').radius >= boundsForView(assembly, 'exterior').radius);
+  const fullDistance = Math.hypot(
+    exterior.position[0] - exterior.target[0],
+    exterior.position[1] - exterior.target[1],
+    exterior.position[2] - exterior.target[2],
+  );
+  const gpuBounds = componentBounds(assembly, 'gpu', 'exterior');
+  assert.ok(gpuBounds);
+  const focused = cameraForView(assembly, 'exterior', { aspect: 1.6, focus: gpuBounds });
+  const focusDistance = Math.hypot(
+    focused.position[0] - focused.target[0],
+    focused.position[1] - focused.target[1],
+    focused.position[2] - focused.target[2],
+  );
+  assert.ok(focusDistance < fullDistance);
   for (const pose of [exterior, exploded, cameraForView(assembly, 'cutaway')]) {
     for (const value of [...pose.position, ...pose.target]) assert.equal(Number.isFinite(value), true);
   }
@@ -152,7 +167,7 @@ test('view changes snap under reduced motion and cameras fit the bounds', () => 
 test('render budget stays inside the contract cap and disposal is repeatable', () => {
   assert.ok(PC_GPU_BUDGET.maxDevicePixelRatio <= 1.5);
   assert.ok(PC_GPU_BUDGET.maxRealtimeLights <= 4);
-  assert.equal(PC_GPU_BUDGET.bloom, 'off');
+  assert.equal(PC_GPU_BUDGET.bloom, 'selective');
   for (const tier of ['high', 'medium', 'low'] as const) {
     assert.ok(devicePixelRatioCap(tier) <= 1.5);
     for (const lighting of ['daylight', 'night'] as const) {
@@ -162,7 +177,10 @@ test('render budget stays inside the contract cap and disposal is repeatable', (
     }
   }
   assert.equal(glassMode('low'), 'alpha');
-  assert.equal(glassMode('high'), 'alpha');
+  assert.equal(glassMode('high'), 'physical');
+  assert.equal(bloomForTier('high'), 'selective');
+  assert.equal(bloomForTier('low'), 'off');
+  assert.equal(bloomForTier('medium'), 'off');
   assert.equal(adaptPcQuality('high', 40), 'medium');
   assert.equal(adaptPcQuality('medium', 40), 'low');
   assert.equal(adaptPcQuality('low', 10), 'low');

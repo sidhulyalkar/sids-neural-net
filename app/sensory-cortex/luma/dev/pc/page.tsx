@@ -23,6 +23,7 @@ export default async function PcDevPage({ searchParams }: { searchParams: Promis
   const motion = first(params.motion);
   const present = first(params.present);
   const quality = first(params.quality);
+  const capture = first(params.capture);
   return (
     <PcDevHarness
       catalog={catalog}
@@ -32,6 +33,7 @@ export default async function PcDevPage({ searchParams }: { searchParams: Promis
       reducedMotion={motion === 'reduce'}
       keepAwake={present === '1'}
       quality={quality === 'low' || quality === 'medium' || quality === 'high' ? quality : undefined}
+      capture={capture === '1'}
     />
   );
 }
