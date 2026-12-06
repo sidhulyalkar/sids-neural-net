@@ -17,7 +17,7 @@ Branch new work from the tip of `sensory-cortex/luma-foundation`, which is this 
 |---|---|---|---|---|---|
 | SC-00 | draft, in review | none | contracts, ADR, ownership, ledger | #244 | local suites recorded below; browser NOT RUN; CI audit still red for a pre-existing advisory |
 | SC-01 | ready | SC-00 | hub page and hub components | none | not started |
-| LU-01 | ready | SC-00 | historical room scene | none | not started |
+| LU-01 | draft | SC-00 | historical room scene | draft against `sensory-cortex/luma-foundation` | local suites and Chromium captures below |
 | LU-02 | ready | SC-00 | PC geometry | none | not started |
 | LU-04 | ready | SC-00 | seed content and evidence notes | none | not started |
 | LU-03 | blocked | LU-01, LU-02 | Luma interaction and `luma/page.tsx` | none | do not start |
@@ -86,3 +86,22 @@ These stay unknown. Later tasks may not fill them without new evidence that pass
 ## Rollback
 
 Revert the SC-00 commits on the draft branch. Keep `b36774e8ec1fa0bfdafbc62776e7fbddaac246c1` if the seed and narrative docs should remain. No production rollback is required.
+
+## LU-01 acceptance
+
+Updated: 2026-12-06. Scene commit `806ade279e7f4cf349f408a5b342d1ef6332d8bf` on `cursor/lu-01-historical-room-9646`, branched from foundation tip `b9119a49fa02ac4af012166da61dd00f03352cb7`. Contract baseline remains `52b1feb683b366725ae9299bc6c99dee1639ebff`. Not merged. Not deployed.
+
+The dev route `/sensory-cortex/luma/dev/room` mounts one lazy canvas. Estimated poses are tagged `estimated` and `approximation: true`. The historical fixture is not mutated. Pixel count stays null. The galaxy sample function takes no command frame.
+
+Commands observed on this commit:
+
+| Command | Result |
+|---|---|
+| `npx tsc --noEmit --pretty false` | exit 0 |
+| `npm run lint` (`eslint . --max-warnings=0`) | exit 0 |
+| `npm test` (`node --import tsx --test tests/*.test.ts`) | exit 0, 677 pass, 0 fail |
+| `node --import tsx --test tests/sensory-cortex-lu-01.test.ts tests/sensory-cortex-contracts.test.ts` | exit 0, 11 pass, 0 fail |
+
+Chromium screenshots, HeadlessChrome, SwiftShader, labeled in the page with viewport, browser, mode, and `806ade279e7f4cf349f408a5b342d1ef6332d8bf`, are in `docs/sensory-cortex/artifacts/lu-01/`. `documentElement.scrollWidth` matched the viewport at 1440 and at 320.
+
+Frame timing on this VM's software WebGL, not a desktop GPU: the 320×780 daylight view completed one 30-frame window at about 102 ms average with 77 draw calls. A 1440×900 window did not finish 30 frames within 8 seconds, so no desktop frame time is claimed. Reduced motion uses a demand loop, so it does not produce a running average. `npm run build` and `npm run check:bundle` were not run.
