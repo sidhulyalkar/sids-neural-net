@@ -1,84 +1,21 @@
 {
-  "task": "LU-02",
+  "task": "LU-02 fidelity pass",
+  "commit": "84caeacb991fe32043f8064136535d5a5d65499e",
   "browser": "Google Chrome 157.0.8103.50",
   "renderer": "headless SwiftShader (ANGLE). Not a discrete GPU measurement.",
   "overflowAt320": false,
+  "captureFlag": "capture=1 hides the Next.js dev indicator and the Camera signals control",
+  "previousDesktopExterior": { "frameMs": 39.53, "drawCalls": 47, "triangles": 6764, "quality": "high" },
   "frames": [
-    {
-      "viewport": "1440x900",
-      "view": "exterior",
-      "quality": "high",
-      "frameMs": 39.53,
-      "drawCalls": 47,
-      "triangles": 6764
-    },
-    {
-      "viewport": "1440x900",
-      "view": "cutaway",
-      "quality": "high",
-      "frameMs": 38.34,
-      "drawCalls": 47,
-      "triangles": 6714
-    },
-    {
-      "viewport": "1440x900",
-      "view": "exploded",
-      "quality": "high",
-      "frameMs": 39.11,
-      "drawCalls": 52,
-      "triangles": 6774
-    },
-    {
-      "viewport": "1440x900",
-      "view": "cutaway",
-      "selected": "gpu",
-      "quality": "high",
-      "frameMs": 41.06,
-      "drawCalls": 49,
-      "triangles": 6716
-    },
-    {
-      "viewport": "390x844",
-      "view": "exterior",
-      "quality": "low",
-      "frameMs": 16.78,
-      "drawCalls": 47,
-      "triangles": 6764
-    },
-    {
-      "viewport": "390x844",
-      "view": "cutaway",
-      "quality": "low",
-      "frameMs": 16.66,
-      "drawCalls": 47,
-      "triangles": 6714
-    },
-    {
-      "viewport": "390x844",
-      "view": "exploded",
-      "quality": "low",
-      "frameMs": 16.66,
-      "drawCalls": 52,
-      "triangles": 6774
-    },
-    {
-      "viewport": "390x844",
-      "view": "cutaway",
-      "selected": "gpu",
-      "quality": "low",
-      "frameMs": 16.66,
-      "drawCalls": 49,
-      "triangles": 6716
-    },
-    {
-      "viewport": "320x720",
-      "view": "exterior",
-      "quality": "low",
-      "frameMs": 16.67,
-      "drawCalls": 47,
-      "triangles": 6764
-    }
+    { "viewport": "1440x900", "view": "exterior", "quality": "high", "frameMs": 952.26, "drawCalls": 159, "triangles": 58111 },
+    { "viewport": "1440x900", "view": "cutaway", "quality": "high", "frameMs": 651.49, "drawCalls": 106, "triangles": 35583 },
+    { "viewport": "1440x900", "view": "exploded", "quality": "high", "frameMs": 822.33, "drawCalls": 154, "triangles": 53815 },
+    { "viewport": "1440x900", "view": "cutaway", "selected": "gpu", "quality": "high", "frameMs": 840.73, "drawCalls": 108, "triangles": 34795 },
+    { "viewport": "390x844", "view": "exterior", "quality": "low", "frameMs": 16.65, "drawCalls": 47, "triangles": 6702 },
+    { "viewport": "390x844", "view": "cutaway", "quality": "low", "frameMs": 16.66, "drawCalls": 42, "triangles": 6642 },
+    { "viewport": "390x844", "view": "exploded", "quality": "low", "frameMs": 16.66, "drawCalls": 48, "triangles": 6702 },
+    { "viewport": "390x844", "view": "cutaway", "selected": "gpu", "quality": "low", "frameMs": 21.5, "drawCalls": 44, "triangles": 6644 },
+    { "viewport": "320x720", "view": "exterior", "quality": "low", "frameMs": 16.77, "drawCalls": 47, "triangles": 6702 }
   ],
-  "note": "Frame time is the mean of 20 frames after the first stats sample, then another 1.6s settle, read from the exhibit meter. SwiftShader is software WebGL. Do not treat these milliseconds as a desktop GPU result.",
-  "commit": "25d2b2870d0be448734a7ba440da6d8070ea0931"
+  "note": "Desktop milliseconds are the first 8-frame window on SwiftShader with selective bloom, transmission glass, rounded panels, and a contact shadow. Draw calls and triangles accumulate every pass in that frame. The previous desktop exterior meter, without bloom or transmission, was 39.5 ms and 47 draws. Mobile low tier stayed near 17 ms and about 42-48 scene draws."
 }
