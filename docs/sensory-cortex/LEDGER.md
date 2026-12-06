@@ -19,7 +19,7 @@ Branch new work from the tip of `sensory-cortex/luma-foundation`, which is this 
 | SC-01 | ready | SC-00 | hub page and hub components | none | not started |
 | LU-01 | ready | SC-00 | historical room scene | none | not started |
 | LU-02 | ready | SC-00 | PC geometry | none | not started |
-| LU-04 | ready | SC-00 | seed content and evidence notes | none | not started |
+| LU-04 | draft | SC-00 | seed content and evidence notes | this branch | local suites and Chromium captures recorded below |
 | LU-03 | blocked | LU-01, LU-02 | Luma interaction and `luma/page.tsx` | none | do not start |
 | LU-05 | blocked | LU-03 | `lib/sensory-cortex/dsp/**` | none | do not start |
 | LU-06 | blocked | SC-00, LU-01, LU-03 slice | editor | none | do not start |
@@ -86,3 +86,38 @@ These stay unknown. Later tasks may not fill them without new evidence that pass
 ## Rollback
 
 Revert the SC-00 commits on the draft branch. Keep `b36774e8ec1fa0bfdafbc62776e7fbddaac246c1` if the seed and narrative docs should remain. No production rollback is required.
+
+## LU-04 acceptance
+
+Appended 2026-12-06 by LU-04. Base remains `b9119a49fa02ac4af012166da61dd00f03352cb7`. Contract baseline remains `52b1feb683b366725ae9299bc6c99dee1639ebff`. Evidence commit `fcbc0307380196b7de630067c24fed6541e389fc`.
+
+Observed locally on that commit:
+
+- `parseSensorySeed` accepts the updated seed. `publicDocumentIssues` is empty for the seed and the projected catalog.
+- Exact SKUs stay null. Storage, the PSU, and the cooler have no reference URLs. Galaxy light and the light bar stay `autonomous-native`.
+- Family manuals and the unresolved queue are in `docs/sensory-cortex/evidence/`. Catalog `linkChecked` stays false; the fetch note is in that folder.
+
+Commands observed:
+
+| Command | Result |
+|---|---|
+| `npx tsc --noEmit --pretty false` | exit 0 |
+| `npm run lint` (`eslint . --max-warnings=0`) | exit 0 |
+| `node --import tsx --test tests/sensory-cortex-lu-04.test.ts tests/sensory-cortex-seed.test.ts tests/sensory-cortex-contracts.test.ts` | exit 0, 14 pass, 0 fail |
+| `npm test` (`node --import tsx --test tests/*.test.ts`) | exit 0, 678 pass, 0 fail |
+
+Chromium captures, details opened, label bar shows viewport, browser, and `fcbc0307380196b7de630067c24fed6541e389fc`:
+
+- Desktop viewport 1440×900, image 1440×3275, horizontal overflow 0. `docs/sensory-cortex/artifacts/lu-04/luma-desktop-1440x900-chrome157-fcbc0307.png`
+- 320×900 viewport, image 320×7314, horizontal overflow 0. `docs/sensory-cortex/artifacts/lu-04/luma-mobile-320x900-chrome157-fcbc0307.png`
+- Browser string from `google-chrome --version`: Google Chrome 157.0.8103.50. DevTools `Browser`: Chrome/157.0.8103.50.
+
+Not run, and not claimed:
+
+- `npm run build`
+- `npm run check:bundle`
+- Merge or production deploy
+
+`next dev` printed a Next.js security advisory and an upgrade command. Dependencies were not changed.
+
+LU-04 rollback: revert the LU-04 commits on this draft branch. The foundation tip and the SC-00 contracts stay. No production rollback is required.
