@@ -16,7 +16,7 @@ Branch new work from the tip of `sensory-cortex/luma-foundation`, which is this 
 | ID | Status | Depends on | Writes | PR | Acceptance |
 |---|---|---|---|---|---|
 | SC-00 | draft, in review | none | contracts, ADR, ownership, ledger | #244 | local suites recorded below; browser NOT RUN; CI audit still red for a pre-existing advisory |
-| SC-01 | draft | SC-00 | hub page and hub components | branch `cursor/sc-01-sensory-hub-686f` | local suites and Chrome captures below; not merged |
+| SC-01 | draft | SC-00 | hub page and hub components | [#247](https://github.com/sidhulyalkar/sids-neural-net/pull/247) | local suites and Chrome captures below; not merged |
 | LU-01 | ready | SC-00 | historical room scene | none | not started |
 | LU-02 | ready | SC-00 | PC geometry | none | not started |
 | LU-04 | ready | SC-00 | seed content and evidence notes | none | not started |
@@ -55,7 +55,7 @@ Not run, and not claimed:
 
 ## SC-01 acceptance
 
-Observed on hub commit `b6421af29343e85322b4e5dc42091bd378b2681c`, branched from foundation tip `b9119a49fa02ac4af012166da61dd00f03352cb7`. Contract baseline remains `52b1feb683b366725ae9299bc6c99dee1639ebff`. Draft PR targets `sensory-cortex/luma-foundation`. Not merged. Not deployed.
+Observed on hub commit `b6421af29343e85322b4e5dc42091bd378b2681c`, branched from foundation tip `b9119a49fa02ac4af012166da61dd00f03352cb7`. Contract baseline remains `52b1feb683b366725ae9299bc6c99dee1639ebff`. Draft PR: https://github.com/sidhulyalkar/sids-neural-net/pull/247 targeting `sensory-cortex/luma-foundation`. Not merged. Not deployed.
 
 The hub reads `experiencePolicy`, `parseSensorySeed`, and `projectSeedCatalog` (`sensory-cortex.v1`). Device names and statuses on the page come from that catalog. The UCSD and current-home snapshots stay separate. NeuroSky and the Raspberry Pi are not members of `ucsd-v1`. Geometry, public media, exact SKUs, signal edges, and power edges stay unasserted. The seven-panel count is labeled as a repeated visual observation, not a measured plan.
 
