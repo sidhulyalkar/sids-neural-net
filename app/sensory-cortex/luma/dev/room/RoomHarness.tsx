@@ -147,11 +147,6 @@ export default function RoomHarness() {
             WebGL {webglStatus}. Arrow keys work on the view. These buttons are the same hotspots.
             {selection?.pcAnchor ? ` PC anchor: ${selection.pcAnchor}.` : ''}
           </p>
-          {stats.samples > 0 ? (
-            <p className="mt-2 font-mono text-[0.68rem] text-text-muted">
-              Frame {stats.averageFrameMs.toFixed(1)} ms · draw calls {stats.drawCalls}
-            </p>
-          ) : null}
           <ul className="mt-3 flex flex-col gap-2">
             {ids.map((id) => {
               const copy = SCENE_OBJECT_COPY[id];
