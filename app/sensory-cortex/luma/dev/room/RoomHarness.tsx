@@ -74,9 +74,11 @@ export default function RoomHarness() {
   const ids = useMemo(() => historicalHotspotIds(), []);
   const selection = selectionFromObjectId(selectedObjectId);
   const label = formatCaptureLabel(lighting, reducedMotion, paused);
+  const hideDevIndicator = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('sha');
 
   return (
     <div className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-8 sm:px-6">
+      {hideDevIndicator ? <style>{'nextjs-portal{display:none !important}'}</style> : null}
       <p className="font-mono text-[0.68rem] uppercase tracking-[0.22em] text-cyan">LU-01 · estimated reconstruction</p>
       <h1 className="mt-3 text-4xl font-light text-text-primary sm:text-5xl">Historical UCSD room</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-text-secondary">

@@ -5,11 +5,11 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { COMPOSITION, FAN_GLOWS, HEX_FACE_RADIUS, HEX_THICKNESS, hexAxialToLocal } from './composition';
-import { galaxyFieldAngle, galaxySelfDrivenSample, keyboardKeySample, perimeterStripSample } from './drivers';
+import { galaxySelfDrivenSample, keyboardKeySample, perimeterStripSample } from './drivers';
 import { buildEstimatedHistoricalRoom, hexPanelCells } from './layout';
 import { ledSamplesLocal } from './leds';
 import { qualityTiers } from './quality';
-import { paintLandscape, paintPlaster, paintPortrait, paintSky, paintWood } from './textures';
+import { paintLandscape, paintPlaster, paintPortrait, paintSky, paintSoftDisc, paintWood } from './textures';
 import type { LumaLightingMode, LumaQualityTier, LightingMotion } from './types';
 
 const estimatedRoom = buildEstimatedHistoricalRoom();
@@ -160,16 +160,49 @@ function RoomShell({
   );
 }
 
+function useSoftSprite(): THREE.CanvasTexture {
+  return useMemo(() => {
+    const canvas = document.createElement('canvas');
+    paintSoftDisc(canvas);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }, []);
+}
+
+function HexCluster({
+  lighting,
+  motion,
+}: {
+  lighting: LumaLightingMode;
+  motion: LightingMotion;
+}) {
+  const sprite = useSoftSprite();
+  return (
+    <group>
+      <mesh position={[0, 0.02, -0.025]}>
+        <planeGeometry args={[1.2, 1.15]} />
+        <meshBasicMaterial map={sprite} color="#c9b4de" transparent opacity={lighting === 'night' ? 0.55 : 0.1} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </mesh>
+      {panels.map((cell, index) => (
+        <HexTile key={`${cell.q}:${cell.r}`} cell={cell} index={index} lighting={lighting} motion={motion} sprite={sprite} />
+      ))}
+    </group>
+  );
+}
+
 function HexTile({
   cell,
   index,
   lighting,
   motion,
+  sprite,
 }: {
   cell: (typeof panels)[number];
   index: number;
   lighting: LumaLightingMode;
   motion: LightingMotion;
+  sprite: THREE.Texture;
 }) {
   const [x, y] = hexAxialToLocal(cell.q, cell.r);
   const material = useRef<THREE.MeshStandardMaterial>(null);
@@ -177,20 +210,27 @@ function HexTile({
     const surface = material.current;
     if (!surface || motion === 'stopped') return;
     const pulse = 0.5 + 0.5 * Math.sin(state.clock.elapsedTime * 0.4 + index * 0.65);
-    surface.emissiveIntensity = (lighting === 'night' ? 1.15 : 0.12) + pulse * (lighting === 'night' ? 0.28 : 0.04);
+    surface.emissiveIntensity = (lighting === 'night' ? 1.7 : 0.16) + pulse * (lighting === 'night' ? 0.35 : 0.04);
   });
+  const night = lighting === 'night';
   return (
-    <mesh position={[x, y, 0]} rotation={[Math.PI / 2, 0, Math.PI / 6]} castShadow>
-      <cylinderGeometry args={[HEX_FACE_RADIUS, HEX_FACE_RADIUS, HEX_THICKNESS, 6]} />
-      <meshStandardMaterial
-        ref={material}
-        color={cell.plastic}
-        emissive={cell.glow}
-        emissiveIntensity={lighting === 'night' ? 1.25 : 0.14}
-        roughness={0.4}
-        metalness={0.02}
-      />
-    </mesh>
+    <group position={[x, y, 0]}>
+      <mesh position={[0, 0, -0.012]}>
+        <planeGeometry args={[HEX_FACE_RADIUS * 4.4, HEX_FACE_RADIUS * 4.4]} />
+        <meshBasicMaterial map={sprite} color={cell.glow} transparent opacity={night ? 0.7 : 0.12} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, Math.PI / 6]} castShadow>
+        <cylinderGeometry args={[HEX_FACE_RADIUS, HEX_FACE_RADIUS, HEX_THICKNESS, 6]} />
+        <meshStandardMaterial
+          ref={material}
+          color={cell.plastic}
+          emissive={cell.glow}
+          emissiveIntensity={night ? 2.05 : 0.18}
+          roughness={0.46}
+          metalness={0.02}
+        />
+      </mesh>
+    </group>
   );
 }
 
@@ -238,19 +278,53 @@ function PerimeterStrip({
     }
     if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
   });
+  const sprite = useSoftSprite();
+  const wash = useRef<THREE.InstancedMesh>(null);
+  const night = lighting === 'night';
+  useLayoutEffect(() => {
+    const pools = wash.current;
+    if (!pools) return;
+    samples.forEach((point, index) => {
+      const onSide = point[0] > 2.85;
+      dummy.position.set(point[0] + (onSide ? -0.02 : 0), point[1] - 0.05, point[2] + (onSide ? 0 : 0.015));
+      dummy.rotation.set(0, onSide ? -Math.PI / 2 : 0, 0);
+      dummy.scale.set(0.22, 0.34, 1);
+      dummy.updateMatrix();
+      pools.setMatrixAt(index, dummy.matrix);
+      const sample = perimeterStripSample(index, samples.length, 0, 'stopped');
+      color.setRGB(sample[0], sample[1], sample[2], THREE.SRGBColorSpace);
+      pools.setColorAt(index, color);
+    });
+    pools.instanceMatrix.needsUpdate = true;
+    if (pools.instanceColor) pools.instanceColor.needsUpdate = true;
+  }, [color, dummy, samples]);
+  useFrame((state) => {
+    const pools = wash.current;
+    if (!pools || motion === 'stopped') return;
+    for (let index = 0; index < samples.length; index += 1) {
+      const sample = perimeterStripSample(index, samples.length, state.clock.elapsedTime, 'playing');
+      color.setRGB(sample[0], sample[1], sample[2], THREE.SRGBColorSpace);
+      pools.setColorAt(index, color);
+    }
+    if (pools.instanceColor) pools.instanceColor.needsUpdate = true;
+  });
   return (
     <Anchored id="perimeter-led-strip" selected={selected} onSelect={onSelect}>
-      <mesh position={[1.5, 0.028, -0.01]} castShadow>
-        <boxGeometry args={[3.02, 0.028, 0.03]} />
-        <meshStandardMaterial color="#3a3e44" metalness={0.74} roughness={0.3} />
+      <mesh position={[1.5, 0.004, -0.004]}>
+        <boxGeometry args={[3.04, 0.004, 0.008]} />
+        <meshStandardMaterial color="#3a3e44" metalness={0.35} roughness={0.55} />
       </mesh>
-      <mesh position={[3.0, 0.028, 1.03]} castShadow>
-        <boxGeometry args={[0.03, 0.028, 2.08]} />
-        <meshStandardMaterial color="#3a3e44" metalness={0.74} roughness={0.3} />
+      <mesh position={[3.0, 0.004, 1.03]}>
+        <boxGeometry args={[0.008, 0.004, 2.08]} />
+        <meshStandardMaterial color="#3a3e44" metalness={0.35} roughness={0.55} />
       </mesh>
+      <instancedMesh ref={wash} args={[undefined, undefined, samples.length]} frustumCulled={false}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial map={sprite} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={!night} opacity={night ? 0.9 : 0.28} />
+      </instancedMesh>
       <instancedMesh ref={mesh} args={[undefined, undefined, samples.length]} frustumCulled={false}>
-        <sphereGeometry args={[0.016, 8, 6]} />
-        <meshBasicMaterial color="#ffffff" toneMapped={lighting !== 'night'} />
+        <sphereGeometry args={[0.007, 8, 6]} />
+        <meshBasicMaterial color="#ffffff" toneMapped={!night} blending={night ? THREE.AdditiveBlending : THREE.NormalBlending} />
       </instancedMesh>
     </Anchored>
   );
@@ -295,7 +369,7 @@ function DisplayScreen({
   return (
     <mesh position={[0, 0, 0.012]}>
       <planeGeometry args={[width, height]} />
-      <meshStandardMaterial ref={material} color="#ffffff" emissive="#ffffff" emissiveIntensity={0.7} roughness={0.46} />
+      <meshStandardMaterial ref={material} color="#ffffff" emissive="#ffffff" emissiveIntensity={0.85} roughness={0.22} metalness={0.02} />
     </mesh>
   );
 }
@@ -319,10 +393,14 @@ function Display({
 }) {
   return (
     <Anchored id={id} selected={selected} onSelect={onSelect}>
-      <RoundedBox args={[width + 0.03, height + 0.03, 0.022]} radius={0.006} smoothness={2} castShadow>
-        <meshStandardMaterial color="#1c1e22" roughness={0.42} metalness={0.35} />
+      <RoundedBox args={[width + 0.028, height + 0.028, 0.024]} radius={0.008} smoothness={3} castShadow>
+        <meshStandardMaterial color="#24262c" roughness={0.78} metalness={0.04} />
       </RoundedBox>
       <DisplayScreen portrait={portrait} motion={motion} width={width} height={height} />
+      <mesh position={[0, 0, 0.016]}>
+        <planeGeometry args={[width * 0.98, height * 0.98]} />
+        <meshPhysicalMaterial color="#f4f7fb" roughness={0.06} metalness={0} transparent opacity={0.16} />
+      </mesh>
       <mesh position={[0, -height / 2 - 0.055, -0.008]} castShadow>
         <boxGeometry args={[0.045, 0.1, 0.028]} />
         <meshStandardMaterial color="#2a2d32" metalness={0.45} roughness={0.4} />
@@ -389,9 +467,7 @@ export function HistoricalRoomScene({
     <>
       <RoomShell lighting={lighting} onClear={() => onSelect(null)} />
       <Anchored id="hex-panels" selected={selectedObjectId === 'hex-panels'} onSelect={choose}>
-        {panels.map((cell, index) => (
-          <HexTile key={`${cell.q}:${cell.r}`} cell={cell} index={index} lighting={lighting} motion={motion} />
-        ))}
+        <HexCluster lighting={lighting} motion={motion} />
       </Anchored>
       <PerimeterStrip
         lighting={lighting}
@@ -438,10 +514,9 @@ function Desk({ selected, onSelect }: { selected: boolean; onSelect: (objectId: 
   const legZ = COMPOSITION.deskDepth / 2 - 0.08;
   return (
     <Anchored id="desk" selected={selected} onSelect={onSelect}>
-      <mesh position={[0, -COMPOSITION.deskThickness / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[COMPOSITION.deskWidth, COMPOSITION.deskThickness, COMPOSITION.deskDepth]} />
-        <meshStandardMaterial map={wood} roughness={0.58} />
-      </mesh>
+      <RoundedBox args={[COMPOSITION.deskWidth, COMPOSITION.deskThickness, COMPOSITION.deskDepth]} radius={0.008} smoothness={2} position={[0, -COMPOSITION.deskThickness / 2, 0]} castShadow receiveShadow>
+        <meshStandardMaterial map={wood} roughness={0.72} metalness={0.02} />
+      </RoundedBox>
       {[[-legX, -legZ], [legX, -legZ], [-legX, legZ], [legX, legZ]].map(([x, z]) => (
         <mesh key={`${x}:${z}`} position={[x, -0.39, z]} castShadow>
           <boxGeometry args={[0.04, 0.7, 0.04]} />
@@ -469,21 +544,21 @@ function Tower({
 }) {
   return (
     <Anchored id="pc-exterior" selected={selected} onSelect={onSelect}>
-      <RoundedBox args={[0.2, 0.45, 0.42]} radius={0.012} smoothness={2} castShadow>
-        <meshStandardMaterial color="#2b3036" metalness={0.58} roughness={0.36} />
+      <RoundedBox args={[0.2, 0.45, 0.42]} radius={0.016} smoothness={3} castShadow>
+        <meshStandardMaterial color="#2c3138" metalness={0.72} roughness={0.32} />
       </RoundedBox>
-      <mesh position={[0.101, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh position={[0.102, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[0.36, 0.4]} />
-        <meshStandardMaterial color="#101218" roughness={0.15} metalness={0.2} transparent opacity={0.8} />
+        <meshPhysicalMaterial color="#141820" roughness={0.04} metalness={0.12} transparent opacity={0.62} />
       </mesh>
-      <mesh position={[0.086, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh position={[0.09, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[0.28, 0.3]} />
         <meshStandardMaterial
           color="#5c4d78"
           emissive="#a78bfa"
-          emissiveIntensity={lighting === 'night' ? 0.55 : 0.1}
+          emissiveIntensity={lighting === 'night' ? 0.7 : 0.12}
           transparent
-          opacity={0.42}
+          opacity={0.4}
         />
       </mesh>
       {FAN_GLOWS.map((color, index) => (
@@ -555,14 +630,12 @@ function Keyboard({
 function Chair({ selected, onSelect }: { selected: boolean; onSelect: (objectId: string) => void }) {
   return (
     <Anchored id="chair" selected={selected} onSelect={onSelect}>
-      <mesh position={[0, 0.48, 0]} castShadow>
-        <boxGeometry args={[0.46, 0.055, 0.46]} />
-        <meshStandardMaterial color="#e8e2d6" roughness={0.88} />
-      </mesh>
-      <mesh position={[0, 0.78, -0.2]} castShadow>
-        <boxGeometry args={[0.42, 0.48, 0.04]} />
-        <meshStandardMaterial color="#f1ebe2" roughness={0.9} />
-      </mesh>
+      <RoundedBox args={[0.46, 0.06, 0.46]} radius={0.02} smoothness={3} position={[0, 0.48, 0]} castShadow>
+        <meshStandardMaterial color="#e7e0d4" roughness={0.9} />
+      </RoundedBox>
+      <RoundedBox args={[0.42, 0.46, 0.05]} radius={0.018} smoothness={3} position={[0, 0.78, -0.2]} castShadow>
+        <meshStandardMaterial color="#f3ece2" roughness={0.92} />
+      </RoundedBox>
       <mesh position={[0, 0.24, 0]} castShadow>
         <cylinderGeometry args={[0.025, 0.025, 0.36, 12]} />
         <meshStandardMaterial color="#8e9399" metalness={0.68} roughness={0.32} />
@@ -589,14 +662,12 @@ function Chair({ selected, onSelect }: { selected: boolean; onSelect: (objectId:
 function Bed({ selected, onSelect }: { selected: boolean; onSelect: (objectId: string) => void }) {
   return (
     <Anchored id="bed" selected={selected} onSelect={onSelect}>
-      <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.96, 0.26, 1.62]} />
-        <meshStandardMaterial color="#cbb89a" roughness={0.74} />
-      </mesh>
-      <mesh position={[0, 0.33, 0.02]} castShadow>
-        <boxGeometry args={[0.9, 0.12, 1.5]} />
-        <meshStandardMaterial color="#f3efe6" roughness={0.92} />
-      </mesh>
+      <RoundedBox args={[0.96, 0.26, 1.62]} radius={0.02} smoothness={2} position={[0, 0.15, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#cbb89a" roughness={0.78} />
+      </RoundedBox>
+      <RoundedBox args={[0.9, 0.12, 1.5]} radius={0.03} smoothness={2} position={[0, 0.33, 0.02]} castShadow>
+        <meshStandardMaterial color="#f4f0e8" roughness={0.94} />
+      </RoundedBox>
       <mesh position={[0, 0.41, -0.52]} castShadow>
         <boxGeometry args={[0.7, 0.07, 0.3]} />
         <meshStandardMaterial color="#e3eef3" roughness={0.86} />
@@ -631,6 +702,51 @@ function Cables({ selected, onSelect }: { selected: boolean; onSelect: (objectId
   );
 }
 
+function paintStarField(
+  geometry: THREE.BufferGeometry,
+  count: number,
+  surface: 'ceiling' | 'wall',
+  elapsed: number,
+  motion: LightingMotion,
+  color: THREE.Color,
+) {
+  let positions = geometry.getAttribute('position')?.array as Float32Array | undefined;
+  let starColors = geometry.getAttribute('color')?.array as Float32Array | undefined;
+  if (!positions || positions.length !== count * 3) {
+    positions = new Float32Array(count * 3);
+    starColors = new Float32Array(count * 3);
+    for (let index = 0; index < count; index += 1) {
+      const spin = (index * 2.399) % (Math.PI * 2);
+      const radius = Math.sqrt((index + 0.5) / count);
+      const reach = surface === 'ceiling' ? 1.05 : 0.72;
+      if (surface === 'ceiling') {
+        positions[index * 3] = Math.cos(spin) * radius * reach;
+        positions[index * 3 + 1] = ((index % 5) - 2) * 0.004;
+        positions[index * 3 + 2] = Math.sin(spin) * radius * reach * 0.72;
+      } else {
+        positions[index * 3] = Math.cos(spin) * radius * reach;
+        positions[index * 3 + 1] = Math.sin(spin) * radius * reach * 0.7;
+        positions[index * 3 + 2] = ((index % 4) - 1.5) * 0.006;
+      }
+    }
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+  }
+  if (!starColors) return;
+  for (let index = 0; index < count; index += 1) {
+    const sample = galaxySelfDrivenSample(index + (surface === 'wall' ? 80 : 0), elapsed, motion);
+    const radius = Math.sqrt((index + 0.5) / count);
+    const falloff = Math.max(0, 1 - radius * 0.92);
+    color.setRGB(sample.color[0], sample.color[1], sample.color[2], THREE.SRGBColorSpace);
+    const shade = sample.twinkle * falloff;
+    starColors[index * 3] = color.r * shade;
+    starColors[index * 3 + 1] = color.g * shade;
+    starColors[index * 3 + 2] = color.b * shade;
+  }
+  const attribute = geometry.getAttribute('color');
+  if (attribute) attribute.needsUpdate = true;
+}
+
 function Galaxy({
   lighting,
   motion,
@@ -644,78 +760,65 @@ function Galaxy({
   selected: boolean;
   onSelect: (objectId: string) => void;
 }) {
+  const sprite = useSoftSprite();
   const count = qualityTiers[tier].starCount;
-  const points = useRef<THREE.Points>(null);
-  const disc = useRef<THREE.MeshBasicMaterial>(null);
+  const ceilingCount = Math.max(8, Math.ceil(count * 0.62));
+  const wallCount = Math.max(8, count - ceilingCount);
+  const ceiling = useRef<THREE.Points>(null);
+  const wall = useRef<THREE.Points>(null);
+  const nebula = useRef<THREE.MeshBasicMaterial>(null);
   const color = useMemo(() => new THREE.Color(), []);
+  const night = lighting === 'night';
   useLayoutEffect(() => {
-    const geometry = points.current?.geometry;
-    if (!geometry) return;
-      const positions = new Float32Array(count * 3);
-    const starColors = new Float32Array(count * 3);
-    for (let index = 0; index < count; index += 1) {
-      const spin = (index * 2.399) % (Math.PI * 2);
-      const radius = Math.sqrt((index + 0.5) / count) * 0.62;
-      positions[index * 3] = Math.cos(spin) * radius;
-      positions[index * 3 + 1] = Math.sin(spin) * radius * 0.72;
-      positions[index * 3 + 2] = ((index * 13) % 5) * 0.004;
-      const sample = galaxySelfDrivenSample(index, 0, 'stopped');
-      color.setRGB(sample.color[0], sample.color[1], sample.color[2], THREE.SRGBColorSpace);
-      starColors[index * 3] = color.r * sample.twinkle;
-      starColors[index * 3 + 1] = color.g * sample.twinkle;
-      starColors[index * 3 + 2] = color.b * sample.twinkle;
-    }
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
-  }, [color, count]);
+    if (ceiling.current) paintStarField(ceiling.current.geometry, ceilingCount, 'ceiling', 0, 'stopped', color);
+    if (wall.current) paintStarField(wall.current.geometry, wallCount, 'wall', 0, 'stopped', color);
+  }, [ceilingCount, color, wallCount]);
   useFrame((state) => {
-    const cloud = points.current;
-    if (!cloud || motion === 'stopped') return;
+    if (motion === 'stopped') return;
     const elapsed = state.clock.elapsedTime;
-    const attribute = cloud.geometry.getAttribute('color') as THREE.BufferAttribute | undefined;
-    const starColors = attribute?.array as Float32Array | undefined;
-    if (attribute && starColors) {
-      for (let index = 0; index < count; index += 1) {
-        const sample = galaxySelfDrivenSample(index, elapsed, 'playing');
-        color.setRGB(sample.color[0], sample.color[1], sample.color[2], THREE.SRGBColorSpace);
-        starColors[index * 3] = color.r * sample.twinkle;
-        starColors[index * 3 + 1] = color.g * sample.twinkle;
-        starColors[index * 3 + 2] = color.b * sample.twinkle;
-      }
-      attribute.needsUpdate = true;
-    }
-    cloud.rotation.y = galaxyFieldAngle(elapsed, 'playing');
-    if (disc.current) {
+    if (ceiling.current) paintStarField(ceiling.current.geometry, ceilingCount, 'ceiling', elapsed, 'playing', color);
+    if (wall.current) paintStarField(wall.current.geometry, wallCount, 'wall', elapsed, 'playing', color);
+    if (nebula.current) {
       const sample = galaxySelfDrivenSample(3, elapsed, 'playing');
-      disc.current.color.setRGB(sample.color[0], sample.color[1], sample.color[2], THREE.SRGBColorSpace);
+      nebula.current.color.setRGB(sample.color[0], sample.color[1], sample.color[2], THREE.SRGBColorSpace);
     }
   });
   return (
     <Anchored id="galaxy-projection" selected={selected} onSelect={onSelect}>
       <mesh castShadow position={[0, 0.02, 0]}>
         <cylinderGeometry args={[0.07, 0.08, 0.09, 20]} />
-        <meshStandardMaterial color="#ddd8ce" roughness={0.5} />
+        <meshStandardMaterial color="#ddd8ce" roughness={0.55} />
       </mesh>
-      <mesh position={[0, 0.034, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.026, 20]} />
-        <meshStandardMaterial color="#1c1d2a" emissive="#8d7bc4" emissiveIntensity={lighting === 'night' ? 0.7 : 0.15} />
+      <mesh position={[0, 0.07, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.022, 20]} />
+        <meshStandardMaterial color="#1c1d2a" emissive="#8d7bc4" emissiveIntensity={night ? 0.55 : 0.12} />
       </mesh>
-      <group position={[0.12, 1.96, -1.02]}>
-        <mesh>
-          <circleGeometry args={[0.58, 36]} />
-          <meshBasicMaterial ref={disc} color="#675888" transparent opacity={lighting === 'night' ? 0.16 : 0.07} depthWrite={false} />
+      <group position={[0.5, 2.34, 0.2]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[1.55, 1.15]} />
+          <meshBasicMaterial ref={nebula} map={sprite} color="#b7a4d8" transparent opacity={night ? 0.42 : 0.08} depthWrite={false} blending={THREE.AdditiveBlending} />
         </mesh>
-        <points ref={points}>
+        <mesh position={[0.28, 0.008, 0.08]} rotation={[Math.PI / 2, 0, 0.4]}>
+          <planeGeometry args={[0.9, 0.7]} />
+          <meshBasicMaterial map={sprite} color="#66e3ff" transparent opacity={night ? 0.26 : 0.05} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+        <mesh position={[-0.32, 0.01, -0.06]} rotation={[Math.PI / 2, 0, -0.35]}>
+          <planeGeometry args={[0.8, 0.62]} />
+          <meshBasicMaterial map={sprite} color="#ff7aa2" transparent opacity={night ? 0.2 : 0.04} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+        <points ref={ceiling}>
           <bufferGeometry />
-          <pointsMaterial
-            size={lighting === 'night' ? 0.028 : 0.018}
-            vertexColors
-            transparent
-            opacity={lighting === 'night' ? 0.92 : 0.45}
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-            sizeAttenuation
-          />
+          <pointsMaterial map={sprite} size={night ? 0.085 : 0.04} vertexColors transparent opacity={night ? 0.9 : 0.35} depthWrite={false} blending={THREE.AdditiveBlending} sizeAttenuation />
+        </points>
+      </group>
+      <group position={[0.22, 1.62, -1.02]}>
+        <mesh>
+          <planeGeometry args={[1.15, 0.72]} />
+          <meshBasicMaterial map={sprite} color="#8d7cc0" transparent opacity={night ? 0.28 : 0.06} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+        <points ref={wall}>
+          <bufferGeometry />
+          <pointsMaterial map={sprite} size={night ? 0.06 : 0.03} vertexColors transparent opacity={night ? 0.75 : 0.28} depthWrite={false} blending={THREE.AdditiveBlending} sizeAttenuation />
         </points>
       </group>
     </Anchored>

@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 export default function HistoricalRoomDevPage() {
   return (
     <section aria-label="Historical UCSD room harness" className="overflow-x-hidden">
+      <style>{'nextjs-portal{display:none !important}'}</style>
       <RoomDevClient />
     </section>
   );

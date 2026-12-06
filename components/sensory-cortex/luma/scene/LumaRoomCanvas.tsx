@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { historicalUcsdRoomFixture } from '@/lib/sensory-cortex/contracts';
 import { referenceCameraFromSeed } from './camera';
+import { paintEnvironment } from './textures';
 import { resolveCameraMode, resolveLightingMotion } from './drivers';
 import { disposeRenderer, disposeSceneResources } from './dispose';
 import { HistoricalRoomScene } from './RoomMeshes';
@@ -75,7 +76,7 @@ function FrameProbe({
     if (!onSample) return;
     const bucket = samples.current;
     bucket.push(delta * 1000);
-    if (bucket.length < 30) return;
+    if (bucket.length < 12) return;
     const averageFrameMs = bucket.reduce((sum, value) => sum + value, 0) / bucket.length;
     bucket.length = 0;
     onSample({ averageFrameMs, drawCalls: gl.info.render.calls });
@@ -103,12 +104,40 @@ function ResourceLifecycle() {
   return null;
 }
 
+function ProceduralEnvironment({ lighting }: { lighting: 'daylight' | 'night' }) {
+  const applied = useRef<string | null>(null);
+  const held = useRef<{ pmrem: THREE.PMREMGenerator; map: THREE.Texture; target: THREE.WebGLRenderTarget } | null>(null);
+  useFrame(({ gl, scene }) => {
+    if (applied.current === lighting) return;
+    applied.current = lighting;
+    held.current?.target.dispose();
+    held.current?.map.dispose();
+    held.current?.pmrem.dispose();
+    const canvas = document.createElement('canvas');
+    paintEnvironment(canvas, lighting);
+    const map = new THREE.CanvasTexture(canvas);
+    map.mapping = THREE.EquirectangularReflectionMapping;
+    map.colorSpace = THREE.SRGBColorSpace;
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const target = pmrem.fromEquirectangular(map);
+    scene.environment = target.texture;
+    scene.environmentIntensity = lighting === 'night' ? 0.28 : 0.62;
+    held.current = { pmrem, map, target };
+  });
+  useEffect(() => () => {
+    held.current?.target.dispose();
+    held.current?.map.dispose();
+    held.current?.pmrem.dispose();
+  }, []);
+  return null;
+}
+
 function Exposure({ lighting }: { lighting: 'daylight' | 'night' }) {
   const applied = useRef<string | null>(null);
   useFrame(({ gl }) => {
     if (applied.current === lighting) return;
     applied.current = lighting;
-    gl.toneMappingExposure = lighting === 'night' ? 1.2 : 1;
+    gl.toneMappingExposure = lighting === 'night' ? 1.16 : 1.02;
   });
   return null;
 }
@@ -132,18 +161,19 @@ function RoomLights({
   return (
     <>
       <hemisphereLight
-        args={[day ? '#f7fbff' : '#5a5168', day ? '#e7d3b8' : '#3a3028', day ? 0.72 : 1.05]}
+        args={[day ? '#f4f8ff' : '#2c2a38', day ? '#e4d0b4' : '#241c18', day ? 0.62 : 0.34]}
       />
       <directionalLight
         ref={sun}
         position={[-2.7, 3.3, 0.45]}
-        intensity={day ? 2.5 : 0.55}
+        intensity={day ? 3.1 : 0.16}
         color={day ? '#fff3df' : '#b9c0d4'}
         castShadow={shadows && day}
         shadow-mapSize-width={mapSize}
         shadow-mapSize-height={mapSize}
         shadow-bias={-0.0004}
         shadow-normalBias={0.04}
+        shadow-radius={5}
         shadow-camera-near={0.4}
         shadow-camera-far={9}
         shadow-camera-left={-2.6}
@@ -224,7 +254,7 @@ export function LumaRoomCanvas({
     }
   };
 
-  const bloom = tierConfig.bloom === 'selective' && resolvedLighting === 'night' && motion === 'playing' && !hidden;
+  const bloom = tierConfig.bloom === 'selective' && resolvedLighting === 'night' && !hidden;
   const frameloop = hidden || motion === 'stopped' ? 'demand' : 'always';
 
   return (
@@ -258,7 +288,11 @@ export function LumaRoomCanvas({
         <color attach="background" args={[resolvedLighting === 'night' ? '#14110f' : '#d7d0c6']} />
         <fog attach="fog" args={[resolvedLighting === 'night' ? '#14110f' : '#ddd6cc', resolvedLighting === 'night' ? 4.2 : 7.5, resolvedLighting === 'night' ? 9 : 16]} />
         <Exposure lighting={resolvedLighting} />
+        <ProceduralEnvironment lighting={resolvedLighting} />
         <RoomLights lighting={resolvedLighting} shadows={tier !== 'low'} mapSize={tierConfig.shadowMap || 256} />
+        {tier !== 'low' && resolvedLighting === 'daylight' ? (
+          <ContactShadows position={[0.08, 0.001, -0.7]} opacity={0.32} scale={7} blur={2.6} far={1.6} resolution={256} color="#3a2c22" />
+        ) : null}
         <HistoricalRoomScene
           lighting={resolvedLighting}
           motion={motion}
@@ -283,7 +317,7 @@ export function LumaRoomCanvas({
         />
         {bloom ? (
           <EffectComposer multisampling={0}>
-            <Bloom luminanceThreshold={0.95} mipmapBlur intensity={0.28} radius={0.35} />
+            <Bloom luminanceThreshold={0.68} mipmapBlur intensity={0.42} radius={0.42} />
           </EffectComposer>
         ) : null}
         <InvalidateOn token={`${resolvedLighting}:${motion}:${resolvedSelected ?? ''}:${tier}:${snapToken}`} />

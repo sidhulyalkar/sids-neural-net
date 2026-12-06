@@ -1,5 +1,49 @@
 import { mulberry32 } from './seed';
 
+/** White sprite with alpha that reaches zero at the rim, so a quad has no hard edge. */
+export function paintSoftDisc(canvas: HTMLCanvasElement): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  canvas.width = 128;
+  canvas.height = 128;
+  ctx.clearRect(0, 0, 128, 128);
+  const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gradient.addColorStop(0, 'rgba(255,255,255,0.95)');
+  gradient.addColorStop(0.18, 'rgba(255,255,255,0.42)');
+  gradient.addColorStop(0.45, 'rgba(255,255,255,0.08)');
+  gradient.addColorStop(0.72, 'rgba(255,255,255,0)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 128, 128);
+}
+
+/** Equirectangular room lighting. Not a downloaded environment map. */
+export function paintEnvironment(canvas: HTMLCanvasElement, lighting: 'daylight' | 'night'): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  canvas.width = 256;
+  canvas.height = 128;
+  const sky = ctx.createLinearGradient(0, 0, 0, 128);
+  if (lighting === 'daylight') {
+    sky.addColorStop(0, '#9eb6d0');
+    sky.addColorStop(0.45, '#e7d7c4');
+    sky.addColorStop(1, '#c4a888');
+  } else {
+    sky.addColorStop(0, '#1a1824');
+    sky.addColorStop(0.5, '#2a2430');
+    sky.addColorStop(1, '#1c1614');
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 256, 128);
+  if (lighting === 'night') {
+    const glow = ctx.createRadialGradient(70, 48, 4, 70, 48, 48);
+    glow.addColorStop(0, 'rgba(140, 190, 210, 0.55)');
+    glow.addColorStop(1, 'rgba(140, 190, 210, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(20, 10, 110, 90);
+  }
+}
+
 export function paintPlaster(canvas: HTMLCanvasElement): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -23,13 +67,13 @@ export function paintWood(canvas: HTMLCanvasElement): void {
   const random = mulberry32(20261206);
   for (let plank = 0; plank < 6; plank += 1) {
     const y = plank * 86;
-    const tone = plank % 2 === 0 ? '#c9aa7e' : '#b99568';
+    const tone = plank % 2 === 0 ? '#c4a06e' : '#a88456';
     ctx.fillStyle = tone;
     ctx.fillRect(0, y, 512, 85);
-    ctx.fillStyle = 'rgba(92, 61, 34, 0.16)';
-    ctx.fillRect(0, y + 84, 512, 2);
-    for (let grain = 0; grain < 7; grain += 1) {
-      ctx.strokeStyle = `rgba(96, 62, 34, ${0.05 + random() * 0.09})`;
+    ctx.fillStyle = 'rgba(72, 44, 22, 0.28)';
+    ctx.fillRect(0, y + 83, 512, 3);
+    for (let grain = 0; grain < 9; grain += 1) {
+      ctx.strokeStyle = `rgba(78, 46, 24, ${0.08 + random() * 0.16})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       const gy = y + 10 + random() * 62;
