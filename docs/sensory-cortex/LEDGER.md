@@ -1,6 +1,6 @@
 # Sensory Cortex / Luma progress ledger
 
-Updated: 2026-12-06 by SC-00.
+Updated: 2026-12-06 by SC-00, then SC-01.
 Integration base (master): `57f19216b9f0687f6b67d37e8dcae31578ebf812`
 Foundation seed commit: `b36774e8ec1fa0bfdafbc62776e7fbddaac246c1`
 Contract baseline: `52b1feb683b366725ae9299bc6c99dee1639ebff`
@@ -16,7 +16,7 @@ Branch new work from the tip of `sensory-cortex/luma-foundation`, which is this 
 | ID | Status | Depends on | Writes | PR | Acceptance |
 |---|---|---|---|---|---|
 | SC-00 | draft, in review | none | contracts, ADR, ownership, ledger | #244 | local suites recorded below; browser NOT RUN; CI audit still red for a pre-existing advisory |
-| SC-01 | ready | SC-00 | hub page and hub components | none | not started |
+| SC-01 | draft | SC-00 | hub page and hub components | [#247](https://github.com/sidhulyalkar/sids-neural-net/pull/247) | local suites and Chrome captures below; not merged |
 | LU-01 | ready | SC-00 | historical room scene | none | not started |
 | LU-02 | ready | SC-00 | PC geometry | none | not started |
 | LU-04 | ready | SC-00 | seed content and evidence notes | none | not started |
@@ -52,6 +52,33 @@ Not run, and not claimed:
 - `npm run check:bundle`
 - Browser screenshots, desktop or mobile. SC-00 does not change rendered UI. Downstream briefs require those captures.
 - A green GitHub `production-gate`. On foundation commit `b36774e8ec1fa0bfdafbc62776e7fbddaac246c1`, job `production-gate` (run 47698456423) and job `literal-head-qc` (run 47698456421) failed at `npm audit --omit=dev --audit-level=high` because the existing lockfile reports critical `cross-spawn` and moderate `next` advisories. Vercel Preview Comments succeeded. SC-00 does not change dependencies, so this audit failure remains.
+
+## SC-01 acceptance
+
+Observed on hub commit `b6421af29343e85322b4e5dc42091bd378b2681c`, branched from foundation tip `b9119a49fa02ac4af012166da61dd00f03352cb7`. Contract baseline remains `52b1feb683b366725ae9299bc6c99dee1639ebff`. Draft PR: https://github.com/sidhulyalkar/sids-neural-net/pull/247 targeting `sensory-cortex/luma-foundation`. Not merged. Not deployed.
+
+The hub reads `experiencePolicy`, `parseSensorySeed`, and `projectSeedCatalog` (`sensory-cortex.v1`). Device names and statuses on the page come from that catalog. The UCSD and current-home snapshots stay separate. NeuroSky and the Raspberry Pi are not members of `ucsd-v1`. Geometry, public media, exact SKUs, signal edges, and power edges stay unasserted. The seven-panel count is labeled as a repeated visual observation, not a measured plan.
+
+Commands observed after the final hub edit:
+
+| Command | Result |
+|---|---|
+| `npx tsc --noEmit --pretty false` | exit 0 |
+| `npm run lint` (`eslint . --max-warnings=0`) | exit 0 |
+| `npm test` (`node --import tsx --test tests/*.test.ts`) | exit 0, 677 pass, 0 fail |
+| `node --import tsx --test tests/sensory-cortex-sc-01.test.ts` | exit 0, 4 pass, 0 fail |
+
+Browser, observed in headless Google Chrome 157.0.8103.50:
+
+- `/sensory-cortex` at 1280×800 and 320×720. `scrollWidth` equaled `clientWidth` at both.
+- Tab reached `/photography`, `/rotation`, `/sensory-cortex/luma`, and `/perceptual-cortex` at both widths. Focus outline was 2px solid `rgb(102, 227, 255)`.
+- Reduced motion left the hub content in place. The hub has no camera and no animated lighting.
+- `/rotation` rendered its heading at both widths.
+- `/photography` served the existing page. Its motion header stayed at opacity 0 in this headless session, so the unmodified screenshot is dark. Revealing that opacity showed the archive. Photography source was not edited.
+
+Captures and the opacity note are in `docs/sensory-cortex/artifacts/sc-01/`.
+
+Not run, and not claimed: `npm run build`, `npm run check:bundle`, WebKit, a physical device, production deploy.
 
 ## Excluded heads (do not rebase onto these)
 
