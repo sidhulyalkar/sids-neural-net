@@ -3,6 +3,7 @@ import graphData from '@/data/generated/neural-graph.json';
 import { NeuralGraphSchema } from '@/lib/data/schemas';
 import { getCaseStudySlugs } from '@/lib/content/load-case-studies';
 import { arcadeGames } from '@/src/data/arcadeGames';
+import { allChapters, allTrips } from '@/src/data/travel';
 import { canonicalSiteUrl } from '@/lib/siteAuthority';
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -18,6 +19,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/publications',
     '/archive',
     '/photography',
+    '/photography/marine',
+    '/photography/wild',
+    '/travel',
+    '/concerts',
+    '/lineups',
     '/ideas',
     '/physiology',
     '/timeline',
@@ -53,6 +59,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
+  const travelEntries = [...allChapters(), ...allTrips()].map((page) => ({
+    url: canonicalSiteUrl(`/travel/${page.id}`),
+    lastModified: new Date(),
+    changeFrequency: 'monthly' as const,
+    priority: 0.6,
+  }));
+
   const arcadeEntries = arcadeGames.map((game) => ({
     url: canonicalSiteUrl(`/arcade/${game.slug}`),
     lastModified: new Date(),
@@ -60,5 +73,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticEntries, ...projectEntries, ...caseStudyEntries, ...arcadeEntries];
+  return [...staticEntries, ...projectEntries, ...caseStudyEntries, ...travelEntries, ...arcadeEntries];
 }
