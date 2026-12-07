@@ -4,6 +4,7 @@ import { NeuralGraphSchema } from '@/lib/data/schemas';
 import { getCaseStudySlugs } from '@/lib/content/load-case-studies';
 import { arcadeGames } from '@/src/data/arcadeGames';
 import { allChapters, allTrips } from '@/src/data/travel';
+import { categories as skiCategories, showcaseClips } from '@/src/data/ski';
 import { canonicalSiteUrl } from '@/lib/siteAuthority';
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -73,5 +74,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticEntries, ...projectEntries, ...caseStudyEntries, ...travelEntries, ...arcadeEntries];
+  // The ski pages once there is footage.
+  const skiEntries = showcaseClips().length
+    ? ['/photography/ski', ...skiCategories().map((cat) => `/photography/ski/${cat.slug}`)].map((route) => ({
+        url: canonicalSiteUrl(route),
+        lastModified: new Date(),
+        changeFrequency: 'monthly' as const,
+        priority: route === '/photography/ski' ? 0.7 : 0.5,
+      }))
+    : [];
+
+  return [...staticEntries, ...projectEntries, ...caseStudyEntries, ...travelEntries, ...arcadeEntries, ...skiEntries];
 }

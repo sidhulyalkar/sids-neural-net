@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
 import { VisualArchiveGallery } from '@/components/visual-archive';
 import { VisualMotionGallery } from '@/components/visual-archive/VisualMotionGallery';
 import { visualArchive } from '@/src/data/visualArchive';
 import { visualMotion } from '@/src/data/visualMotion';
+import { categories as skiCategories, picks as skiPicks, stats as skiStats } from '@/src/data/ski';
 
 export const metadata: Metadata = {
   title: 'Visual Cortex',
@@ -18,6 +20,38 @@ export const metadata: Metadata = {
     url: '/photography',
   },
 };
+
+/** The way into the ski pages, once there is ski footage to show. */
+function SkiDoor() {
+  const s = skiStats();
+  const cover = skiPicks(undefined, 1)[0];
+  if (!s.clips || !cover) return null;
+  const cats = skiCategories().slice(0, 4).map((c) => c.title.toLowerCase());
+  return (
+    <Link
+      href="/photography/ski"
+      className="group relative mb-6 grid overflow-hidden border border-white/10 bg-black/35 outline-none transition hover:border-cyan/35 focus-visible:border-cyan/70 sm:grid-cols-[1.4fr_1fr]"
+    >
+      <span className="relative block aspect-[16/9] overflow-hidden sm:aspect-auto sm:min-h-[15rem]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={cover.poster} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-85 transition duration-700 group-hover:scale-[1.03] group-hover:opacity-100" />
+        <span className="absolute inset-0 bg-gradient-to-r from-transparent to-black/50" />
+      </span>
+      <span className="flex flex-col justify-between gap-6 p-6">
+        <span>
+          <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-cyan/55">collection</span>
+          <span className="mt-2 flex items-center gap-2 text-2xl font-light tracking-tight text-white">
+            Ski <ArrowUpRight className="h-4 w-4 text-white/40 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-cyan" aria-hidden="true" />
+          </span>
+          <span className="mt-2 block text-sm leading-6 text-white/45">My best ski moments, rated and sorted by hand: {cats.join(', ')}.</span>
+        </span>
+        <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/30">
+          {s.days} days · {s.clips} clips · {s.categories} categories
+        </span>
+      </span>
+    </Link>
+  );
+}
 
 export default function PhotographyPage() {
   return (
@@ -55,11 +89,12 @@ export default function PhotographyPage() {
             <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/70">field notes · ocean</span>
             <span className="mt-2 text-2xl font-light tracking-tight text-white sm:text-3xl">Marine encounters</span>
             <span className="mt-2 hidden text-sm leading-6 text-white/55 sm:block">
-              A blue whale off Los Cabos, rays, sharks and turtles on the reef, and what each one is doing.
+              A blue whale off Los Cabos, sharks and stingrays on a Moʻorea sandbar, and manta rays in Bora Bora.
             </span>
             <span className="mt-4 font-mono text-[9px] uppercase tracking-[0.16em] text-white/50 transition group-hover:text-cyan">enter →</span>
           </span>
         </Link>
+        <SkiDoor />
         <Link
           href="/photography/wild"
           className="group mb-8 flex items-center justify-between gap-4 border border-white/10 px-5 py-4 transition hover:border-cyan/30"
