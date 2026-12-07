@@ -179,7 +179,18 @@ test('species only filmed on Sid’s own footage are never listed as met without
   assert.equal(new Set(keys).size, keys.length);
 });
 
-test('the import brings every kept clip of each animal, best first, each file once', () => {
+const hasFfmpeg = ['ffmpeg', 'ffprobe'].every((bin) => {
+  try {
+    execFileSync(bin, ['-version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+});
+
+test('the import brings every kept clip of each animal, best first, each file once', {
+  skip: hasFfmpeg ? false : 'needs ffmpeg/ffprobe (the importer is a local authoring tool, not part of the build)',
+}, () => {
   const dir = mkdtempSync(join(tmpdir(), 'klip-showcase-'));
   const out = mkdtempSync(join(tmpdir(), 'klip-media-'));
   const mediaJson = join(process.cwd(), 'src/data/marineMedia.json');
@@ -237,6 +248,8 @@ test('the import brings every kept clip of each animal, best first, each file on
       );
     refused('--media-out', out, '--media-base', 'https://photos.google.com/album/x'); // not a video host
     refused('--media-out', out); // files outside the repo need a URL
+    writeFileSync(join(dir, 'media', 's3.mp4'), 'not a video');
+    refused(); // a clip ffprobe cannot read could hide location tags: refused, not published
     writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ version: 'klip-highlight-showcase-v1',
       highlights: [clip('../escape', 'shark', { stars: 5 })] }));
     refused(); // ids become file names

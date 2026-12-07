@@ -108,12 +108,19 @@ def sha(path: Path) -> str:
 
 
 def has_location(path: Path) -> bool:
-    job = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags:stream_tags",
-                          "-of", "json", str(path)], capture_output=True, text=True, check=False)
+    """True when the file carries location tags, or when ffprobe cannot read it: a clip
+    we cannot inspect is treated as unsafe to publish (fail closed)."""
     try:
-        doc = json.loads(job.stdout or "{}")
+        job = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags:stream_tags",
+                              "-of", "json", str(path)], capture_output=True, text=True, check=False)
+    except FileNotFoundError:
+        sys.exit("ffprobe not found: install ffmpeg so clips can be checked for location tags")
+    try:
+        doc = json.loads(job.stdout) if job.returncode == 0 and job.stdout else None
     except ValueError:
-        return False
+        doc = None
+    if not isinstance(doc, dict):
+        return True
     tags = [doc.get("format", {}).get("tags", {})] + [s.get("tags", {}) for s in doc.get("streams", [])]
     return any(w in k.lower() for t in tags for k in t for w in ("location", "gps", "iso6709"))
 
