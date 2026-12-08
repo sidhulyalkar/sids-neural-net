@@ -65,7 +65,7 @@ export default function SkiPage() {
           </div>
 
           {top.length > 0 && (
-            <SkiSection id="ski-picks" kicker="the best of it" title="Sid's picks" aside="starred best · five stars">
+            <SkiSection id="ski-picks" kicker="highlights" title="The best of it">
               <div className="grid gap-x-5 gap-y-10 lg:grid-cols-2">
                 {top.map((clip, i) => (
                   <ClipCard key={clip.id} clip={clip} size={i < 2 ? 'feature' : 'normal'} priority={i < 2} />
