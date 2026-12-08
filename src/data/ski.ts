@@ -91,8 +91,30 @@ export type SkiClip = z.infer<typeof SkiClipSchema>;
 export type SkiCollection = z.infer<typeof SkiCollectionSchema>;
 export type SkiReel = z.infer<typeof Reel>;
 
+/**
+ * Klip carries Sid's own album titles ("Ski trip with <a friend>") for his private review. They
+ * never reach the page: days and clips are named by place and date only, and the reel's chapters
+ * are rebuilt the same way. scripts/import-klip-ski.py strips them too; this is the second guard.
+ */
+export function publicView(c: SkiCollection): SkiCollection {
+  const placeOn = new Map(c.outings.filter((o) => o.date).map((o) => [o.date!, o.place ?? null]));
+  const chapter = (title: string) => {
+    const date = title.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+    if (!date) return 'Ski day';
+    const [y, m, d] = date.split('-').map(Number);
+    const day = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return `${placeOn.get(date) ?? 'Ski day'} · ${day}`;
+  };
+  return {
+    ...c,
+    outings: c.outings.map((o) => ({ ...o, title: null, trip: null })),
+    clips: c.clips.map((clip) => ({ ...clip, title: null, trip: null })),
+    ...(c.reel ? { reel: { ...c.reel, chapters: c.reel.chapters.map((ch) => ({ ...ch, title: chapter(ch.title) })) } } : {}),
+  };
+}
+
 export function loadCollection(raw: unknown = collectionJson): SkiCollection {
-  return SkiCollectionSchema.parse(raw);
+  return publicView(SkiCollectionSchema.parse(raw));
 }
 
 export const skiCollection = loadCollection();
@@ -157,7 +179,7 @@ export function skiDays(c: SkiCollection = skiCollection): SkiDay[] {
     const o = clip.outing ? outings.get(clip.outing) : undefined;
     const day = days.get(key) ?? {
       id: key.replace(/[^\w-]+/g, '-'),
-      title: o?.title ?? clip.title ?? (clip.date ? `Ski day` : 'Undated'),
+      title: o?.place ?? clip.place ?? (clip.date ? 'Ski day' : 'Undated'),
       date: o?.date ?? clip.date ?? null,
       place: o?.place ?? clip.place ?? null,
       trip: o?.trip ?? clip.trip ?? null,

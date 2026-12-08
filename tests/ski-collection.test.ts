@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
@@ -86,12 +88,26 @@ test('categories follow the taxonomy, skip empty ones, and keep a page for unkno
   assert.equal(categoryBySlug('yard-sale', fixture), undefined);
 });
 
-test('days run oldest first and carry roster titles', () => {
+test('days run oldest first, named by place: album titles and trips never reach the page', () => {
   const days = skiDays(fixture);
-  assert.deepEqual(days.map((d) => [d.title, d.clips.map((c) => c.id)]), [
-    ['First chair', ['b', 'a']],
-    ['Powder day', ['d', 'e']],
+  assert.deepEqual(days.map((d) => [d.title, d.date, d.clips.map((c) => c.id)]), [
+    ['Alta', '2026-02-01', ['b', 'a']],
+    ['Alta', '2026-02-03', ['d', 'e']],
   ]);
+  const withFriend = loadCollection({
+    ...JSON.parse(JSON.stringify(fixture)),
+    outings: [{ id: 'o1', title: 'Ski trip with Franklin', place: 'Sierra at Tahoe', trip: 'Ski trip with Franklin', date: '2026-02-01', clips: 3 }],
+    clips: fixture.clips.map((c) => ({ ...c, title: 'Ski trip with Franklin', trip: 'Ski trip with Franklin' })),
+    reel: { video: '/ski/reel.mp4', poster: '/ski/reel.jpg', durationS: 20, chapters: [{ startS: 0, title: 'Skiing, 2026-02-01 (Sierra at Tahoe, Ski trip with Franklin)' }, { startS: 9, title: 'odd' }] },
+  });
+  assert.doesNotMatch(JSON.stringify(withFriend), /Franklin/);
+  assert.deepEqual(withFriend.reel?.chapters.map((c) => c.title), ['Sierra at Tahoe · Feb 1', 'Ski day']);
+});
+
+test('the shipped collection holds no album titles', () => {
+  const raw = JSON.parse(readFileSync(join(process.cwd(), 'src/data/skiCollection.json'), 'utf8'));
+  for (const x of [...raw.clips, ...raw.outings]) assert.ok(!('title' in x) && !('trip' in x), JSON.stringify(x).slice(0, 80));
+  for (const ch of raw.reel?.chapters ?? []) assert.doesNotMatch(ch.title, /\(/);
 });
 
 test('the shipped collection parses and slugs are unique and not the yard sale', () => {
@@ -118,4 +134,45 @@ test('a collection with a model label source is refused', () => {
       clips: [clip('m', { labelSource: 'model' })],
     })
   );
+});
+
+const hasFfmpeg = ['ffmpeg', 'ffprobe'].every((bin) => {
+  try {
+    execFileSync(bin, ['-version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+});
+
+test('the importer drops album titles and the reel’s chapter names', { skip: hasFfmpeg ? false : 'needs ffmpeg/ffprobe' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'klip-ski-'));
+  const out = join(dir, 'public');
+  try {
+    mkdirSync(join(dir, 'media'));
+    const meta = join(dir, 'chapters.txt');
+    writeFileSync(meta, ';FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=1000\ntitle=Skiing, 2026-02-28 (Sierra at Tahoe, Ski trip with Franklin)\n');
+    for (const name of ['c1', 'reel']) {
+      execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=white:s=64x36:d=1', ...(name === 'reel' ? ['-i', meta, '-map_chapters', '1'] : []),
+        '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-y', join(dir, 'media', `${name}.mp4`)]);
+      execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=white:s=64x36', '-frames:v', '1', '-y', join(dir, 'media', `${name}.jpg`)]);
+    }
+    const outing = { id: 'o1', title: 'Ski trip with Franklin', place: 'Sierra at Tahoe', trip: 'Ski trip with Franklin', date: '2026-02-28', clips: 1 };
+    writeFileSync(join(dir, 'collection.json'), JSON.stringify({
+      version: 'klip-site-collection-v1', sport: 'ski', sportName: 'Skiing',
+      taxonomy: { version: 'klip-site-taxonomy-v2', categories: ['speed'], failure: ['crash'] },
+      outings: [outing],
+      reel: { video: 'media/reel.mp4', poster: 'media/reel.jpg', durationS: 1, chapters: [{ startS: 0, title: 'Skiing, 2026-02-28 (Sierra at Tahoe, Ski trip with Franklin)' }] },
+      clips: [{ ...clip('c1'), outing: 'o1', date: '2026-02-28', title: outing.title, trip: outing.trip, place: outing.place, labels: ['speed'], video: 'media/c1.mp4', poster: 'media/c1.jpg' }],
+    }));
+    const dataJson = join(dir, 'skiCollection.json');
+    execFileSync('python3', ['scripts/import-klip-ski.py', '--collection', dir, '--media-out', out, '--media-base', '/ski', '--data-json', dataJson], { encoding: 'utf8' });
+    const written = readFileSync(dataJson, 'utf8');
+    assert.doesNotMatch(written, /Franklin/);
+    assert.equal(JSON.parse(written).reel.chapters[0].title, 'Sierra at Tahoe · Feb 28');
+    const probe = execFileSync('ffprobe', ['-v', 'error', '-show_chapters', '-of', 'json', join(out, 'reel.mp4')], { encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(probe).chapters, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

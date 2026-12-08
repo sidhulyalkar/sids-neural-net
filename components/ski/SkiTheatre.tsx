@@ -6,8 +6,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Layers, X } from 'lucide-react';
 import type { SkiClip } from '@/src/data/ski';
 import { categoryFor } from '@/src/data/skiCategories';
-import { formatDate, formatSeconds, whereOf } from '@/src/data/skiFormat';
-import { Stars } from './Stars';
+import { formatDate, formatSeconds } from '@/src/data/skiFormat';
 
 type Theatre = { open: (id: string) => void };
 const TheatreContext = createContext<Theatre | null>(null);
@@ -179,9 +178,7 @@ export function SkiTheatre({
                 <p className={`font-mono text-[8px] uppercase tracking-[0.18em] ${accent} opacity-70`}>
                   {[formatDate(item.date), formatSeconds(sequence && item.sequence?.durationS ? item.sequence.durationS : item.durationS)].filter(Boolean).join(' · ')}
                 </p>
-                <h2 className="mt-2 text-xl font-light tracking-tight text-white">{item.title ?? 'Ski day'}</h2>
-                {whereOf(item) && <p className="mt-1 text-sm text-white/40">{whereOf(item)}</p>}
-                <Stars stars={item.stars} best={item.best} tone={tone} className="mt-4 font-mono text-[10px]" />
+                <h2 className="mt-2 text-xl font-light tracking-tight text-white">{item.place ?? 'Ski day'}</h2>
 
                 {item.labels.length > 0 && (
                   <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Categories">

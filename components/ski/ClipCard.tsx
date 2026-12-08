@@ -5,7 +5,6 @@ import type { SkiClip } from '@/src/data/ski';
 import { categoryFor } from '@/src/data/skiCategories';
 import { formatDate, formatSeconds } from '@/src/data/skiFormat';
 import { SkiVideo } from './SkiVideo';
-import { Stars } from './Stars';
 import { useSkiTheatre } from './SkiTheatre';
 
 /** One clip: plays muted while on screen, opens full screen on press. */
@@ -23,7 +22,7 @@ export function ClipCard({
   tone?: 'snow' | 'ember';
 }) {
   const theatre = useSkiTheatre();
-  const title = clip.title ?? 'Ski day';
+  const title = clip.place ?? 'Ski day';
   const date = formatDate(clip.date);
   return (
     <article className="group">
@@ -55,7 +54,6 @@ export function ClipCard({
         </span>
       </button>
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-        <Stars stars={clip.stars} best={clip.best} tone={tone} className="font-mono text-[9px]" />
         {showLabels && clip.labels.length > 0 && (
           <p className="font-mono text-[7.5px] uppercase tracking-[0.15em] text-white/30">
             {clip.labels.map((id) => categoryFor(id).title).join(' · ')}
