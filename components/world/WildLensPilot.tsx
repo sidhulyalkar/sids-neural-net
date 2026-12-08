@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Camera, BookOpen, X } from "lucide-react";
-import type { CaptureFailure, WildLensCapture, WildLensPort } from "@/lib/world/wildlens/contracts";
+import { clampZoom, type CaptureFailure, type WildLensCapture, type WildLensPort } from "@/lib/world/wildlens/contracts";
 import { ALPINE_CAPTURE_CATALOG } from "@/lib/world/wildlens/alpinePilot";
 import { saveWildLensCapture } from "@/lib/world/wildlens/journalAdapter";
 import type { VisitorJournal } from "@/lib/world/wildlens/visitorJournal";
@@ -36,6 +36,7 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
   const pending = useRef<AbortController | null>(null);
   const committing = useRef(false);
   const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(1);
   const [phase, setPhase] = useState<"idle" | "capturing" | "saving" | "saved" | "error">("idle");
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState<WildLensCapture | null>(null);
@@ -90,6 +91,17 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
     window.addEventListener("scroll", align, true);
     return () => { observer.disconnect(); window.removeEventListener("resize", align); window.removeEventListener("scroll", align, true); };
   }, []);
+  function changeZoom(value: number) {
+    if (!active || pending.current) return;
+    const next = clampZoom(Math.round(value * 10) / 10);
+    zoomRef.current = next;
+    port?.setZoom(next);
+    setZoom(next);
+  }
+  function resumePhotography() {
+    setSaved(null); setMessage(""); setPhase("idle");
+    port?.clearInput?.(); viewfinder.current?.focus();
+  }
   function controlKey(e: KeyboardEvent<HTMLDialogElement>, held: boolean) {
     e.stopPropagation();
     const key = e.key.toLowerCase();
@@ -97,6 +109,18 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
     if (!active || e.altKey || e.ctrlKey || e.metaKey ||
       (e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable=true]"))) return;
     if (["w", "a", "s", "d"].includes(key)) { e.preventDefault(); port?.move?.(key, held); }
+    if (held && (key === "q" || key === "e")) {
+      e.preventDefault();
+      changeZoom(zoomRef.current + (key === "e" ? .2 : -.2));
+      return;
+    }
+    // Tab remains native focus navigation. Space/Enter on the viewfinder
+    // is the shutter; native buttons keep their own keyboard behavior.
+    if (held && (key === " " || key === "enter") && e.target === viewfinder.current) {
+      e.preventDefault();
+      if (!e.repeat) void capture();
+      return;
+    }
     if (held && key.startsWith("arrow")) {
       const deltas: Record<string, [number, number]> = { arrowleft: [-18, 0], arrowright: [18, 0], arrowup: [0, -18], arrowdown: [0, 18] };
       const delta = deltas[key];
@@ -111,6 +135,7 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
   }
   async function capture() {
     if (!port || !active || pending.current) return;
+    port.clearInput?.();
     const controller = new AbortController();
     pending.current = controller;
     setPhase("capturing"); setMessage(""); setSaved(null);
@@ -130,7 +155,7 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
       if (controller.signal.aborted) return;
       setSaved(result.capture);
       setPhase("saved"); onSaved();
-      setMessage(result.capture.animalIds.length ? "Photograph saved. Encounter recorded." : "Photograph saved. No verified animal in frame.");
+      setMessage(result.capture.animalIds.length ? "Photograph saved. Encounter recorded." : "Photograph saved. No registered wildlife recognized. Some island animals are not yet supported.");
     } catch (e) {
       if (!controller.signal.aborted) {
         setPhase("error"); setMessage(e instanceof Error ? e.message : "Unable to save the photograph.");
@@ -161,7 +186,8 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
       onPointerCancel={() => { drag.current = null; port?.clearInput?.(); }}
       onLostPointerCapture={() => { drag.current = null; port?.clearInput?.(); }}>
       <i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
-      <div className={styles.reticle} aria-hidden="true">+</div>
+      <div className={styles.thirds} aria-hidden="true" />
+      <div className={styles.reticle} aria-hidden="true" />
     </div>
     <div className={styles.walk} role="group" aria-label="Camera touch movement">
       {([['w','Forward'],['a','Left'],['s','Back'],['d','Right']] as const).map(([key,label]) =>
@@ -170,19 +196,33 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
           onPointerUp={e=>{port?.move?.(key,false);if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}}
           onPointerCancel={()=>port?.move?.(key,false)} onLostPointerCapture={()=>port?.move?.(key,false)}>{label}</button>)}
     </div>
-    <div className={styles.panel}>
-      <div className={styles.heading}><div><p>WILDLENS · ALPINE PILOT</p><h2>Field camera</h2></div>
-        <button type="button" aria-label="Close WildLens camera" disabled={phase === "saving"} onClick={() => close(onClose)}><X size={19} aria-hidden="true" /></button>
-      </div>
-      <p>Drag the view to aim, or use arrow keys. Move with W A S D. The full scene is photographed; camera controls are excluded.</p>
-      <label className={styles.zoom}>Zoom <input aria-label="WildLens zoom" type="range" min={1} max={4} step={0.1} value={zoom} disabled={busy || !active}
-        onChange={e => { const next = Number(e.target.value); port?.setZoom(next); setZoom(next); }} /><output>{zoom.toFixed(1)}×</output></label>
-      <div className={styles.actions}>
-        <button ref={shutter} type="button" disabled={busy || !active} onClick={() => void capture()}><Camera size={18} aria-hidden="true" /> {busy ? phase === "saving" ? "Saving…" : "Capturing…" : "Take photograph"}</button>
+    <header className={styles.cameraHeader}>
+      <div className={styles.brand}><Camera size={18} aria-hidden="true" /><span>WILDLENS</span><span className={styles.live}>{active ? "LIVE" : "STANDBY"}</span></div>
+      <div className={styles.headerActions}>
         <button type="button" disabled={phase === "saving"} onClick={() => close(onJournal)}><BookOpen size={18} aria-hidden="true" /> Field journal</button>
+        <button type="button" aria-label="Close WildLens camera" disabled={phase === "saving"} onClick={() => close(onClose)}><X size={20} aria-hidden="true" /></button>
       </div>
-      <p role={phase === "error" || activation?.ok === false ? "alert" : "status"}>{!port ? "The camera is unavailable." : message || (activation?.port === port ? activation.message : "Activating camera…")}</p>
-      {saved && <WildLensComparison key={saved.id} capture={saved} catalog={ALPINE_CAPTURE_CATALOG} manifest={comparisonManifest} />}
+    </header>
+    <div className={styles.panel}>
+      <div className={styles.controlRail}>
+        <div className={styles.zoomControl}>
+          <button type="button" aria-label="Zoom out" disabled={busy || !active || zoom <= 1} onClick={() => changeZoom(zoomRef.current - .2)}>− <kbd>Q</kbd></button>
+          <label className={styles.zoom}><input aria-label="WildLens zoom" type="range" min={1} max={4} step={0.1} value={zoom} disabled={busy || !active}
+            onChange={e => changeZoom(Number(e.target.value))} /><output>{zoom.toFixed(1)}×</output></label>
+          <button type="button" aria-label="Zoom in" disabled={busy || !active || zoom >= 4} onClick={() => changeZoom(zoomRef.current + .2)}>+ <kbd>E</kbd></button>
+        </div>
+        <button ref={shutter} className={styles.shutter} type="button" aria-label="Take photograph" disabled={busy || !active} onClick={() => void capture()}>
+          <span className={styles.shutterDisc}><Camera size={24} aria-hidden="true" /></span><span>{busy ? phase === "saving" ? "Saving…" : "Capturing…" : "Take photograph"}</span>
+        </button>
+      </div>
+      <p className={styles.hints}>WASD move · Drag / arrows aim · Q / E zoom · Space shutter</p>
+      <p className={styles.statusLine} role={phase === "error" || activation?.ok === false ? "alert" : "status"}>{!port ? "The camera is unavailable." : message || (activation?.port === port ? activation.message : "Activating camera…")}</p>
     </div>
+    {busy && phase === "capturing" && <div className={styles.shutterCue} aria-hidden="true" />}
+    {saved && <aside className={styles.review} aria-label="Captured photograph review">
+      <div className={styles.reviewHeading}><div><span>CAPTURE SAVED</span><h2>{saved.animalIds.length ? "Encounter review" : "Landscape photograph"}</h2></div>
+        <button type="button" aria-label="Continue photographing" onClick={resumePhotography}><X size={19} aria-hidden="true" /></button></div>
+      <WildLensComparison key={saved.id} capture={saved} catalog={ALPINE_CAPTURE_CATALOG} manifest={comparisonManifest} initiallyExpanded={saved.animalIds.length > 0} />
+    </aside>}
   </dialog>;
 }

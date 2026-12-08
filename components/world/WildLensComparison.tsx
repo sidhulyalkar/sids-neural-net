@@ -9,9 +9,9 @@ import styles from "./wildlensExperience.module.css";
 const EvidencePanel = dynamic(() => import("./WildLensEvidencePanel").then(m => m.WildLensEvidencePanel), {
   ssr: false, loading: () => <p role="status">Loading archive evidence…</p>,
 });
-export function WildLensComparison({ capture, catalog, manifest }: { capture: JournalCapture; catalog: readonly WorldAnimal[]; manifest: PublicComparisonManifest }) {
+export function WildLensComparison({ capture, catalog, manifest, initiallyExpanded = false }: { capture: JournalCapture; catalog: readonly WorldAnimal[]; manifest: PublicComparisonManifest; initiallyExpanded?: boolean }) {
   const image = useRef<HTMLImageElement>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initiallyExpanded && capture.animalIds.some(id => catalog.some(a => a.id === id)));
   const names = [...new Set(capture.animalIds)].flatMap(id => {
     const animal = catalog.find(a => a.id === id); return animal ? [animal.name] : [];
   });
@@ -28,7 +28,7 @@ export function WildLensComparison({ capture, catalog, manifest }: { capture: Jo
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img ref={image} className={styles.captureImage} alt="Your captured island photograph" />
         <figcaption>Your island photograph</figcaption>
-        <p>{names.length ? names.join(", ") : "No verified wildlife. Reposition and try again."}</p>
+        <p>{names.length ? names.join(", ") : "No registered wildlife recognized. Some animals are not yet photographable."}</p>
       </figure>
       {expanded && <EvidencePanel ids={capture.animalIds} catalog={catalog} manifest={manifest} />}
     </div>

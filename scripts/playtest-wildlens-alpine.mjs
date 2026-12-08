@@ -52,7 +52,7 @@ try {
       assert.equal(await lens.getByRole('slider').inputValue(),'1');
       await lens.getByRole('button',{name:'Take photograph',exact:true}).click();
       await lens.getByText(/Photograph saved\./).waitFor({timeout:90000});
-      await lens.locator('img').evaluate(img => img.decode());
+      await lens.getByRole('img',{name:'Your captured island photograph'}).evaluate(img => img.decode());
       await page.screenshot({path:out+'/capture-'+viewport.width+'.png'});
       await lens.getByRole('button',{name:'Field journal',exact:true}).click();
       const journal = page.getByRole('dialog',{name:'Visitor field journal'});
