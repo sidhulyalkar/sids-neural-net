@@ -342,7 +342,7 @@ function Grid({ y, s, picked, onPick }: Props) {
     <div className="mx-auto max-w-4xl text-left" style={fontStyle(s.body)}>
       <div className="hazard h-4" />
       <div className="flex justify-between py-2 text-[11px] tracking-[0.2em] opacity-70">
-        <span>SID {String(y.year).slice(2)} · {y.theme.vibe}</span>
+        <span>AC {String(y.year).slice(2)} · {y.theme.vibe}</span>
         <span>{heads.length + rest.length} ACTS</span>
       </div>
       <ol className="m-0 grid list-none grid-cols-1 border-l border-t p-0 sm:grid-cols-3" style={{ borderColor: 'color-mix(in srgb, var(--ink) 30%, transparent)' }}>

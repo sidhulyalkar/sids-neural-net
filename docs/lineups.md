@@ -30,24 +30,31 @@ run `node --import tsx --test tests/lineups.test.ts`.
 
 ## Names
 
-Every year is an edition of the **Hulyalkarnival**, with a festival name that puns on Sid, Siddhartha or
-Hulyalkar (`THEMES[year].name`). `vibe` keeps the plain word for the year and `nod` explains the pun.
+Every year is an edition of **Auditory Cortex**. Its name crosses how the year sounded with one of Sid's
+other interests (`THEMES[year].name`); `vibe` keeps the plain word for the year and `nod` explains the name.
 
-| Year | Festival | Vibe |
-|---|---|---|
-| 2014 | Sid·e A | Mixtape |
-| 2015 | Sidecar | Driving |
-| 2016 | Sidsummer | Summer16 |
-| 2017 | Sidchella | Main stage |
-| 2018 | Siddhartha Awake | Awake |
-| 2019 | Electric Sid Carnival | Ascend |
-| 2020 | Sid-In | Livestream |
-| 2021 | Return of the Sid | Return |
-| 2022 | Hulyabaloo | Stereo Live |
-| 2023 | Siddim | Riddim |
-| 2024 | Sid Wonka | Wonk |
-| 2025 | Wobble Side Story | Wobbleland |
-| 2026 | Sid·e B | Now |
+| Year | Festival | Vibe | Crossed with |
+|---|---|---|---|
+| 2014 | Stoppage Time Tapes | Mixtape | soccer |
+| 2015 | Escape Velocity | Driving | physics (his Physics playlist) |
+| 2016 | Photosynthesis | Summer16 | biology, before bioengineering |
+| 2017 | Action Potential | Main stage | neuroscience |
+| 2018 | Cochlea | Awake | the ear's own spiral |
+| 2019 | Synesthesia | Ascend | perception |
+| 2020 | Epoch Zero | Livestream | machine learning |
+| 2021 | First Chair | Return | skiing |
+| 2022 | Fourth Down Meltdown | Stereo Live | football |
+| 2023 | Abyssal Zone | Riddim | marine biology |
+| 2024 | Proof of Wonk | Wonk | smart contracts |
+| 2025 | Whale Song Wobble | Wobbleland | the Cabo blue whales |
+| 2026 | Hidden Test Set | Now | ARC / ML evaluation |
+
+## Spotify mixes
+
+`SPOTIFY_MIXES` in `src/data/lineups.ts` holds one playlist per year, made by Spotify's AI playlist
+generator (2026-12-07) from that year's name, mood and bill, mixing songs from his listening that year with
+deeper cuts. Each flyer can play it or open it on Spotify. They were created in Sid's account and Spotify
+makes them private: they need to be made public in Spotify for visitors to play them.
 
 ## Poster design
 

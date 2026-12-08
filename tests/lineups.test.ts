@@ -46,14 +46,14 @@ test('shows that year light up artists, and prep playlists land on their show', 
   assert.ok(lineupFor(2025).prep.some((p) => p.concert.id === 'wobbleland-2025'));
 });
 
-test('every edition has a Sid pun, a plain vibe and a nod, and names are unique', () => {
+test('every edition has its own name, a plain vibe and a nod, and no name puns on Sid', () => {
   const names = Object.values(THEMES).map((t) => t.name);
   assert.equal(new Set(names).size, names.length);
   for (const t of Object.values(THEMES)) {
-    assert.match(t.name, /sid|hulya/i, t.name);
+    assert.doesNotMatch(t.name, /\bsid|hulya/i, t.name);
     assert.ok(t.vibe && t.nod, t.name);
   }
-  assert.match(SERIES, /hulyalkar/i);
+  assert.equal(SERIES, 'Auditory Cortex');
 });
 
 test('crates are the playlists started that year, never the hidden one', () => {
@@ -89,4 +89,8 @@ test('artist links are verified handles keyed to billed Spotify IDs, and fallbac
   assert.ok(L.follow.some((x) => x.label === 'Instagram' && x.verified));
   const unknown = linksFor({ ...a, name: 'Nobody Known', soundcloudUrl: '', verified: false }, undefined);
   for (const x of [...unknown.listen, ...unknown.follow, ...unknown.dig]) assert.ok(x.verified ? x.label === 'Spotify' : /search|results/.test(x.href), x.href);
+});
+
+test('every year links a Spotify AI mix', () => {
+  for (const l of lineups()) assert.match(l.mix?.id ?? '', /^[0-9A-Za-z]{22}$/, String(l.year));
 });

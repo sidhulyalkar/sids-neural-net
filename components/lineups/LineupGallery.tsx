@@ -17,6 +17,7 @@ export type GalleryYear = {
   tiers: { tier: Tier; artists: GalleryArtist[] }[];
   stats: { adds: number; newArtists: number; shows: number; wrappedTop?: { title: string; artist: string; trackId: string } };
   wrappedPlaylist?: string;
+  mix?: { id: string; name: string };
   crates: { id: string; name: string; tracks: number; top: string[] }[];
   prep: { playlistId: string; playlistName: string; tracks: number; concertId: string; concertTitle: string }[];
   sources: ('wrapped' | 'library' | 'shows')[];
@@ -83,7 +84,7 @@ function Flyer({ y }: { y: GalleryYear }) {
 export function LineupGallery({ years, residents, series }: { years: GalleryYear[]; residents: Resident[]; series: string }) {
   const [open, setOpen] = useState<number | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [yearPlayer, setYearPlayer] = useState(false);
+  const [yearPlayer, setYearPlayer] = useState<'year' | 'mix' | null>(null);
   const [copied, setCopied] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
@@ -103,7 +104,7 @@ export function LineupGallery({ years, residents, series }: { years: GalleryYear
       if (year !== null && open === null) returnTo.current = document.activeElement as HTMLElement;
       setOpen(year);
       setPicked(artist);
-      setYearPlayer(false);
+      setYearPlayer(null);
       setCopied(false);
       const hash = year === null ? '' : `#y${year}`;
       if (window.location.hash !== hash) window.history.replaceState(null, '', hash || window.location.pathname);
@@ -343,22 +344,34 @@ export function LineupGallery({ years, residents, series }: { years: GalleryYear
                         {yp && (
                           <button
                             type="button"
-                            onClick={() => setYearPlayer((v) => !v)}
-                            aria-pressed={yearPlayer}
+                            onClick={() => setYearPlayer((v) => (v === 'year' ? null : 'year'))}
+                            aria-pressed={yearPlayer === 'year'}
                             className="border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] hover:brightness-125"
                             style={{ borderColor: `${y.theme.accent}99`, color: y.theme.accent }}
                           >
                             ▶ Play the year
                           </button>
                         )}
+                        {y.mix && (
+                          <button
+                            type="button"
+                            onClick={() => setYearPlayer((v) => (v === 'mix' ? null : 'mix'))}
+                            aria-pressed={yearPlayer === 'mix'}
+                            className="border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] hover:brightness-125"
+                            style={{ borderColor: `${y.theme.accent}99`, color: y.theme.accent }}
+                          >
+                            ✦ {y.theme.name} mix
+                          </button>
+                        )}
                         <button type="button" onClick={share} className="border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] hover:brightness-125" style={{ borderColor: `${y.theme.ink}40` }}>
                           {copied ? 'Link copied' : 'Share this flyer'}
                         </button>
                       </div>
-                      {yp && yearPlayer && (
+                      {yearPlayer && (yearPlayer === 'mix' ? y.mix : yp) && (
                         <iframe
-                          title={`Spotify: ${yp.label}`}
-                          src={`https://open.spotify.com/embed/playlist/${yp.id}?utm_source=generator&theme=0`}
+                          key={yearPlayer}
+                          title={`Spotify: ${yearPlayer === 'mix' ? y.mix!.name : yp!.label}`}
+                          src={`https://open.spotify.com/embed/playlist/${yearPlayer === 'mix' ? y.mix!.id : yp!.id}?utm_source=generator&theme=0`}
                           width="100%"
                           height="352"
                           loading="lazy"
@@ -366,8 +379,13 @@ export function LineupGallery({ years, residents, series }: { years: GalleryYear
                           className="mt-3 block w-full rounded-xl border-0"
                         />
                       )}
+                      {y.mix && (
+                        <a href={spotifyPlaylist(y.mix.id)} target="_blank" rel="noreferrer" className="mt-2 block font-mono text-[10px] uppercase tracking-[0.16em]" style={{ color: y.theme.accent }}>
+                          Spotify’s {y.year} mix: {y.mix.name} ↗
+                        </a>
+                      )}
                       {yp && (
-                        <a href={spotifyPlaylist(yp.id)} target="_blank" rel="noreferrer" className="mt-2 inline-block font-mono text-[10px] uppercase tracking-[0.16em]" style={{ color: y.theme.accent }}>
+                        <a href={spotifyPlaylist(yp.id)} target="_blank" rel="noreferrer" className="mt-1 block font-mono text-[10px] uppercase tracking-[0.16em]" style={{ color: y.theme.accent }}>
                           {yp.label} on Spotify ↗
                         </a>
                       )}
