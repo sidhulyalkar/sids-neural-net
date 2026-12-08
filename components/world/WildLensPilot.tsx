@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Camera, BookOpen, X } from "lucide-react";
 import { clampZoom, type CaptureFailure, type WildLensCapture, type WildLensPort } from "@/lib/world/wildlens/contracts";
-import { ALPINE_CAPTURE_CATALOG } from "@/lib/world/wildlens/alpinePilot";
+import { WILDLENS_CAPTURE_CATALOG } from "@/lib/world/wildlens/captureRoster";
 import { saveWildLensCapture } from "@/lib/world/wildlens/journalAdapter";
 import type { VisitorJournal } from "@/lib/world/wildlens/visitorJournal";
 import styles from "./wildlensPilot.module.css";
@@ -222,7 +222,7 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
     {saved && <aside className={styles.review} aria-label="Captured photograph review">
       <div className={styles.reviewHeading}><div><span>CAPTURE SAVED</span><h2>{saved.animalIds.length ? "Encounter review" : "Landscape photograph"}</h2></div>
         <button type="button" aria-label="Continue photographing" onClick={resumePhotography}><X size={19} aria-hidden="true" /></button></div>
-      <WildLensComparison key={saved.id} capture={saved} catalog={ALPINE_CAPTURE_CATALOG} manifest={comparisonManifest} initiallyExpanded={saved.animalIds.length > 0} />
+      <WildLensComparison key={saved.id} capture={saved} catalog={WILDLENS_CAPTURE_CATALOG} manifest={comparisonManifest} initiallyExpanded={saved.animalIds.length > 0} />
     </aside>}
   </dialog>;
 }

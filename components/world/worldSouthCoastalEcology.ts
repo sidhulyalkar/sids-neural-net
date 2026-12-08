@@ -1,6 +1,7 @@
 import * as THREE from "three/src/Three.Core.js";
 import {createOctopusGeometry,createSeaOtterGeometry,createCoastalFishGeometry,createPinnipedGeometry,createSharkGeometry,createFoliageBladeGeometry} from "./worldFaunaGeometry";
 import {GeometryBatch} from "./worldGeometry";
+import type { CaptureTarget } from "./wildlensVisibility";
 import {VisibleAnimationClock} from "@/lib/world/performance";
 import {buildShape} from "./worldMarineHabitatPatches";
 import {SEA_SURFACE,seaFloorHeight} from "@/lib/world/model";
@@ -94,6 +95,7 @@ export function createSouthCoastalEcology(parent:THREE.Group){
     vertexColors:true,roughness:.86,side:THREE.DoubleSide,
   });
   const batches:Batch[]=[];
+  const captureTargets:CaptureTarget[]=[];
   const dummy=new THREE.Object3D();
   const set=(b:Batch,i:number,t:number)=>{
     const p=b.points[i],move=swimmers.has(b.kind);
@@ -122,9 +124,12 @@ export function createSouthCoastalEcology(parent:THREE.Group){
     const sub=new THREE.Group();sub.name=side;root.add(sub);
     for(const kind of KINDS){
       const points:SouthHabitatPoint[]=[];
+      const pointIds:string[]=[];
       for(const patch of SOUTH_HABITATS)if(patch.side===side)
-        for(let i=0;i<(patch.population[kind]??0);i++)
+        for(let i=0;i<(patch.population[kind]??0);i++){
           points.push(southHabitatPoint(patch,kind,i));
+          pointIds.push(`${patch.id}:${kind}:${i}`);
+        }
       if(!points.length)continue;
       if(!geometry.has(kind))geometry.set(kind,southGeometry(kind));
       const batch:Batch={kind,points,side,
@@ -140,6 +145,9 @@ export function createSouthCoastalEcology(parent:THREE.Group){
       batch.mesh.instanceMatrix.needsUpdate=true;
       if(batch.mesh.instanceColor)batch.mesh.instanceColor.needsUpdate=true;
       sub.add(batch.mesh);batches.push(batch);
+      if(kind==="sea-lion")for(let i=0;i<points.length;i++){
+        captureTargets.push({animalId:"sea-lion",instanceId:pointIds[i],mesh:batch.mesh,index:i});
+      }
     }
   }
   const visibilityGroups=(["southwest-reef","southeast-kelp"] as const).map(side=>({
@@ -165,7 +173,7 @@ export function createSouthCoastalEcology(parent:THREE.Group){
     }
   }
   return {
-    update,
+    update,captureTargets,
     counts:{southwest:southHabitatTotals("southwest-reef"),
       southeast:southHabitatTotals("southeast-kelp")},
     draws:batches.length,

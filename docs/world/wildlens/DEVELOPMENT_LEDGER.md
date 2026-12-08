@@ -16,3 +16,9 @@ Corrected #243 is the integration baseline. Nine of nine triggered workflows suc
 ## G2 integration notes
 
 When a qualified eagle branch exists, integrate one milestone: disjoint diff, no edits to south-coast batches, capture targets added only for the new rig’s own meshes, catalog row separate from `california-sea-lion`, and a fresh draw-call measurement in the qualified scenario. Do not treat `feat/eagle-ray-passage-v1` as the raptor reference.
+
+## 2026-12-08 integration reset
+- #252 Visual Cortex / WildLens links and #253 arcade posters integrated; #254 camera HUD 9731700f all seven triggered workflows passed. Current source, not PR description, was authoritative: alpine-only renderer, eagle ray incorrectly advertised, no sea-lion targets.
+- G1 draft integration: add explicit three existing sea-lion instance targets keyed by authored patch and local index, no new geometry or draws; shared installed roster drives renderer, UI, journal, server manifest and site link flags. South-channel shutter region aligned to HUD. Photo confidence copied from source separately from group/taxon relation; sloth likely/group preserved. Runtime registration is not underwater acceptance. Fresh tests and actual sea-lion capture outstanding.
+- G2 raptor and G4 newt deferred behind user-prioritized rainforest sloth/macaw; Astra owns anatomy, eye rig, geometry split and capture parts. Read CAMERA_HUD_AND_RAINFOREST_HANDOFF.md. Reserve worldHabitats and new animal geometry/animation modules; coordinator integrates registry changes. Do not mark any proposed animals installed until exact targets exist.
+- #251 visual release owner approval and ski media release checks separate; no production merge. Luma/Sensory Cortex branches remain independent. See INTEGRATION_REGISTER_20261208.md.

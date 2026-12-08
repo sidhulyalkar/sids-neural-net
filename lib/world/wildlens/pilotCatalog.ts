@@ -1,8 +1,8 @@
 import { wildlensEvidence } from '../../../src/data/ilandAnimals';
 import type { WorldAnimal } from './contracts';
 
-/** Pilot only. Species IDs are explicit; no inference from renderer mesh names.
- * The actual instance bridge is not installed yet. Do not use this as a full-island denominator.
+/** Candidate roster (includes proposals). Species IDs are explicit; no inference from mesh names.
+ * Use captureRoster.ts for installed runtime/visitor eligibility.
  * Evidence comes from the shared table in src/data/ilandAnimals.ts, the same one the marine and
  * wild pages use to link back here, so the two sides cannot drift apart.
  */
@@ -15,4 +15,7 @@ export const WILDLENS_PILOT_CATALOG = [
     evidence: { kind: 'none' } },
   { id: 'eagle-ray', name: 'Eagle ray', regionIds: ['south-shore'],
     evidence: wildlensEvidence('eagle-ray') },
+  { id: 'sea-lion', name: 'California sea lion', regionIds: ['south-shore'], evidence: wildlensEvidence('sea-lion') },
+  { id: 'sloth', name: 'Sloth', regionIds: ['rainforest'], evidence: wildlensEvidence('sloth') },
+  { id: 'scarlet-macaw', name: 'Scarlet macaw', regionIds: ['rainforest'], evidence: wildlensEvidence('scarlet-macaw') },
 ] as const satisfies readonly WorldAnimal[];
