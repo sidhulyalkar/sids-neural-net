@@ -6,6 +6,7 @@ import { HighlightReel } from '@/components/marine/HighlightReel';
 import { MarineClip } from '@/components/marine/MarineClip';
 import { MarineTheatre } from '@/components/marine/MarineTheatre';
 import { ShoreStills } from '@/components/wild/ShoreStills';
+import { IlandLink } from '@/components/iland/IlandLink';
 import {
   bestOfEach,
   clipKey,
@@ -143,6 +144,7 @@ function Entry({ entry, firstMet }: { entry: JournalEntry; firstMet?: JournalEnt
           )}
           <Earth leg={leg} />
         </p>
+        {first && <IlandLink kind="marine" id={species.id} className="mt-2" />}
         {!first && firstMet && (
           <a href={`#${species.id}`} className={`mt-2 inline-block ${label} ${link}`}>
             first met {firstMet.trip.id === entry.trip.id ? `on ${firstMet.leg.name}` : `in ${firstMet.trip.region}`} ↑
