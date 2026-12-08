@@ -1,7 +1,6 @@
 import type {CavernMural} from "./arcadeCavernSurface";
 
 /** The entrance keeps real alpine photography above playable game covers.
- * The left wall now holds personalized comedy and sports-anime pieces, while
  * Shasta's real photograph remains on the protected rear wall. */
 export const ARCADE_NATURE_MURALS:readonly CavernMural[]=[
  {id:"wild-places-scenic-wall",theme:"nature-gallery",surface:"right",

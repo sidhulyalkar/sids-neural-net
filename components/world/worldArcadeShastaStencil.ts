@@ -32,22 +32,6 @@ export function createShastaPhotoStencil(
  fade.addColorStop(.97,"rgba(255,255,255,.21)");
  fade.addColorStop(1,"rgba(255,255,255,0)");
  p.fillStyle=fade;p.fillRect(0,0,photo.width,photo.height);
- // A muted mountainscape connects the large photograph to the rest of
- // the cave without pretending that an illustrated wolf resembles Shasta.
- const mountain=(points:readonly number[][],color:string,opacity:number)=>{
-  c.save();c.globalAlpha=opacity;c.fillStyle=color;c.beginPath();
-  c.moveTo(points[0][0],points[0][1]);
-  for(const [x,y] of points.slice(1))c.lineTo(x,y);
-  c.closePath();c.fill();c.restore();
- };
- mountain([[0,504],[138,370],[215,420],[327,275],[459,453],
-  [515,398],[691,501],[824,401],[1024,525],[1024,640],[0,640]],
- "#2d5e5b",.58);
- mountain([[0,580],[115,465],[221,548],[337,403],[451,530],
-  [554,463],[727,590],[865,474],[1024,570],[1024,640],[0,640]],
- "#102f3c",.83);
- mountain([[297,346],[337,403],[363,371],[340,381],[331,355],
-  [316,369]],"#d1d8cc",.76);
  c.drawImage(photo,446,34,507,584);
  // True alpha in irregular small holes makes the photo read as worn
  // pigment. The holes are deliberate and stay away from Shasta's face.
@@ -64,9 +48,7 @@ export function createShastaPhotoStencil(
    rnd()*Math.PI,0,Math.PI*2);c.fill();
  }
  c.restore();
- c.strokeStyle="#9cded5";c.lineWidth=10;c.lineCap="round";
- c.beginPath();c.moveTo(81,320);c.lineTo(211,302);c.lineTo(333,330);c.stroke();
- // Edge feather across *every* ink layer, including the mountains. This
+ // Edge feather across the photograph. This
  // keeps the finished atlas off a visible rectangular photo-card boundary.
  c.save();c.globalCompositeOperation="destination-in";
  const xf=c.createLinearGradient(0,0,canvas.width,0);

@@ -3,9 +3,9 @@
  * Renders the /lineups flyers into the stills Sid's iLand hangs in the arcade cavern.
  *
  *   npm run build && npx next start -p 3124 &
- *   PLAYWRIGHT_CHROME=/usr/bin/google-chrome node scripts/render-cavern-lineup-posters.mjs http://127.0.0.1:3124
+ *   PLAYWRIGHT_CHROME=/usr/bin/google-chrome node scripts/render-lineup-posters.mjs http://127.0.0.1:3124
  *
- * Writes public/world/arcade-cavern/lineups/<year>.jpg (600x800) and <year>-m.jpg (300x400).
+ * Writes public/world/listening-room/lineups/<year>.jpg (600x800) and <year>-m.jpg (300x400).
  * Uses each card exactly as the page draws it (shader still, art, type), at rest: no hover tilt.
  * playwright-core is not a project dependency; install it next to the script or globally to run this.
  */
@@ -14,7 +14,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:3124';
-const out = path.resolve('public/world/arcade-cavern/lineups');
+const out = path.resolve('public/world/listening-room/lineups');
 const { chromium } = await import('playwright-core');
 
 const browser = await chromium.launch({

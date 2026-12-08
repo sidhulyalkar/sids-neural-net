@@ -16,7 +16,10 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {parseGalleryDestination,photoArchiveHref} from "@/lib/world/galleryLinks";
 import {visualArchive} from "@/src/data/visualArchive";
-import {CAVERN_LINEUP_POSTERS,cavernLineupPoster,cavernLineupPosterSrc} from "@/lib/world/arcadeLineupPosters";
+import {LINEUP_POSTERS,lineupPosterByYear,lineupPosterSrc} from "@/lib/world/lineupPosters";
+import {bunkerById,isBunkerId} from "@/lib/world/cliffBunkers";
+import {CREST_ATTRIBUTION,LOCKER_ROOM_TEAMS,SPORTS_ACHIEVEMENTS,lockerSport,lockerTeam} from "@/lib/world/lockerRoom";
+import type {BunkerState} from "./worldRenderer";
 import type {GalleryPhase} from "@/lib/world/hiddenShrineGallery";
 import {
   Component,
@@ -284,6 +287,9 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
   const [aquatic, setAquatic] = useState<AquaticMode>("land");
   const [waterAction, setWaterAction] = useState<"dive" | "deeper" | "shallower" | "surface">("dive");
   const [waterActionSerial, setWaterActionSerial] = useState(0);
+  const [bunkerAction, setBunkerAction] = useState<{kind:"descend"|"ascend";id:string}|null>(null);
+  const [bunkerActionSerial, setBunkerActionSerial] = useState(0);
+  const [bunker, setBunker] = useState<BunkerState|null>(null);
   const [quiet, setQuiet] = useState(false);
   const [region, setRegion] = useState<RegionId>("grove");
   const [nearby, setNearby] = useState<string | null>(null);
@@ -360,6 +366,14 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
     setNearby(discovery);
   }, []);
   const open = useCallback((value: string) => {
+    // Cliff bunker anchors and doorways start the climb instead of opening a dialog.
+    if (value.startsWith("bunker:") || value.startsWith("bunker-exit:")) {
+      const descend = value.startsWith("bunker:");
+      setBunkerAction({kind: descend ? "descend" : "ascend", id: value.slice(value.indexOf(":") + 1)});
+      setBunkerActionSerial(n => n + 1);
+      requestAnimationFrame(() => worldRoot.current?.querySelector("canvas")?.focus({ preventScroll: true }));
+      return;
+    }
     trigger.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -527,6 +541,17 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
     });
     return ()=>cancelAnimationFrame(frame);
   },[setActivity]);
+  // ?bunker=listening-room arrives on the cliff top beside that bunker's anchor.
+  useEffect(()=>{
+    const id=new URLSearchParams(window.location.search).get("bunker");
+    if(!id||!isBunkerId(id))return;
+    const frame=requestAnimationFrame(()=>{
+      setEnabled(true);setEntered(true);setFailed(false);setQuiet(false);
+      setActivity("run");
+      setCommand(prev=>({region:"coast",serial:(prev?.serial??0)+1,bunkerDestination:id,activity:"run"}));
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[setActivity]);
   function enter() {
     setEnabled(true);
     setEntered(true);
@@ -564,8 +589,14 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
   }
   const nearbyGameIndex = nearby?.startsWith("game:") ? Number(nearby.slice(5)) : -1;
   const nearbyGame = Number.isInteger(nearbyGameIndex) ? content.games[nearbyGameIndex] : undefined;
-  const nearbyPoster=nearby?.startsWith("lineup-poster:")?cavernLineupPoster(Number(nearby.slice(14))):undefined;
+  const nearbyPoster=nearby?.startsWith("lineup-poster:")?lineupPosterByYear(Number(nearby.slice(14))):undefined;
+  const nearbyTeam=nearby?.startsWith("team:")?lockerTeam(nearby.slice(5)):undefined;
+  const nearbySport=nearby?.startsWith("locker:")?lockerSport(nearby.slice(7)):undefined;
+  const nearbyTrophy=nearby?.startsWith("trophy:")?SPORTS_ACHIEVEMENTS[Number(nearby.slice(7))]:undefined;
   const discoveryTitle =
+    nearby?.startsWith("bunker:") ? "Downclimb" :
+    nearby?.startsWith("bunker-exit:") ? "Climb out" :
+    nearbyTeam ? nearbyTeam.name : nearbySport ? nearbySport.name : nearbyTrophy ? nearbyTrophy.title :
     nearbyPoster ? `${nearbyPoster.name} · ${nearbyPoster.year}` :
     nearby === "paper-archive" ? "Paper Archive" : nearby === "secret"
       ? "Shasta"
@@ -590,8 +621,12 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
     (panel === "sloth-portrait" && p.id === "photo-050"));
   const museumPhoto=panel?.startsWith("museum-photo:")
     ?visualArchive.find(p=>p.id===panel.slice("museum-photo:".length)):undefined;
-  const lineupPoster=panel?.startsWith("lineup-poster:")?cavernLineupPoster(Number(panel.slice(14))):undefined;
-  const lineupPosterIndex=lineupPoster?CAVERN_LINEUP_POSTERS.indexOf(lineupPoster):-1;
+  const lineupPoster=panel?.startsWith("lineup-poster:")?lineupPosterByYear(Number(panel.slice(14))):undefined;
+  const lineupPosterIndex=lineupPoster?LINEUP_POSTERS.indexOf(lineupPoster):-1;
+  const panelTeam=panel?.startsWith("team:")?lockerTeam(panel.slice(5)):undefined;
+  const panelSport=panel?.startsWith("locker:")?lockerSport(panel.slice(7)):undefined;
+  const panelTrophy=panel?.startsWith("trophy:")?SPORTS_ACHIEVEMENTS[Number(panel.slice(7))]:undefined;
+  const bunkerRoom=bunker?bunkerById(bunker.id):undefined;
   const coralCairn = CORAL_CAIRNS.find(c=>c.id===panel);
   const video = content.videos.find((item) => item.id === panel);
   const caption = MEMORY_POINTS.find((m) => m.id === panel);
@@ -663,6 +698,9 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
             skimBoardIndex={skimBoardIndex}
             waterAction={waterAction}
             waterActionSerial={waterActionSerial}
+            bunkerAction={bunkerAction}
+            bunkerActionSerial={bunkerActionSerial}
+            onBunker={setBunker}
             gameTitles={content.games.map(game => game.title)}
             publicationCards={content.publications}
             onAquatic={setAquatic}
@@ -696,7 +734,7 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
           </button>
           {entered && !failed && aquatic === "land" && (
              <nav className={styles.activityDock} aria-label="World movement and sports"
-               style={{display:worldGameActive||skim.phase!=="off"?"none":undefined}}>
+               style={{display:worldGameActive||skim.phase!=="off"||bunker?"none":undefined}}>
                <div className={styles.activityButtons} role="group" aria-label="Movement activity">
                  {ACTIVITIES.map(item => (
                    <button key={item.id} aria-label={item.name} aria-pressed={!scooterSelected&&activity === item.id}
@@ -782,12 +820,12 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
             </div>
           )}
           <div className={styles.location} style={{display:!worldGameActive&&skim.phase==="off"?undefined:"none"}}>
-            {galleryPhase!=="inside" && (
+            {galleryPhase!=="inside" && !bunkerRoom && (
               <span className={styles.eyebrow}>
                 {String(REGIONS.indexOf(current) + 1).padStart(2, "0")} / {String(REGIONS.length).padStart(2, "0")}
               </span>
             )}
-            <p>{galleryPhase==="inside"?"Photography gallery":current.name}</p>
+            <p>{bunkerRoom?bunkerRoom.name:galleryPhase==="inside"?"Photography gallery":current.name}</p>
           </div>
           {nearby && ready && !worldGameActive && skim.phase==="off" && (
             <button className={styles.discovery} onClick={() => open(nearby)}>
@@ -1204,7 +1242,7 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
               <h2 id="world-panel-title">{lineupPoster.name}</h2>
               <Image
                 className={`${styles.museumPhotoImage} ${styles.lineupPosterImage}`}
-                src={cavernLineupPosterSrc(lineupPoster.year)}
+                src={lineupPosterSrc(lineupPoster.year)}
                 alt={`${lineupPoster.name}, ${lineupPoster.year}: ${lineupPoster.headliners.join(", ")}`}
                 width={600}
                 height={800}
@@ -1212,17 +1250,69 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
                 style={{background:lineupPoster.bg}}
               />
               <div className={styles.museumPhotoActions}>
-                <button type="button" onClick={close}>Back to the cavern</button>
+                <button type="button" onClick={close}>Back to the room</button>
                 <Link href={`/lineups#y${lineupPoster.year}`} prefetch={false}>Open the flyer</Link>
                 {lineupPoster.mix && (
                   <a href={`https://open.spotify.com/playlist/${lineupPoster.mix}`} target="_blank" rel="noreferrer">Play the mix ↗</a>
                 )}
                 <span className={styles.lineupPosterStep}>
                   <button type="button" aria-label="Previous year" disabled={lineupPosterIndex<=0}
-                    onClick={()=>open("lineup-poster:"+CAVERN_LINEUP_POSTERS[lineupPosterIndex-1].year)}>←</button>
-                  <button type="button" aria-label="Next year" disabled={lineupPosterIndex>=CAVERN_LINEUP_POSTERS.length-1}
-                    onClick={()=>open("lineup-poster:"+CAVERN_LINEUP_POSTERS[lineupPosterIndex+1].year)}>→</button>
+                    onClick={()=>open("lineup-poster:"+LINEUP_POSTERS[lineupPosterIndex-1].year)}>←</button>
+                  <button type="button" aria-label="Next year" disabled={lineupPosterIndex>=LINEUP_POSTERS.length-1}
+                    onClick={()=>open("lineup-poster:"+LINEUP_POSTERS[lineupPosterIndex+1].year)}>→</button>
                 </span>
+              </div>
+            </section>
+          )}
+          {panelTeam && (
+            <section className={styles.lockerPanel} aria-label="Team">
+              <p className={styles.eyebrow}>LOCKER ROOM · {panelTeam.league.toUpperCase()}</p>
+              <h2 id="world-panel-title">{panelTeam.name}</h2>
+              <Image className={styles.lockerCrest} src={panelTeam.crest} alt={`${panelTeam.name} crest`}
+                width={160} height={160} style={{background:panelTeam.colors[0]}} />
+              <div className={styles.museumPhotoActions}>
+                <button type="button" onClick={close}>Back to the room</button>
+                <a href={panelTeam.href} target="_blank" rel="noreferrer">{panelTeam.name} ↗</a>
+                <span className={styles.lineupPosterStep}>
+                  {LOCKER_ROOM_TEAMS.map(t=>(
+                    <button key={t.id} type="button" aria-label={t.name} aria-pressed={t.id===panelTeam.id}
+                      onClick={()=>open("team:"+t.id)} style={{background:t.colors[0],color:t.colors[1]}}>
+                      {t.short.slice(0,3)}
+                    </button>
+                  ))}
+                </span>
+              </div>
+              <p className={styles.lockerCredit}>{CREST_ATTRIBUTION}</p>
+            </section>
+          )}
+          {panelSport && (
+            <section className={styles.lockerPanel} aria-label="Sport">
+              <p className={styles.eyebrow}>LOCKER ROOM</p>
+              <h2 id="world-panel-title" style={{color:panelSport.color}}>{panelSport.name}</h2>
+              <div className={styles.museumPhotoActions}>
+                <button type="button" onClick={close}>Back to the room</button>
+                {panelSport.play && (
+                  <button type="button" onClick={()=>{
+                    const play=panelSport.play!;
+                    setActivity(play.activity);
+                    setCommand(prev=>({region:play.region,serial:(prev?.serial??0)+1,activity:play.activity}));
+                    trigger.current=null;close();
+                    requestAnimationFrame(()=>worldRoot.current?.querySelector("canvas")?.focus({preventScroll:true}));
+                  }}>Play it on the island</button>
+                )}
+                {panelSport.links?.map(link=>(
+                  <Link key={link.href} href={link.href} prefetch={false}>{link.label}</Link>
+                ))}
+              </div>
+            </section>
+          )}
+          {panelTrophy && (
+            <section className={styles.lockerPanel} aria-label="Result">
+              <p className={styles.eyebrow}>LOCKER ROOM{panelTrophy.year ? ` · ${panelTrophy.year}` : ""}</p>
+              <h2 id="world-panel-title">{panelTrophy.title}</h2>
+              {panelTrophy.detail && <p>{panelTrophy.detail}</p>}
+              <div className={styles.museumPhotoActions}>
+                <button type="button" onClick={close}>Back to the room</button>
               </div>
             </section>
           )}
