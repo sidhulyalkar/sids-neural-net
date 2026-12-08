@@ -198,8 +198,9 @@ test('the import brings every kept clip of each animal, best first, each file on
 }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'klip-showcase-'));
   const out = mkdtempSync(join(tmpdir(), 'klip-media-'));
-  const mediaJson = join(process.cwd(), 'src/data/marineMedia.json');
-  const before = readFileSync(mediaJson, 'utf8');
+  // A copy, never the real list: other test files read src/data/marineMedia.json in parallel.
+  const mediaJson = join(out, 'marineMedia.json');
+  writeFileSync(mediaJson, readFileSync(join(process.cwd(), 'src/data/marineMedia.json'), 'utf8'));
   try {
     mkdirSync(join(dir, 'media'));
     const clip = (id: string, animal: string, extra: object = {}) => ({
@@ -225,7 +226,7 @@ test('the import brings every kept clip of each animal, best first, each file on
       JSON.parse(
         execFileSync(
           'python3',
-          ['scripts/import-klip-marine.py', '--showcase', dir, '--media-out', out,
+          ['scripts/import-klip-marine.py', '--showcase', dir, '--media-out', out, '--media-json', mediaJson,
             '--media-base', 'https://media.example.com/marine', ...extra],
           { encoding: 'utf8' },
         ),
@@ -261,7 +262,6 @@ test('the import brings every kept clip of each animal, best first, each file on
     writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ highlights }));
     refused(); // not a Klip showcase
   } finally {
-    writeFileSync(mediaJson, before);
     rmSync(dir, { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });
   }
