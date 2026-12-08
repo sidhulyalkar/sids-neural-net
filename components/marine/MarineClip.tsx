@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Maximize2, Pause, Play } from 'lucide-react';
-import { useReducedMotion } from 'framer-motion';
+import { useMediaReducedMotion } from './useMediaReducedMotion';
 import type { MarineMedia } from '@/src/data/marineEncounters';
 import { useTheatre } from './MarineTheatre';
 
@@ -28,12 +28,14 @@ export function MarineClip({
 }) {
   const frame = useRef<HTMLDivElement | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMediaReducedMotion();
   const theatre = useTheatre();
   const [armed, setArmed] = useState(false);
   const [visible, setVisible] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
+  const [manualPlay, setManualPlay] = useState(false);
+  const theatreActive = theatre?.active ?? false;
 
   useEffect(() => {
     const node = frame.current;
@@ -52,22 +54,23 @@ export function MarineClip({
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    if (visible && !userPaused && !reduceMotion) void el.play().catch(() => undefined);
+    if (visible && !theatreActive && !userPaused && (!reduceMotion || manualPlay)) void el.play().catch(() => undefined);
     else el.pause();
-  }, [visible, armed, userPaused, reduceMotion]);
+  }, [visible, armed, userPaused, reduceMotion, manualPlay, theatreActive]);
 
   const toggle = () => {
     if (!armed) {
       setArmed(true);
       setUserPaused(false);
-      requestAnimationFrame(() => void video.current?.play().catch(() => undefined));
+      setManualPlay(true);
       return;
     }
     const el = video.current;
     if (!el) return;
     if (el.paused) {
       setUserPaused(false);
-      void el.play().catch(() => undefined);
+      setManualPlay(true);
+      if (!theatreActive) void el.play().catch(() => undefined);
     } else {
       setUserPaused(true);
       el.pause();
