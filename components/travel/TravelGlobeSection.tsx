@@ -3,13 +3,25 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { Component, useMemo, useState, type ReactNode } from 'react';
 import type { GlobePin, PinKind } from '@/src/data/travel';
 
 const TravelGlobe = dynamic(() => import('./TravelGlobe').then((m) => m.TravelGlobe), {
   ssr: false,
   loading: () => <div className="h-full w-full animate-pulse rounded-full bg-white/[0.02]" aria-hidden="true" />,
 });
+
+/** A failed graphics context must not take down the independently usable trip list. */
+class GlobeBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <div role="status" className="flex h-full w-full items-center justify-center rounded-full border border-white/10 p-8 text-center text-sm text-white/60">
+      Interactive globe unavailable. Explore places using the trip list and filters.
+    </div>;
+  }
+}
 
 const KINDS: { kind: PinKind; label: string; mark: string }[] = [
   { kind: 'trip', label: 'Trips', mark: 'h-2.5 w-2.5 rounded-full bg-[#22d3ee] shadow-[0_0_0_3px_rgba(34,211,238,0.2)]' },
@@ -30,7 +42,7 @@ export function TravelGlobeSection({ pins }: { pins: GlobePin[] }) {
     <section aria-label="Map of places" className="grid gap-8 lg:grid-cols-12">
       <div className="relative lg:col-span-8">
         <div className="relative mx-auto aspect-square w-full max-w-[680px]">
-          <TravelGlobe pins={visible} focusId={focusId} onHover={setHover} onSelect={(p) => router.push(p.href)} />
+          <GlobeBoundary><TravelGlobe pins={visible} focusId={focusId} onHover={setHover} onSelect={(p) => router.push(p.href)} /></GlobeBoundary>
           {card && (
             <div className="pointer-events-none absolute bottom-4 left-4 border border-white/10 bg-black/80 px-4 py-3 backdrop-blur">
               <p className="text-sm font-light text-white">{card.label}</p>

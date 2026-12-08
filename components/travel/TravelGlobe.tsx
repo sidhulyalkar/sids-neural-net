@@ -165,6 +165,7 @@ export function TravelGlobe({
       camera={{ position: [start.x, start.y, start.z], fov: 40, near: 0.1, far: 20 }}
       dpr={[1, 2]}
       gl={{ antialias: true, alpha: true }}
+      onCreated={({ gl }) => { gl.domElement.dataset.travelGlobeReady = "true"; }}
       onPointerDown={setInteracted}
     >
       {/* The globe stops pointer events, so pins on the far side cannot be hovered through it. */}

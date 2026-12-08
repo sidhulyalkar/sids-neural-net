@@ -36,6 +36,7 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
   const pending = useRef<AbortController | null>(null);
   const committing = useRef(false);
   const [zoom, setZoom] = useState(1);
+  const [gridVisible, setGridVisible] = useState(true);
   const zoomRef = useRef(1);
   const [phase, setPhase] = useState<"idle" | "capturing" | "saving" | "saved" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -109,6 +110,11 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
     if (!active || e.altKey || e.ctrlKey || e.metaKey ||
       (e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable=true]"))) return;
     if (["w", "a", "s", "d"].includes(key)) { e.preventDefault(); port?.move?.(key, held); }
+    if (held && key === "g") {
+      e.preventDefault();
+      if (!e.repeat) setGridVisible(v => !v);
+      return;
+    }
     if (held && (key === "q" || key === "e")) {
       e.preventDefault();
       changeZoom(zoomRef.current + (key === "e" ? .2 : -.2));
@@ -186,7 +192,7 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
       onPointerCancel={() => { drag.current = null; port?.clearInput?.(); }}
       onLostPointerCapture={() => { drag.current = null; port?.clearInput?.(); }}>
       <i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
-      <div className={styles.thirds} aria-hidden="true" />
+      {gridVisible && <div className={styles.thirds} data-composition-grid aria-hidden="true" />}
       <div className={styles.reticle} aria-hidden="true" />
     </div>
     <div className={styles.walk} role="group" aria-label="Camera touch movement">
@@ -199,6 +205,7 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
     <header className={styles.cameraHeader}>
       <div className={styles.brand}><Camera size={18} aria-hidden="true" /><span>WILDLENS</span><span className={styles.live}>{active ? "LIVE" : "STANDBY"}</span></div>
       <div className={styles.headerActions}>
+        <button type="button" aria-label="Composition grid" aria-pressed={gridVisible} onClick={() => setGridVisible(v => !v)}><span aria-hidden="true" className={styles.gridIcon} /> <span className={styles.gridLabel}>Grid</span></button>
         <button type="button" disabled={phase === "saving"} onClick={() => close(onJournal)}><BookOpen size={18} aria-hidden="true" /> Field journal</button>
         <button type="button" aria-label="Close WildLens camera" disabled={phase === "saving"} onClick={() => close(onClose)}><X size={20} aria-hidden="true" /></button>
       </div>
@@ -215,7 +222,7 @@ export function WildLensPilot({ port, journal, onClose, onSaved, onJournal, comp
           <span className={styles.shutterDisc}><Camera size={24} aria-hidden="true" /></span><span>{busy ? phase === "saving" ? "Saving…" : "Capturing…" : "Take photograph"}</span>
         </button>
       </div>
-      <p className={styles.hints}>WASD move · Drag / arrows aim · Q / E zoom · Space shutter</p>
+      <p className={styles.hints}>WASD move · Drag / arrows aim · Q / E zoom · G grid · Space shutter</p>
       <p className={styles.statusLine} role={phase === "error" || activation?.ok === false ? "alert" : "status"}>{!port ? "The camera is unavailable." : message || (activation?.port === port ? activation.message : "Activating camera…")}</p>
     </div>
     {busy && phase === "capturing" && <div className={styles.shutterCue} aria-hidden="true" />}

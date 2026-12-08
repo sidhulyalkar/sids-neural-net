@@ -9,7 +9,9 @@ const { chromium } = createRequire(path.join(moduleRoot, 'package.json'))('playw
 const base = process.env.PHOTOGRAPHY_BASE_URL ?? 'http://127.0.0.1:3000';
 const out = 'artifacts/photography-archive';
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+// CI runners have no guaranteed native GPU. Explicitly enable the same software
+// WebGL path used by the island browser gates; do not waive page-error checks.
+const browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
 const evidence = [];
 try {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
@@ -88,7 +90,7 @@ try {
     assert.equal(await trips.getAttribute('aria-pressed'), 'false');
     await trips.click();
     await page.waitForFunction(n => document.querySelectorAll('section[aria-label="Map of places"] ol a').length === n, all);
-    await map.locator('canvas').waitFor({ timeout: 30000 });
+    await map.locator('canvas[data-travel-globe-ready="true"]').waitFor({ timeout: 30000 });
     await page.screenshot({ path: out + '/travel-' + viewport.width + '.png' });
     const story = page.locator('a[href="/travel/costa-rica-2023"]').first();
     await story.focus();
@@ -96,9 +98,35 @@ try {
     await page.waitForURL('**/travel/costa-rica-2023');
     await page.getByRole('heading', { name: /costa rica/i }).first().waitFor();
     assert.deepEqual(errors, []);
-    evidence.push({ viewport, travelFilters: true, globeMounted: true, keyboardTripNavigation: true, errors });
+    evidence.push({ viewport, travelFilters: true, globeMounted: true, rendererCreated: true, graphicsMode: 'software WebGL', keyboardTripNavigation: true, errors });
     await page.close();
   }
+  const fallback = await browser.newPage({ viewport: { width: 1000, height: 760 }, reducedMotion: 'reduce' });
+  try {
+    const fallbackErrors = [];
+    fallback.on('pageerror', e => fallbackErrors.push(e.message));
+    await fallback.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+        if (kind === 'webgl' || kind === 'webgl2' || kind === 'experimental-webgl') return null;
+        return original.call(this, kind, ...args);
+      };
+    });
+    await fallback.goto(base + '/travel', { waitUntil: 'domcontentloaded' });
+    const map = fallback.getByRole('region', { name: 'Map of places' });
+    await map.getByText('Interactive globe unavailable. Explore places using the trip list and filters.').waitFor();
+    assert.equal(await map.locator('canvas[data-travel-globe-ready="true"]').count(), 0);
+    const trips = map.getByRole('button', { name: /^Trips/ });
+    const count = await map.locator('ol a').count();
+    await trips.click();
+    await fallback.waitForFunction(n => document.querySelectorAll('section[aria-label="Map of places"] ol a').length < n, count);
+    await trips.click();
+    await fallback.waitForFunction(n => document.querySelectorAll('section[aria-label="Map of places"] ol a').length === n, count);
+    await map.locator('a[href="/travel/costa-rica-2023"]').first().press('Enter');
+    await fallback.waitForURL('**/travel/costa-rica-2023');
+    assert.deepEqual(fallbackErrors, []);
+    evidence.push({ webglUnavailable: true, tripListStillUsable: true, errors: fallbackErrors });
+  } finally { await fallback.close(); }
 } finally {
   await writeFile(out + '/result.json', JSON.stringify(evidence, null, 2));
   await browser.close();
