@@ -8,10 +8,14 @@ eyebrows, light headings, hairline borders, the cyan accent, nothing decorative.
 
 Everything written in Sid's voice lives in one file, separate from the code, so he can rewrite it:
 `captions` (one per entry, keyed by its anchor, each opening into a `story`), `legNotes` (one
-per island or town: how Mo'orea got its shape, Bora Bora and motu and atolls) and `interludes`
-(black pearls, on Tahiti, with Sid's two photos from the pearl museum in Papeete in
-`public/marine/pearls/`: screen captures of his Google Photos, with no camera metadata). Every fact there
-links to its source. A test fails if an entry has no caption or a caption points at nothing.
+per island or town: how Mo'orea got its shape, Bora Bora and motu and atolls), `adventures`
+(what we did besides the reef, per island: breakfast at the Papeete market, the swing and Three
+Coconuts Pass, Mount Rotui, black pearls on Tahiti) and `reefMoments` (two-to-four-second cuts of a
+fish that could be named, or a kind of reef, per island). Photos live in `public/marine/{food,moorea,pearls}/`:
+screen captures of Sid's Google Photos, re-saved as WebP with no camera or location metadata. Reef
+cuts live in `public/marine/reef/`, re-encoded from the published clips with metadata stripped.
+Every fact links to its source. A test fails if an entry has no caption, a caption points at
+nothing, or a moment or photo file is missing.
 
 ## Layout: an adventure journal
 
@@ -20,9 +24,10 @@ links to its source. A test fails if an entry has no caption or a caption points
 2. **Contents:** one line of intro, then the trips as chapters, each listing its animals by the
    day they were first filmed.
 3. **Chapters** (`journal()` in `marineEncounters.ts`): one per trip in `marineTrips.json`, split
-   into its islands or towns by date (`legs`, from Sid's photo locations: Mo'orea to 24 Dec 2024,
-   Bora Bora 25–27 Dec, Tahiti 28 Dec). Each opens in Google Earth and has its own note; a stop
-   with no clips (Tahiti) still shows when it has a note or an interlude.
+   into its islands or towns by date (`legs`, from Sid's photo locations: Papeete 20 Dec 2024,
+   Mo'orea 21–24 Dec, Bora Bora 25–27 Dec, Tahiti 28 Dec). Each opens in Google Earth and has its
+   own note; a stop with no clips (Papeete, Tahiti) still shows when it has a note, adventures or
+   reef moments. Under each island: its animals, then "reef life", then its adventures.
 4. **Entries:** one per animal per island, by date: name first, the day and island as a small
    footnote, then the clip, the caption, and a "story & fun facts" toggle with:
    * the best clip of that trip;
@@ -72,8 +77,11 @@ No stars, picks, durations or counts are shown: ratings only order the clips.
 
 ## Places and what each clip shows
 
-* `src/data/marineTrips.json` says where each trip was, by date (December 2024: Bora Bora and
-  Mo'orea; December 2025: Los Cabos). A clip's place comes from its date.
+* `src/data/marineTrips.json` says where each trip was, by date (December 2024: Papeete, Mo'orea,
+  Bora Bora and Tahiti; December 2025: Los Cabos). A clip's place comes from its date, unless
+  `clipLegs` places it by Klip id: some clips were processed days after they were filmed, so the
+  file date is late (the hawksbill was filmed on Mo'orea but dated 25 Dec, in Bora Bora). A placed
+  clip shows its island but no day.
 * A trip can re-file an animal when the exact species is known: turtles filmed in French
   Polynesia go to the hawksbill; a turtle filmed in Los Cabos stays "sea turtle, species unsure".
 * A behaviour (and what it means for that animal) appears only when Klip exported a description

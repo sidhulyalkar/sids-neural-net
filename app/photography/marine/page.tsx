@@ -12,16 +12,24 @@ import {
   earthUrl,
   journal,
   notYetShown,
-  type Chapter,
   type JournalEntry,
   type Leg,
 } from '@/src/data/marineEncounters';
-import { captions, interludes, legNotes, type Note, type Source } from '@/src/data/marineJournal';
+import {
+  adventures,
+  captions,
+  legNotes,
+  reefMoments,
+  type Adventure,
+  type Note,
+  type ReefMoment,
+  type Source,
+} from '@/src/data/marineJournal';
 
 export const metadata: Metadata = {
   title: 'Marine Encounters',
   description:
-    'A journal of the animals I have met in the ocean: blacktip reef sharks and stingrays on a Mo’orea sandbar, manta rays and a hawksbill in Bora Bora, and a blue whale off Los Cabos.',
+    'A journal of the animals I have met in the ocean: a hawksbill and a kayak sandbar full of blacktips and stingrays on Mo’orea, manta and eagle rays in Bora Bora, and a blue whale off Los Cabos.',
   alternates: { canonical: '/photography/marine' },
   openGraph: {
     title: 'Marine Encounters | Sids Neural Net',
@@ -31,7 +39,6 @@ export const metadata: Metadata = {
   },
 };
 
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const short = (date: string) => `${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3)}`;
 const month = (date: string) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`;
@@ -93,7 +100,7 @@ function IslandNote({ note }: { note: Note }) {
   );
 }
 
-function Entry({ entry, firstMet }: { entry: JournalEntry; firstMet?: Chapter }) {
+function Entry({ entry, firstMet }: { entry: JournalEntry; firstMet?: JournalEntry }) {
   const { species, clips, first, local, leg } = entry;
   const [lead, ...more] = clips;
   const tall = lead.aspectRatio.split('/').map(Number).reduce((w, h) => w / h) < 1;
@@ -129,11 +136,16 @@ function Entry({ entry, firstMet }: { entry: JournalEntry; firstMet?: Chapter })
           )}
         </p>
         <p className={`mt-3 ${label}`}>
-          <time dateTime={entry.date}>{short(entry.date)}</time> · <Earth leg={leg} />
+          {entry.date && (
+            <>
+              <time dateTime={entry.date}>{short(entry.date)}</time> ·{' '}
+            </>
+          )}
+          <Earth leg={leg} />
         </p>
         {!first && firstMet && (
           <a href={`#${species.id}`} className={`mt-2 inline-block ${label} ${link}`}>
-            first met in {firstMet.trip.region} ↑
+            first met {firstMet.trip.id === entry.trip.id ? `on ${firstMet.leg.name}` : `in ${firstMet.trip.region}`} ↑
           </a>
         )}
       </header>
@@ -142,7 +154,7 @@ function Entry({ entry, firstMet }: { entry: JournalEntry; firstMet?: Chapter })
         <MarineClip
           media={lead}
           openKey={clipKey(lead)}
-          label={`${species.commonName}, ${short(lead.date!)}`}
+          label={`${species.commonName}, ${leg.name}`}
           showCaption={false}
           className={tall ? 'max-w-[380px]' : ''}
         />
@@ -188,17 +200,20 @@ function Entry({ entry, firstMet }: { entry: JournalEntry; firstMet?: Chapter })
   );
 }
 
-function Interlude({ id }: { id: string }) {
-  const it = interludes[id];
-  if (!it) return null;
+const KIND: Record<Adventure['kind'], string> = { 'on land': 'on land', food: 'food', learned: 'what I learned' };
+
+function AdventureNote({ it }: { it: Adventure }) {
   return (
-    <aside aria-label={it.title} className="my-6 border-y border-white/10 py-12 lg:grid lg:grid-cols-12 lg:gap-10">
-      <p className={`lg:col-span-3 ${label} text-cyan/60`}>{it.title}</p>
+    <aside id={it.id} aria-label={it.title} className="scroll-mt-24 border-t border-white/10 py-12 lg:grid lg:grid-cols-12 lg:gap-10">
+      <div className="lg:col-span-3">
+        <p className={`${label} text-cyan/60`}>{KIND[it.kind]}</p>
+        <h4 className="mt-2 text-xl font-light tracking-tight text-white sm:text-2xl">{it.title}</h4>
+      </div>
       <div className="mt-4 lg:col-span-9 lg:mt-0">
         {!!it.photos?.length && (
           <div className="mb-8 flex flex-wrap items-end gap-4">
             {it.photos.map((p) => (
-              <figure key={p.src} className="m-0" style={{ width: `min(100%, ${Math.round((280 * p.width) / p.height)}px)` }}>
+              <figure key={p.src} className="m-0" style={{ width: `min(100%, ${Math.round((320 * p.width) / p.height)}px)` }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={p.src}
@@ -215,7 +230,7 @@ function Interlude({ id }: { id: string }) {
           </div>
         )}
         <p className="max-w-2xl text-lg font-light leading-8 text-white/90">{it.caption}</p>
-        <More summary="what I learned">
+        <More summary={it.kind === 'learned' ? 'what I learned' : 'the story'}>
           {it.body.map((p) => (
             <p key={p} className="m-0">
               {p}
@@ -228,10 +243,45 @@ function Interlude({ id }: { id: string }) {
   );
 }
 
+function ReefMoments({ moments, leg }: { moments: ReefMoment[]; leg: Leg }) {
+  return (
+    <section aria-label={`Reef life, ${leg.name}`} className="border-t border-white/10 py-12 lg:grid lg:grid-cols-12 lg:gap-10">
+      <div className="lg:col-span-3">
+        <p className={`${label} text-cyan/60`}>reef life</p>
+        <h4 className="mt-2 text-xl font-light tracking-tight text-white sm:text-2xl">Smaller moments</h4>
+      </div>
+      <ul className="m-0 mt-6 grid list-none gap-x-6 gap-y-10 p-0 sm:grid-cols-2 lg:col-span-9 lg:mt-0">
+        {moments.map((m) => (
+          <li key={m.id} id={m.id} className="scroll-mt-24">
+            <MarineClip
+              media={{ video: m.video, poster: m.poster, durationSeconds: 4, aspectRatio: '16 / 9' }}
+              label={`${m.name}, ${leg.name}`}
+              showCaption={false}
+            />
+            <p className="mt-3 text-[15px] text-white/85">
+              {m.name}
+              {m.scientificName && (
+                <span className={`ml-2 text-sm text-white/40 ${italic(m.scientificName) ? 'italic' : ''}`}>{m.scientificName}</span>
+              )}
+            </p>
+            <p className="mt-1 text-sm leading-6 text-white/55">{m.caption}</p>
+            {m.more && (
+              <More summary="more">
+                <p className="m-0 text-sm leading-6">{m.more}</p>
+                <Sources sources={m.sources} />
+              </More>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function MarinePage() {
   const chapters = journal();
   const unfilmed = notYetShown();
-  const firstChapter = (id: string) => chapters.find((c) => c.entries.some((e) => e.first && e.species.id === id));
+  const firstMet = (id: string) => chapters.flatMap((c) => c.entries).find((e) => e.first && e.species.id === id);
   // The viewer steps through the journal in order; each entry's best clip carries its caption.
   const clips = chapters.flatMap((c) =>
     c.entries.flatMap((e) => e.clips.map((m, i) => (i === 0 && captions[e.anchor] ? { ...m, caption: captions[e.anchor].caption } : m))),
@@ -250,17 +300,25 @@ export default function MarinePage() {
             Google Earth; open any caption for the story and what I looked up afterwards.
           </p>
           <nav aria-label="Contents" className="grid gap-8 sm:grid-cols-2 lg:col-span-6 lg:col-start-7">
-            {chapters.map((c, i) => (
+            {chapters.map((c) => (
               <div key={c.trip.id}>
                 <a href={`#${c.trip.id}`} className={`${label} ${link}`}>
-                  {ROMAN[i]} · {c.trip.region}
+                  {c.trip.region}
                 </a>
                 <ol className="m-0 mt-3 list-none space-y-1.5 p-0">
                   {c.entries.map((e) => (
                     <li key={e.anchor}>
                       <a href={`#${e.anchor}`} className={`flex gap-3 text-sm text-white/60 ${link}`}>
-                        <span className="w-12 shrink-0 font-mono text-[10px] leading-5 text-white/30">{short(e.date)}</span>
+                        <span className="w-12 shrink-0 font-mono text-[10px] leading-5 text-white/30">{e.date ? short(e.date) : ''}</span>
                         {e.species.commonName}
+                      </a>
+                    </li>
+                  ))}
+                  {c.trip.legs.flatMap((l) => adventures[l.id] ?? []).map((a) => (
+                    <li key={a.id}>
+                      <a href={`#${a.id}`} className={`flex gap-3 text-sm text-white/45 ${link}`}>
+                        <span className="w-12 shrink-0 font-mono text-[10px] leading-5 text-white/25">{a.kind === 'learned' ? 'learned' : a.kind}</span>
+                        {a.title}
                       </a>
                     </li>
                   ))}
@@ -270,17 +328,16 @@ export default function MarinePage() {
           </nav>
         </section>
 
-        {chapters.map((c, i) => (
+        {chapters.map((c) => (
           <section key={c.trip.id} id={c.trip.id} aria-labelledby={`${c.trip.id}-title`} className="mt-24 scroll-mt-24">
             <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 border-b border-white/15 pb-5">
-              <span className="font-mono text-[10px] tracking-[0.2em] text-cyan/70">{ROMAN[i]}</span>
               <h2 id={`${c.trip.id}-title`} className="text-4xl font-extralight tracking-tight text-white sm:text-5xl">
                 {c.trip.region}
               </h2>
               <p className={`w-full sm:ml-auto sm:w-auto ${label}`}>{month(c.trip.from)}</p>
             </div>
             {c.legs
-              .filter(({ leg, entries }) => entries.length > 0 || legNotes[leg.id] || interludes[leg.id])
+              .filter(({ leg, entries }) => entries.length > 0 || legNotes[leg.id] || adventures[leg.id] || reefMoments[leg.id])
               .map(({ leg, entries }) => (
                 <div key={leg.id} id={leg.id} className="scroll-mt-24">
                   <div className="mt-12 lg:grid lg:grid-cols-12 lg:gap-10">
@@ -291,10 +348,11 @@ export default function MarinePage() {
                   </div>
                   <div className="divide-y divide-white/8">
                     {entries.map((e) => (
-                      <Entry key={e.anchor} entry={e} firstMet={e.first ? undefined : firstChapter(e.species.id)} />
+                      <Entry key={e.anchor} entry={e} firstMet={e.first ? undefined : firstMet(e.species.id)} />
                     ))}
                   </div>
-                  <Interlude id={leg.id} />
+                  {reefMoments[leg.id] && <ReefMoments moments={reefMoments[leg.id]} leg={leg} />}
+                  {adventures[leg.id]?.map((a) => <AdventureNote key={a.id} it={a} />)}
                 </div>
               ))}
           </section>
