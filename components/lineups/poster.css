@@ -179,3 +179,55 @@
 @media (prefers-reduced-motion: no-preference) {
   .live-dot { animation: year-art-blink 1.2s steps(2) infinite; }
 }
+
+/* ---------- Depth: tilt cards and pointer parallax (off under reduced motion) ---------- */
+
+.tilt {
+  --rx: 0deg;
+  --ry: 0deg;
+  --px: 0;
+  --py: 0;
+  --gx: 50%;
+  --gy: 50%;
+  --glare: 0;
+  perspective: 900px;
+}
+.tilt-body {
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s;
+  will-change: transform;
+}
+.tilt:hover .tilt-body {
+  transition: transform 0.08s linear, box-shadow 0.35s;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.75), 0 12px 24px -12px rgba(0, 0, 0, 0.6);
+}
+.tilt-glare {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: var(--glare);
+  transition: opacity 0.3s;
+  mix-blend-mode: soft-light;
+  background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 55%);
+}
+.tilt-sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: calc(var(--glare) * 0.5);
+  mix-blend-mode: color-dodge;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.18) calc(var(--gx) - 5%), rgba(160, 220, 255, 0.12) var(--gx), transparent calc(var(--gx) + 25%));
+}
+.depth-far { transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -10px), 0) scale(1.06); transition: transform 0.25s ease-out; }
+.depth-mid { transform: translate3d(calc(var(--px) * 6px), calc(var(--py) * 6px), 0) scale(1.03); transition: transform 0.25s ease-out; }
+.depth-near { transform: translate3d(calc(var(--px) * 12px), calc(var(--py) * 10px), 0); transition: transform 0.25s ease-out; }
+
+/* Type that sits off the page: a soft cast shadow under the lettering. */
+.lift { filter: drop-shadow(0 0.08em 0.08em rgba(0, 0, 0, 0.35)) drop-shadow(0 0.35em 0.6em rgba(0, 0, 0, 0.25)); }
+.lift-light { filter: drop-shadow(0 0.05em 0.04em rgba(60, 40, 20, 0.25)) drop-shadow(0 0.25em 0.5em rgba(60, 40, 20, 0.18)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt-body, .depth-far, .depth-mid, .depth-near { transform: none !important; }
+  .tilt-glare, .tilt-sheen { display: none; }
+}

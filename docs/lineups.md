@@ -78,6 +78,31 @@ holds the typeface, lettering effect, lineup layout, print texture and extra ink
 | 2025 | risograph | Gluten | two inks, off-register, wobbly |
 | 2026 | Swiss / Dekmantel A–Z | Big Shoulders | alphabetical, headliners in colour |
 
+## Depth and motion
+
+- `components/lineups/shaders.ts`: one WebGL 1 fragment shader with a scene per year, driven by the flyer's inks:
+
+  | Year | Scene |
+  |---|---|
+  | 2014 | photocopy halftone |
+  | 2015 | outrun grid |
+  | 2016 | sunset sea |
+  | 2017 | stage beams and lasers |
+  | 2018 | cochlea nebula |
+  | 2019 | aurora |
+  | 2020 | CRT feed |
+  | 2021 | door light and dust |
+  | 2022 | marbling |
+  | 2023 | caustics, marine snow and bioluminescence |
+  | 2024 | 70s bands |
+  | 2025 | riso halftone |
+  | 2026 | kinetic dot grid |
+
+- The open flyer draws its scene live, at reduced resolution. It only draws while on screen and the tab is visible, and the scene follows the pointer.
+- In the gallery, one throwaway context renders a still of every year. The card under the pointer goes live.
+- Layers move at different rates with the pointer: scene, then SVG art, then type. Cards tilt in 3D with a glare and sheen.
+- Under reduced motion everything is still: one frame, no tilt or parallax. Without WebGL, the SVG art is shown at full strength.
+
 ## Artist links
 
 `src/data/artistLinks.ts` (generated) holds official profiles for 222 of the 261 billed artists:

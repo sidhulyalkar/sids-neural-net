@@ -8,6 +8,8 @@ import { artistLinks } from '@/src/data/artistLinks';
 import { ArtistCard } from './ArtistCard';
 import { Lettering, PosterDefs, PosterLineup } from './PosterLineup';
 import { fontStyle, POSTER, type PosterStyle } from './posterStyles';
+import { ShaderScene, useShaderStills } from './ShaderScene';
+import type { Inks } from './shaders';
 import { YearArt } from './YearArt';
 
 export type GalleryArtist = LineupArtist & { soundcloudUrl: string; verified: boolean };
@@ -40,11 +42,38 @@ function yearPlaylist(y: GalleryYear) {
   return c ? { id: c.id, label: c.name } : null;
 }
 
+const shaderInks = (y: GalleryYear): Inks => {
+  const s = POSTER[y.year];
+  return { bg: y.theme.bg, ink: y.theme.ink, acc: y.theme.accent, i1: s.inks[0], i2: s.inks[1], i3: s.inks[2] };
+};
+const LIGHT = new Set([2014, 2024, 2025, 2026]);
+
+/** Pointer-driven tilt, parallax and glare, written as CSS variables on the element. */
+function tiltHandlers(strength = 1) {
+  const set = (el: HTMLElement, x: number, y: number, on: boolean) => {
+    el.style.setProperty('--rx', `${(0.5 - y) * 9 * strength}deg`);
+    el.style.setProperty('--ry', `${(x - 0.5) * 12 * strength}deg`);
+    el.style.setProperty('--px', String((x - 0.5) * 2));
+    el.style.setProperty('--py', String((y - 0.5) * 2));
+    el.style.setProperty('--gx', `${x * 100}%`);
+    el.style.setProperty('--gy', `${y * 100}%`);
+    el.style.setProperty('--glare', on ? '1' : '0');
+  };
+  return {
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.pointerType !== 'mouse') return;
+      const b = e.currentTarget.getBoundingClientRect();
+      set(e.currentTarget, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height, true);
+    },
+    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => set(e.currentTarget, 0.5, 0.5, false),
+  };
+}
+
 function Texture({ s }: { s: PosterStyle }) {
   return s.texture === 'none' ? null : <div aria-hidden className={`tx tx-${s.texture}`} />;
 }
 
-function Flyer({ y }: { y: GalleryYear }) {
+function Flyer({ y, still, live, svgOnly }: { y: GalleryYear; still?: string; live: boolean; svgOnly: boolean }) {
   const s = POSTER[y.year];
   const t = y.theme;
   const heads = y.tiers[0]?.artists ?? [];
@@ -52,30 +81,42 @@ function Flyer({ y }: { y: GalleryYear }) {
   const more = y.tiers.slice(2).reduce((n, tr) => n + tr.artists.length, 0);
   const long = t.name.length > 12;
   return (
-    <div className="relative flex aspect-[3/4] flex-col overflow-hidden p-5 text-left" style={inks(y, s)}>
-      <YearArt year={y.year} theme={t} density={0.7} />
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-3/5" style={{ background: `linear-gradient(to bottom, transparent, ${t.bg}e6 45%, ${t.bg})` }} />
+    <div className="tilt-body relative aspect-[3/4] overflow-hidden text-left" style={inks(y, s)}>
+      <div aria-hidden className="depth-far absolute inset-0">
+        {still && <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${still})` }} />}
+        {live && !svgOnly && <ShaderScene year={y.year} inks={shaderInks(y)} scale={0.5} />}
+      </div>
+      <div aria-hidden className="depth-mid absolute inset-0" style={{ opacity: svgOnly || !still ? 1 : 0.4 }}>
+        <YearArt year={y.year} theme={t} density={0.7} />
+      </div>
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-3/5" style={{ background: `linear-gradient(to bottom, transparent, ${t.bg}d9 45%, ${t.bg})` }} />
+      <div aria-hidden className="absolute inset-x-0 top-0 h-1/3" style={{ background: `linear-gradient(to bottom, ${t.bg}b3, transparent)` }} />
       <Texture s={s} />
-      <div className="relative flex items-start justify-between text-[10px] tracking-[0.18em] opacity-80" style={{ ...fontStyle({ ...s.body, upper: true }), color: t.accent }}>
-        <span>{t.vibe}</span>
-        <span>{y.year}</span>
-      </div>
-      <p className={`relative m-0 mt-3 leading-[1.02] ${long ? 'text-[clamp(1rem,2vw,1.35rem)]' : 'text-[clamp(1.25rem,2.6vw,1.8rem)]'}`}>
-        <Lettering text={t.name} s={s} />
-      </p>
-      <div className="relative mt-auto">
-        <ul className="m-0 list-none space-y-0.5 p-0 text-[clamp(0.95rem,1.85vw,1.25rem)] leading-[1.05]" style={fontStyle(s.body)}>
-          {heads.map((a) => (
-            <li key={a.key}>{a.name}</li>
-          ))}
-        </ul>
-        <p className="m-0 mt-2 text-[11px] leading-5 opacity-75" style={fontStyle({ ...s.body, upper: false })}>
-          {seconds.map((a) => a.name).join(' · ')}
+      <div className="depth-near relative flex h-full flex-col p-3.5 sm:p-5">
+        <div className="flex items-start justify-between text-[10px] tracking-[0.18em] opacity-80" style={{ ...fontStyle({ ...s.body, upper: true }), color: t.accent }}>
+          <span>{t.vibe}</span>
+          <span>{y.year}</span>
+        </div>
+        <p className={`m-0 mt-3 leading-[1.02] ${LIGHT.has(y.year) ? 'lift-light' : 'lift'} ${long ? 'text-[clamp(0.9rem,2vw,1.35rem)]' : 'text-[clamp(1.1rem,2.6vw,1.8rem)]'}`}>
+          <Lettering text={t.name} s={s} />
         </p>
-        <p className="m-0 mt-3 font-mono text-[9px] uppercase tracking-[0.2em] opacity-55">
-          + {more} more · {y.stats.shows ? `${y.stats.shows} show${y.stats.shows > 1 ? 's' : ''}` : 'no shows'}
-        </p>
+        <div className="mt-auto">
+          <ul className="m-0 list-none space-y-0.5 p-0 text-[clamp(0.8rem,1.85vw,1.25rem)] leading-[1.05]" style={fontStyle(s.body)}>
+            {heads.map((a) => (
+              <li key={a.key}>{a.name}</li>
+            ))}
+          </ul>
+          <p className="m-0 mt-2 hidden text-[11px] leading-5 opacity-75 sm:block" style={fontStyle({ ...s.body, upper: false })}>
+            {seconds.map((a) => a.name).join(' · ')}
+          </p>
+          <p className="m-0 mt-2 font-mono text-[9px] uppercase tracking-[0.2em] opacity-55 sm:mt-3">
+            <span className="sm:hidden">+ {more + seconds.length}</span>
+            <span className="hidden sm:inline">+ {more}</span> more · {y.stats.shows ? `${y.stats.shows} show${y.stats.shows > 1 ? 's' : ''}` : 'no shows'}
+          </p>
+        </div>
       </div>
+      <div aria-hidden className="tilt-glare" />
+      <div aria-hidden className="tilt-sheen" />
     </div>
   );
 }
@@ -85,6 +126,12 @@ export function LineupGallery({ years, residents, series }: { years: GalleryYear
   const [picked, setPicked] = useState<string | null>(null);
   const [yearPlayer, setYearPlayer] = useState<'year' | 'mix' | null>(null);
   const [copied, setCopied] = useState(false);
+  const [hover, setHover] = useState<number | null>(null);
+  const [sceneFailed, setSceneFailed] = useState(false);
+  const pointer = useRef<[number, number]>([0.5, 0.5]);
+  const jobs = useMemo(() => years.map((yr) => ({ year: yr.year, inks: shaderInks(yr) })), [years]);
+  const { stills, failed: stillsFailed } = useShaderStills(jobs);
+  const tilt = useMemo(() => tiltHandlers(), []);
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
   const idx = years.findIndex((y) => y.year === open);
@@ -168,14 +215,23 @@ export function LineupGallery({ years, residents, series }: { years: GalleryYear
       <PosterDefs />
       <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:gap-4 lg:grid-cols-4">
         {[...years].reverse().map((yr) => (
-          <li key={yr.year}>
+          <li
+            key={yr.year}
+            className="tilt"
+            onPointerMove={tilt.onPointerMove}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(yr.year)}
+            onPointerLeave={(e) => {
+              tilt.onPointerLeave(e);
+              setHover((h) => (h === yr.year ? null : h));
+            }}
+          >
             <button
               type="button"
               onClick={() => show(yr.year)}
               aria-label={`Open the ${yr.year} lineup: ${yr.theme.name}`}
-              className="group block w-full border border-white/10 transition duration-300 hover:-translate-y-1 hover:border-white/30 focus-visible:-translate-y-1 motion-reduce:transform-none"
+              className="block w-full border border-white/10 outline-offset-4 transition-colors duration-300 hover:border-white/30"
             >
-              <Flyer y={yr} />
+              <Flyer y={yr} still={stills.get(yr.year)} live={hover === yr.year} svgOnly={stillsFailed} />
             </button>
           </li>
         ))}
@@ -249,16 +305,32 @@ export function LineupGallery({ years, residents, series }: { years: GalleryYear
                 </span>
               </div>
 
-              <div className="relative overflow-hidden px-5 pb-8 pt-6 text-center sm:px-12 sm:pt-10">
-                <div aria-hidden className="absolute inset-0 opacity-60">
+              <div
+                className="tilt relative overflow-hidden px-5 pb-8 pt-6 text-center sm:px-12 sm:pt-10"
+                style={{ perspective: 'none' }}
+                onPointerMove={(e) => {
+                  tilt.onPointerMove(e);
+                  const b = e.currentTarget.getBoundingClientRect();
+                  pointer.current = [(e.clientX - b.left) / b.width, 1 - (e.clientY - b.top) / b.height];
+                }}
+                onPointerLeave={(e) => {
+                  tilt.onPointerLeave(e);
+                  pointer.current = [0.5, 0.5];
+                }}
+              >
+                <div aria-hidden className="depth-far absolute inset-0">
+                  {!sceneFailed && <ShaderScene key={y.year} year={y.year} inks={shaderInks(y)} pointer={pointer} onFail={() => setSceneFailed(true)} />}
+                </div>
+                <div aria-hidden className="depth-mid absolute inset-0" style={{ opacity: sceneFailed ? 0.6 : 0.3 }}>
                   <YearArt year={y.year} theme={y.theme} />
                 </div>
+                <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(ellipse 75% 65% at 50% 55%, ${y.theme.bg}b3 0%, ${y.theme.bg}59 55%, transparent 85%)` }} />
                 <Texture s={s} />
                 <div className="relative">
                   <p className="m-0 font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: y.theme.accent }}>
                     {series} {y.year} · {y.theme.vibe}
                   </p>
-                  <h2 id="lineup-title" className="m-0 mt-4 text-[clamp(2.2rem,7vw,4.6rem)] font-normal leading-[1.05]">
+                  <h2 id="lineup-title" className={`depth-near m-0 mt-4 text-[clamp(2.2rem,7vw,4.6rem)] font-normal leading-[1.05] ${LIGHT.has(y.year) ? 'lift-light' : 'lift'}`}>
                     <Lettering text={y.theme.name} s={s} />
                   </h2>
 
