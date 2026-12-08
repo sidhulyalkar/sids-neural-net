@@ -64,9 +64,17 @@ try{
  await page.keyboard.press('End');
  report.aimed=await read();
  await page.screenshot({path:out+'/island-viewfinder.png'});
- await page.getByRole('button',{name:'Take photograph',exact:true}).click();
+ const finder=page.getByRole('group',{name:/Camera viewfinder/});
+ await finder.focus();
+ await page.keyboard.press('q');assert.equal(await slider.inputValue(),'3.8');
+ await page.keyboard.press('e');assert.equal(await slider.inputValue(),'4');
+ await page.keyboard.press('e');assert.equal(await slider.inputValue(),'4');
+ await page.keyboard.press('Tab');
+ assert.notEqual(await finder.evaluate(el=>document.activeElement===el),true,'Tab remains keyboard navigation');
+ await finder.focus();
+ await page.keyboard.press('Space');
  await page.getByText(/Photograph saved\./).waitFor();
- await page.getByRole('dialog',{name:'WildLens alpine camera'}).locator('img').evaluate(img=>img.decode());
+ await page.getByRole('dialog',{name:'WildLens alpine camera'}).getByRole('img',{name:'Your captured island photograph'}).evaluate(img=>img.decode());
  await page.screenshot({path:out+'/island-discovery.png'});
  const row=await page.evaluate(async()=>{
   const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('wildlens-visitor-journal');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
@@ -82,13 +90,14 @@ try{
  assert.ok(capture.ids.includes('american-pika'),'Actual island must positively recognize its visible pika');
  assert.equal(capture.region,'mountain');assert.equal(capture.type,'image/jpeg');
  assert.ok(capture.bytes>0&&capture.bytes<=2*1024*1024);
- await page.getByRole('button',{name:'Compare with real wildlife',exact:true}).click();
  const comparison=page.getByRole('region',{name:'Real-world comparison'});
  const ownerPhoto=comparison.getByRole('img',{name:'Owner archive photograph: American pika'});
  await ownerPhoto.scrollIntoViewIfNeeded();await ownerPhoto.evaluate(img=>img.decode());
  assert.equal(await comparison.getByRole('link',{name:'View real-world photograph'}).getAttribute('href'),'/photography/wild#american-pika');
  await page.screenshot({path:out+'/island-comparison.png'});
  await page.getByRole('button',{name:'Hide archive comparison',exact:true}).click();
+ await page.getByRole('button',{name:'Continue photographing',exact:true}).click();
+ assert.equal(await page.getByRole('complementary',{name:'Captured photograph review'}).count(),0);
  await page.getByRole('button',{name:'Close WildLens camera'}).click();
  await page.waitForFunction(()=>document.querySelector('canvas')?.dataset.wildlensActive==='false');
  report.restored=await read();assert.equal(report.restored.aquatic,report.initial.aquatic);
