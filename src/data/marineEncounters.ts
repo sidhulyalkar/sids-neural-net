@@ -31,6 +31,8 @@ export type MarineMedia = {
   seen?: SeenNote;
   /** The owner's own note on the clip, only if he chose to publish it. */
   note?: string;
+  /** Klip's id for the moment, when it came from a Klip showcase. */
+  klipId?: string;
 };
 
 export type Behaviour =
@@ -67,6 +69,8 @@ export type Trip = {
   legs: Leg[];
   /** The chapter's name in the journal. */
   region: string;
+  /** Clips whose file date is wrong, placed on their island by Klip id (see marineTrips.json). */
+  clipLegs: Record<string, string>;
 };
 
 /** One clip on the page, with the species it belongs to: the unit the reel and theatre play. */
@@ -544,7 +548,7 @@ export const marineSpecies: MarineSpecies[] = [
 
 type MediaFile = { species: Record<string, MarineMedia[]>; photos?: Record<string, MarinePhoto[]> };
 
-export const trips: Trip[] = marineTrips.trips.map(({ id, place, short, from, to, legs, region }) => ({
+export const trips: Trip[] = marineTrips.trips.map(({ id, place, short, from, to, legs, region, clipLegs }) => ({
   id,
   place,
   short,
@@ -552,12 +556,26 @@ export const trips: Trip[] = marineTrips.trips.map(({ id, place, short, from, to
   to,
   legs,
   region,
+  clipLegs: (clipLegs ?? {}) as Record<string, string>,
 }));
 
 /** The island or town a clip's date falls on. */
 export function legFor(date?: string): Leg | undefined {
   if (!date) return undefined;
   return tripFor(date)?.legs.find((l) => date >= l.from && date <= l.to);
+}
+
+/** Whether a clip was placed on its island by hand because its file date is wrong. */
+export function placed(m: { date?: string; klipId?: string }): boolean {
+  const trip = tripFor(m.date);
+  return !!(m.klipId && trip?.clipLegs[m.klipId]);
+}
+
+/** The island or town a clip was filmed at: placed by hand when its date is wrong, else by date. */
+export function legOf(m: { date?: string; klipId?: string }): Leg | undefined {
+  const trip = tripFor(m.date);
+  const id = m.klipId ? trip?.clipLegs[m.klipId] : undefined;
+  return id ? trip!.legs.find((l) => l.id === id) : legFor(m.date);
 }
 
 /** A Google Earth view of a place, from above at a height that frames an island or a bay. */
@@ -603,7 +621,7 @@ export function momentOf(species: MarineSpecies, m: MarineMedia): Moment {
   const b = m.seen?.behaviour && m.seen.behaviour !== 'unclear' ? m.seen.behaviour : undefined;
   return {
     trip: tripFor(m.date),
-    leg: legFor(m.date),
+    leg: legOf(m),
     behaviour: b ? BEHAVIOUR_WORDS[b] : undefined,
     meaning: b ? species.moments?.[b] : undefined,
     count: m.seen?.count && m.seen.count > 1 ? m.seen.count : undefined,
@@ -704,8 +722,8 @@ export type JournalEntry = {
   leg: Leg;
   /** The clips of the animal there, best first. */
   clips: MarineReelItem[];
-  /** The day it first appears there. */
-  date: string;
+  /** The day it first appears there; unknown when its clips were placed by hand. */
+  date?: string;
   /** False when the animal already appeared earlier in the journal. */
   first: boolean;
   /** What the footage there shows. */
@@ -728,15 +746,16 @@ export function journal(): Chapter[] {
     .map((trip) => {
       const legs = trip.legs
         .map((leg) => {
-          const here = clips.filter((c) => legFor(c.date)?.id === leg.id);
+          const here = clips.filter((c) => legOf(c)?.id === leg.id);
           const entries = encountered()
             .map((species) => {
               const mine = here.filter((c) => c.speciesId === species.id);
               if (!mine.length) return undefined;
-              return { species, mine, date: mine.map((c) => c.date!).sort()[0] };
+              const dated = mine.filter((c) => c.date && !placed(c)).map((c) => c.date!);
+              return { species, mine, date: dated.sort()[0] as string | undefined };
             })
             .filter((e): e is NonNullable<typeof e> => !!e)
-            .sort((a, b) => a.date.localeCompare(b.date))
+            .sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999'))
             .map(({ species, mine, date }): JournalEntry => {
               const first = !met.has(species.id);
               met.add(species.id);

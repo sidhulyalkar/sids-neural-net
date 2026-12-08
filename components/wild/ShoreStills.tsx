@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { IlandLink } from '@/components/iland/IlandLink';
 import { monthYear, shoreStills, type WildAnimal } from '@/src/data/wildAnimals';
 import { WildOpen, WildViewer } from './WildViewer';
 import { confidenceLabel, isTaxonItalic, viewerList } from './items';
@@ -18,6 +19,7 @@ function Name({ animal, size }: { animal: WildAnimal; size: 'lg' | 'sm' }) {
       <p className="mt-1.5 font-mono text-[8px] uppercase tracking-[0.16em] text-white/30">
         {[animal.place, monthYear(animal.photos[0].date)].filter(Boolean).join(' · ')}
       </p>
+      <IlandLink kind="wild" id={animal.id} className="mt-1.5" />
     </>
   );
 }

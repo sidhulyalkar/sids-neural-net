@@ -31,10 +31,11 @@ export const captions: Record<string, Caption> = {
   },
   shark: {
     caption:
-      'Our guide stopped the boat on a sandbar in the middle of the lagoon, we slid into water shallow enough to stand in, and the blacktips and stingrays came to us.',
+      'We paddled kayaks out across Mo’orea’s lagoon to a sandbar, slid off into the water, and the blacktips and pink whiprays came straight to us.',
     story: [
+      'Getting there was half the fun: no boat and no guide, just paddling until the water turned that pale turquoise that means the sand has come up close to the surface.',
       'That sandbar isn’t rock, it’s sand, and most of it started life as reef. Parrotfish scrape algae off coral, grind the coral skeleton up with a second set of teeth in their throats, and poop it out as fine white sand: a big one can make up to a ton a year. Waves and currents sweep it into the calm lagoon behind the reef, where it piles up into banks like this one.',
-      'Why the crowd? Rays love sand: it’s where their food hides. The rays at this spot also learned long ago that boats mean food. Hand-feeding started as a tourist draw and is now officially banned, though not every guide sticks to that. The blacktips stay curious, circling the edge of the group for a look.',
+      'Why the crowd? Rays love sand: it’s where their food hides. The rays at this spot also learned long ago that people mean food. Hand-feeding started as a tourist draw and is now officially banned, though not everyone sticks to that. The blacktips stay curious, circling the edge of the group for a look.',
     ],
     sources: [
       { label: 'Parrotfish and sand · Natural History Museum', href: 'https://www.nhm.ac.uk/discover/parrotfish-and-sand.html' },
@@ -45,7 +46,7 @@ export const captions: Record<string, Caption> = {
   },
   hawksbill_turtle: {
     caption:
-      'Christmas Day on Bora Bora, and a hawksbill was tucked into the branching coral, its shell almost the same colours as the reef.',
+      'A hawksbill tucked into the coral off Mo’orea, its shell almost the same colours as the reef.',
     story: [
       'From above it nearly disappears into the coral. That marbled amber shell is the same “tortoiseshell” people used to carve into combs and jewellery, which is a big part of why hawksbills are now critically endangered.',
       'They are picky eaters in the best way: mostly sponges, which almost nothing else can stomach, and by eating them they keep sponges from smothering the coral.',
@@ -64,7 +65,7 @@ export const captions: Record<string, Caption> = {
   fish: {
     caption: 'No headliner in this one, just a slow drift over the Bora Bora reef and everyone who lives there.',
     story: [
-      'Every reef clip is full of fish I never get a name for. Most of them are doing jobs: grazers keep algae off the coral, and the parrotfish are busy turning it into the next sandbar.',
+      'Every reef clip is full of fish I never get a name for. Most of them are doing jobs: grazers keep algae off the coral, and the parrotfish are busy turning it into the next sandbar. The ones I could name are in the reef moments below.',
     ],
   },
   manta_ray: {
@@ -75,8 +76,10 @@ export const captions: Record<string, Caption> = {
     ],
   },
   'shark-bora-bora': {
-    caption: 'Same species, different island: two blacktips crossing the white sand in water only a few metres deep.',
+    caption:
+      'Sandbar number two, and this time with a guide: out across Bora Bora’s lagoon by boat, and blacktips crossing the white sand under us.',
     story: [
+      'Same species as the Mo’orea sandbar, different scale. Bora Bora’s lagoon is so much wider that the sandbars feel like open country: miles of pale sand in a few metres of water, with the reef crest breaking far off.',
       'Every fin is dipped in black, which is how you tell them apart from the grey reef sharks further out. They’re timid with swimmers: a look, a slow pass, and they move on.',
     ],
   },
@@ -96,7 +99,7 @@ export const captions: Record<string, Caption> = {
   'fish-los-cabos': {
     caption: 'Christmas Eve in Cabo: a crowd of striped damselfish around a rock, and one long silver fish cutting through them.',
     story: [
-      'Those stripes make them sergeant majors, a kind of damselfish, if I had to bet; and Los Cabos sits right where the Gulf of California meets the open Pacific.',
+      'Those stripes make them Panamic sergeant majors, a damselfish; the long silver one is a cornetfish (more on it below). Los Cabos sits right where the Gulf of California meets the open Pacific, so the fish are a mix of both.',
     ],
   },
 };
@@ -144,41 +147,226 @@ export const legNotes: Record<string, Note> = {
   },
 };
 
-/** Short pieces between entries, keyed by the leg they follow. `photos` stay empty until Sid adds his own. */
+/** A photo in an adventure. Captured from Sid's own photos, without location metadata. */
 export type Photo = { src: string; alt: string; width: number; height: number; caption?: string };
 
-export const interludes: Record<string, Note & { caption: string; photos?: Photo[] }> = {
-  tahiti: {
-    title: 'Interlude: black pearls',
-    caption:
-      'Last afternoon, in Papeete: the pearl museum, which turned out to be one of the coolest things I learned about on the whole trip.',
-    photos: [
-      {
-        src: '/marine/pearls/birth.webp',
-        alt: 'Museum panel, “The birth of a pearl”, on how naturalists worked out where pearls come from',
-        width: 1100,
-        height: 780,
-        caption: 'Pearls were once thought to grow from drops of rain or dew.',
-      },
-      {
-        src: '/marine/pearls/grafting.webp',
-        alt: 'Museum panel, “Grafting”, on preparing the oysters, the nucleus and the graft',
-        width: 823,
-        height: 1100,
-        caption: 'Every Tahitian pearl starts with a graft.',
-      },
-    ],
-    body: [
-      'Tahitian pearls come from the black-lip pearl oyster, Pinctada margaritifera, and French Polynesia grows about nine in ten of the world’s supply. Most of the farms are out in the atoll lagoons of the Tuamotu and Gambier islands, and pearls have long been the country’s second-biggest earner after tourism.',
-      'Every one is a little surgery. A grafter slips a polished bead, often cut from the shell of a Mississippi river mussel, into the oyster along with a sliver of mantle from a donor oyster. The mantle cells grow into a sac around the bead and coat it in nacre, layer by layer, for about a year and a half to two years.',
-      '“Black” pearls are far from all black: they come in greys, greens and peacock shades, and each archipelago leaves a signature (Gambier lagoons give more colour, for example). Even the water matters: a cooler spell before harvest slows the oyster down and tends to give the pearl more lustre.',
-      'Which makes the whole thing an ecosystem story. The oysters are filter feeders living on the lagoon’s plankton, the young ones are collected from the wild in just a few lagoons, and the farmers are constantly guarding them from triggerfish, turtles and eagle rays. And in a wild pearl, the irritant is usually a boring worm, not a grain of sand.',
-    ],
-    sources: [
-      { label: 'Pearl oyster farming and pearl culture · FAO', href: 'https://www.fao.org/4/a1496e/a1496e01c.pdf' },
-      { label: 'Pinctada margaritifera pearl production · Ifremer', href: 'https://archimer.ifremer.fr/doc/00482/59398/62168.pdf' },
-      { label: 'Pearl quality by archipelago · Ifremer', href: 'https://archimer.ifremer.fr/doc/00357/46798/46665.pdf' },
-      { label: 'Eco-friendly pearl farming · National Geographic', href: 'https://www.nationalgeographic.com/science/article/130811-eco-friendly-pearl-farming-kamoka-polynesia-oysters-environment' },
-    ],
-  },
+/**
+ * Something we did on an island besides the reef: a hike, a meal, a museum. Shown under the
+ * island after its animals, in this order. `kind` sets the small label above it.
+ */
+export type Adventure = Note & {
+  id: string;
+  kind: 'on land' | 'food' | 'learned';
+  caption: string;
+  photos?: Photo[];
+};
+
+export const adventures: Record<string, Adventure[]> = {
+  papeete: [
+    {
+      id: 'papeete-market',
+      kind: 'food',
+      title: 'Breakfast at the Papeete market',
+      caption:
+        'First morning, before the ferry to Mo’orea: breakfast at the market in Papeete. A crêpe off the griddle and a walk past piles of sweet potatoes, tomatoes and big yellow citrus.',
+      photos: [
+        { src: '/marine/food/crepe.webp', alt: 'A folded, golden crêpe on a paper plate at a market food stall', width: 1100, height: 766, caption: 'A market crêpe, the French half of Tahitian food.' },
+        { src: '/marine/food/market.webp', alt: 'A market stall of tomatoes, big yellow citrus and purple sweet potatoes under a hand-written “patate douce” sign', width: 1100, height: 527, caption: '“Patate douce”: sweet potatoes, priced in Pacific francs.' },
+      ],
+      body: [
+        'Le Marché fills a whole city block in the middle of Papeete, a couple of minutes’ walk from the ferry terminal, which makes it the natural first stop on the way to Mo’orea. Downstairs is produce, fish and flowers; snack stalls serve simple plates, and it is busiest on Sunday mornings, when it opens before dawn and families shop for their Sunday ma’a Tahiti.',
+      ],
+      sources: [
+        { label: 'A visit to Papeete market · Tahiti Tourisme', href: 'https://www.tahititourisme.com/a-visit-to-papeete-market/' },
+        { label: 'Papeete Market · Wikipedia', href: 'https://en.wikipedia.org/wiki/Papeete_Market' },
+      ],
+    },
+  ],
+  moorea: [
+    {
+      id: 'three-coconuts-pass',
+      kind: 'on land',
+      title: 'The swing, and Three Coconuts Pass',
+      caption:
+        'Up from the Belvédère lookout into the old crater: a rope swing hanging off a pine over the whole Opunohu valley, then on up the trail to Three Coconuts Pass.',
+      photos: [
+        { src: '/marine/moorea/swing.webp', alt: 'Sid on a rope swing hanging from a tall pine, green valley and peaks behind him', width: 825, height: 1100, caption: 'The swing at the Three Pines pass.' },
+        { src: '/marine/moorea/rotui-from-belvedere.webp', alt: 'Mount Rotui, a steep green peak, rising between Mo’orea’s two bays under a blue sky', width: 1100, height: 789, caption: 'Rotui, standing alone between the two bays.' },
+      ],
+      body: [
+        'Both trails start at the Belvédère, a lookout in the middle of what used to be Mo’orea’s volcano, where you can see down both Cook’s Bay and Opunohu Bay at once. The short one goes to the Three Pines pass, where someone hung the swing; the longer one climbs through forest to Three Coconuts Pass, Mo’orea’s most popular hike.',
+        'The pass is named for three coconut palms planted there about a century ago. Cyclones knocked two of them down in the 1980s, so don’t go looking for three. From the top you look straight across at the jagged ridge of the old crater rim, with Rotui standing alone between the bays.',
+      ],
+      sources: [
+        { label: 'Hikes on Mo’orea · Wanderstories', href: 'https://wanderstories.space/hiking-trails-moorea-island-french-polynesia/' },
+        { label: 'Three Coconuts Pass from Opunohu Bay · SummitPost', href: 'https://www.summitpost.org/three-coconuts-pass-from-opunoho-bay/167852' },
+        { label: 'Col des 3 Cocotiers · Tahiti Tourisme', href: 'https://tahititourisme.pf/en-pf/activities/points-of-interest/col-des-3-cocotiers-paopao-moorea-en-en-pf-3295066/' },
+      ],
+    },
+    {
+      id: 'rotui',
+      kind: 'on land',
+      title: 'Mount Rotui',
+      caption:
+        'Mount Rotui: a ridge so narrow in places it’s a metre wide, and the reef, the lagoon and the overwater bungalows laid out below like a map.',
+      photos: [
+        { src: '/marine/moorea/rotui-ridge.webp', alt: 'A narrow green ridge dropping toward Mo’orea’s north coast, with the turquoise lagoon and the white line of the reef beyond', width: 1100, height: 1065, caption: 'Looking down the ridge to the lagoon and the reef.' },
+      ],
+      body: [
+        'Rotui is 899 metres tall and stands alone between Cook’s Bay and Opunohu Bay, so the view from it takes in both. The trail starts almost at sea level, so you climb nearly the whole height, much of it along a razorback ridge with steep drops on both sides and fixed ropes on the worst bits.',
+        'From up there the whole geology lesson is visible at once: the green volcano you are standing on, the calm lagoon, and the white line where waves break on the barrier reef, the same reef the sharks and rays live inside.',
+      ],
+      sources: [
+        { label: 'Mount Rōtui · Wanderstories', href: 'https://wanderstories.space/mount-rotui/' },
+        { label: 'Rotui · SummitPost', href: 'https://www.summitpost.org/view_object.php?object_id=155046' },
+      ],
+    },
+  ],
+  tahiti: [
+    {
+      id: 'pearls',
+      kind: 'learned',
+      title: 'Black pearls',
+      caption:
+        'Last afternoon, in Papeete: the pearl museum, which turned out to be one of the coolest things I learned about on the whole trip.',
+      photos: [
+        {
+          src: '/marine/pearls/birth.webp',
+          alt: 'Museum panel, “The birth of a pearl”, on how naturalists worked out where pearls come from',
+          width: 1100,
+          height: 780,
+          caption: 'Pearls were once thought to grow from drops of rain or dew.',
+        },
+        {
+          src: '/marine/pearls/grafting.webp',
+          alt: 'Museum panel, “Grafting”, on preparing the oysters, the nucleus and the graft',
+          width: 823,
+          height: 1100,
+          caption: 'Every Tahitian pearl starts with a graft.',
+        },
+      ],
+      body: [
+        'Tahitian pearls come from the black-lip pearl oyster, Pinctada margaritifera, and French Polynesia grows about nine in ten of the world’s supply. Most of the farms are out in the atoll lagoons of the Tuamotu and Gambier islands, and pearls have long been the country’s second-biggest earner after tourism.',
+        'Every one is a little surgery. A grafter slips a polished bead, often cut from the shell of a Mississippi river mussel, into the oyster along with a sliver of mantle from a donor oyster. The mantle cells grow into a sac around the bead and coat it in nacre, layer by layer, for about a year and a half to two years.',
+        '“Black” pearls are far from all black: they come in greys, greens and peacock shades, and each archipelago leaves a signature (Gambier lagoons give more colour, for example). Even the water matters: a cooler spell before harvest slows the oyster down and tends to give the pearl more lustre.',
+        'Which makes the whole thing an ecosystem story. The oysters are filter feeders living on the lagoon’s plankton, the young ones are collected from the wild in just a few lagoons, and the farmers are constantly guarding them from triggerfish, turtles and eagle rays. And in a wild pearl, the irritant is usually a boring worm, not a grain of sand.',
+      ],
+      sources: [
+        { label: 'Pearl oyster farming and pearl culture · FAO', href: 'https://www.fao.org/4/a1496e/a1496e01c.pdf' },
+        { label: 'Pinctada margaritifera pearl production · Ifremer', href: 'https://archimer.ifremer.fr/doc/00482/59398/62168.pdf' },
+        { label: 'Pearl quality by archipelago · Ifremer', href: 'https://archimer.ifremer.fr/doc/00357/46798/46665.pdf' },
+        { label: 'Eco-friendly pearl farming · National Geographic', href: 'https://www.nationalgeographic.com/science/article/130811-eco-friendly-pearl-farming-kamoka-polynesia-oysters-environment' },
+      ],
+    },
+  ],
+};
+
+/**
+ * Short reef moments cut from the longer clips: a fish I could name, or a kind of reef. Shown
+ * under the island after its animals. Names are as specific as the footage allows.
+ */
+export type ReefMoment = {
+  id: string;
+  kind: 'fish' | 'reef';
+  name: string;
+  scientificName?: string;
+  video: string;
+  poster: string;
+  caption: string;
+  more?: string;
+  sources?: Source[];
+};
+
+export const reefMoments: Record<string, ReefMoment[]> = {
+  'bora-bora': [
+    {
+      id: 'bannerfish',
+      kind: 'fish',
+      name: 'Pennant bannerfish',
+      scientificName: 'Heniochus',
+      video: '/marine/reef/bannerfish.mp4',
+      poster: '/marine/reef/bannerfish.jpg',
+      caption: 'Two black bands, a long white streamer of a fin and a yellow tail, over a garden of leafy coral.',
+      more: 'Easy to mistake for a Moorish idol, but the idol has a long snout and a black tail. Bannerfish are butterflyfish, usually seen in pairs close over the reef.',
+      sources: [{ label: 'Pennant bannerfish · Reef Smart Guides', href: 'https://reefsmartguides.com/pennant-bannerfish/' }],
+    },
+    {
+      id: 'longnose-butterflyfish',
+      kind: 'fish',
+      name: 'Longnose butterflyfish',
+      scientificName: 'Forcipiger',
+      video: '/marine/reef/longnose-butterflyfish.mp4',
+      poster: '/marine/reef/longnose-butterflyfish.jpg',
+      caption: 'Bright yellow with a black-and-white head and a snout like tweezers, crossing a sand channel.',
+      more: 'Forcipiger means “bearing forceps”: that snout reaches into cracks in the coral for small invertebrates. They often patrol a patch of reef as a pair.',
+      sources: [{ label: 'Forcipiger · Wikipedia', href: 'https://en.wikipedia.org/wiki/Forcipiger' }],
+    },
+    {
+      id: 'giant-clams',
+      kind: 'reef',
+      name: 'Giant clams',
+      scientificName: 'Tridacna',
+      video: '/marine/reef/giant-clams.mp4',
+      poster: '/marine/reef/giant-clams.jpg',
+      caption: 'Two giant clams set into the coral, one with a wavy dark lip and one glowing blue.',
+      more: 'The colour is the clam’s mantle, packed with algae that farm sunlight for it. The small giant clam, Tridacna maxima, is endangered in much of its range but still abundant in French Polynesia, where some atolls hold enormous populations.',
+      sources: [
+        { label: 'Tridacna maxima in French Polynesia · ICES J. Mar. Sci.', href: 'https://horizon.documentation.ird.fr/exl-doc/pleins_textes/2025-01/010037737.pdf' },
+      ],
+    },
+    {
+      id: 'lettuce-coral',
+      kind: 'reef',
+      name: 'A garden of leafy coral',
+      video: '/marine/reef/lettuce-coral.mp4',
+      poster: '/marine/reef/lettuce-coral.jpg',
+      caption: 'Shallow lagoon reef: ruffled, leaf-like corals packed edge to edge, in shallow, calm water.',
+    },
+  ],
+  'los-cabos': [
+    {
+      id: 'yellowtail-surgeonfish',
+      kind: 'fish',
+      name: 'Yellowtail surgeonfish',
+      scientificName: 'Prionurus punctatus',
+      video: '/marine/reef/yellowtail-surgeonfish.mp4',
+      poster: '/marine/reef/yellowtail-surgeonfish.jpg',
+      caption: 'A school of grey, spotted fish with bright yellow tails, grazing the rocks.',
+      more: 'Fittingly for Cabo, the species was first described from Cape San Lucas, in 1862. The “surgeon” part is the three sharp spines on each side of the tail.',
+      sources: [
+        { label: 'Yellowtail surgeonfish · REEF', href: 'https://www.reef.org/node/18318' },
+        { label: 'Prionurus punctatus · Wikipedia', href: 'https://en.wikipedia.org/wiki/Prionurus_punctatus' },
+      ],
+    },
+    {
+      id: 'cornetfish',
+      kind: 'fish',
+      name: 'Cornetfish',
+      scientificName: 'Fistularia',
+      video: '/marine/reef/cornetfish.mp4',
+      poster: '/marine/reef/cornetfish.jpg',
+      caption: 'A fish shaped like a flute, sliding along the boulders.',
+      more: 'It hunts by stalking: drifting slowly up to small fish, then snapping them up with that tube of a mouth. The thin filament off its tail is lined with sensory pores.',
+      sources: [
+        { label: 'Fistularia commersonii · FishBase', href: 'https://fishbase.se/summary/5444' },
+        { label: 'Smooth flutemouth · Fishes of Australia', href: 'https://fishesofaustralia.net.au/Home/species/1507' },
+      ],
+    },
+    {
+      id: 'boulder-reef',
+      kind: 'reef',
+      name: 'Boulder reef',
+      video: '/marine/reef/boulder-reef.mp4',
+      poster: '/marine/reef/boulder-reef.jpg',
+      caption: 'No coral gardens here: Cabo’s reefs are granite boulders furred with algae, in water a completely different blue.',
+    },
+    {
+      id: 'sand-flats',
+      kind: 'reef',
+      name: 'Sand flats',
+      video: '/marine/reef/sand-flats.mp4',
+      poster: '/marine/reef/sand-flats.jpg',
+      caption: 'Rippled sand and sunlight between the rocks, with sergeant majors drifting along the edge.',
+    },
+  ],
 };

@@ -108,12 +108,19 @@ def sha(path: Path) -> str:
 
 
 def has_location(path: Path) -> bool:
-    job = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags:stream_tags",
-                          "-of", "json", str(path)], capture_output=True, text=True, check=False)
+    """True when the file carries location tags, or when ffprobe cannot read it: a clip
+    we cannot inspect is treated as unsafe to publish (fail closed)."""
     try:
-        doc = json.loads(job.stdout or "{}")
+        job = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags:stream_tags",
+                              "-of", "json", str(path)], capture_output=True, text=True, check=False)
+    except FileNotFoundError:
+        sys.exit("ffprobe not found: install ffmpeg so clips can be checked for location tags")
+    try:
+        doc = json.loads(job.stdout) if job.returncode == 0 and job.stdout else None
     except ValueError:
-        return False
+        doc = None
+    if not isinstance(doc, dict):
+        return True
     tags = [doc.get("format", {}).get("tags", {})] + [s.get("tags", {}) for s in doc.get("streams", [])]
     return any(w in k.lower() for t in tags for k in t for w in ("location", "gps", "iso6709"))
 
@@ -148,6 +155,8 @@ def main(argv=None) -> int:
     ap.add_argument("--media-out", type=Path, help="where files go (default: public/marine)")
     ap.add_argument("--media-base", default="/marine", help="URL the page uses for that folder")
     ap.add_argument("--prune", action="store_true", help="delete klip-* files the page no longer uses")
+    ap.add_argument("--media-json", type=Path, default=MEDIA_JSON,
+                    help="the media list to update (default: src/data/marineMedia.json; tests use a copy)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
@@ -208,7 +217,8 @@ def main(argv=None) -> int:
         out_dir.mkdir(parents=True, exist_ok=True)
         CACHE.write_text(json.dumps(cache, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
-    media = json.loads(MEDIA_JSON.read_text(encoding="utf-8"))
+    media_json = args.media_json.expanduser().resolve()
+    media = json.loads(media_json.read_text(encoding="utf-8"))
     out = {k: [m for m in v if m.get("source") != "klip"] for k, v in media["species"].items()}
     for species, rows in picked.items():
         for rank, h in enumerate(rows, 1):
@@ -239,9 +249,9 @@ def main(argv=None) -> int:
             cache.pop(name, None)
         CACHE.write_text(json.dumps(cache, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     if not args.dry_run:
-        tmp = MEDIA_JSON.with_suffix(".json.tmp")
+        tmp = media_json.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(media, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        tmp.replace(MEDIA_JSON)
+        tmp.replace(media_json)
 
     sizes = {n: (out_dir / n).stat().st_size for n in used if (out_dir / n).is_file()}
     placed = sum(sizes.values())

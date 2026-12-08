@@ -114,17 +114,20 @@ test('lookups: trip and chapter for a date, neighbours, stories and animals', ()
 
 test('trips with marine footage link to their chapter of the marine journal, and every journal link lands', async () => {
   const { journal } = await import('../src/data/marineEncounters');
+  const { adventures, reefMoments } = await import('../src/data/marineJournal');
   const { trips } = await import('../src/data/travel');
   const chapters = journal();
   const anchors = new Set([
     ...chapters.map((c) => c.trip.id),
     ...chapters.flatMap((c) => c.legs.map((l) => l.leg.id)),
     ...chapters.flatMap((c) => c.entries.map((e) => e.anchor)),
+    ...Object.values(adventures).flat().map((a) => a.id),
+    ...Object.values(reefMoments).flat().map((m) => m.id),
   ]);
   for (const t of trips.filter((x) => x.marine)) assert.ok(anchors.has(t.id), `${t.id} has no marine chapter`);
   for (const t of trips)
     for (const e of t.timeline)
       if (e.href?.startsWith('/photography/marine#')) assert.ok(anchors.has(e.href.split('#')[1]), `${t.id}: ${e.href}`);
   const fp = trips.find((x) => x.id === 'french-polynesia-2024')!;
-  assert.deepEqual(fp.stops.map((s) => s.name), ['Moʻorea', 'Bora Bora', 'Tahiti']);
+  assert.deepEqual(fp.stops.map((s) => s.name), ['Papeete', 'Moʻorea', 'Bora Bora', 'Tahiti']);
 });

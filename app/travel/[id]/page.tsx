@@ -7,6 +7,7 @@ import { isTaxonItalic } from '@/components/wild/items';
 import { animalsOf, dayMonthYear, spanLabel } from '@/components/travel/places';
 import { chapterFor, chapters, dayTripsOf, findPage, neighbours, tripFor, trips, type Chapter, type Trip } from '@/src/data/travel';
 import { monthYear, type WildAnimal } from '@/src/data/wildAnimals';
+import { concertsInChapter, concertsOnTrip, dateLabel, setsOf, type Concert } from '@/src/data/concerts';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -23,7 +24,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: page.title,
     description: page.summary,
     alternates: { canonical: `/travel/${page.id}` },
-    ...(page.status === 'draft' || (page.kind === 'home' && page.journal?.status === 'draft') ? { robots: { index: false, follow: false } } : {}),
     openGraph: { title: `${page.title} | Sids Neural Net`, description: page.summary, url: `/travel/${page.id}`, images: cover ? [cover] : undefined },
   };
 }
@@ -97,12 +97,40 @@ function Animals({ animals }: { animals: WildAnimal[] }) {
   );
 }
 
+function Live({ shows }: { shows: Concert[] }) {
+  if (shows.length === 0) return null;
+  return (
+    <section aria-labelledby="live-heading" className="border-t border-white/8 py-14">
+      <h2 id="live-heading" className="font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/55">
+        live · {shows.length} {shows.length === 1 ? 'show' : 'shows'}
+      </h2>
+      <ul className="m-0 mt-6 list-none space-y-4 p-0">
+        {shows.map((c) => (
+          <li key={c.id}>
+            <Link href={`/concerts#${c.id}`} className="group block">
+              <span className="font-light text-white group-hover:text-cyan">{c.title}</span>
+              <span className="ml-2 font-mono text-[8px] uppercase tracking-[0.14em] text-white/30">{dateLabel(c)}</span>
+              <span className="mt-0.5 block text-sm text-white/45">
+                {setsOf(c)
+                  .slice(0, 8)
+                  .map((x) => x.name)
+                  .join(' · ')}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default async function TravelEntryPage({ params }: Props) {
   const { id } = await params;
   const page = findPage(id);
   if (!page) notFound();
   const animals = animalsOf(page);
   const days = page.kind === 'home' ? dayTripsOf(page.id) : [];
+  const shows = page.kind === 'trip' ? concertsOnTrip(page.id) : concertsInChapter(page);
   const { prev, next } = page.kind === 'trip' ? neighbours(page.id) : {};
 
   return (
@@ -190,6 +218,7 @@ export default async function TravelEntryPage({ params }: Props) {
 
       <Gallery page={page} animals={animals} />
       <Animals animals={animals} />
+      <Live shows={shows} />
 
       {days.length > 0 && (
         <section aria-labelledby="days-heading" className="border-t border-white/8 py-14">

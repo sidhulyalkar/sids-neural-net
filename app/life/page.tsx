@@ -74,6 +74,51 @@ export default function LifePage() {
           </div>
         </section>
 
+        {/* Travels */}
+        <Link
+          href="/travel"
+          className="node-shell group flex items-center justify-between gap-4 p-5 transition hover:border-cyan/30"
+        >
+          <span>
+            <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/60">the story so far</span>
+            <span className="mt-1 block text-lg font-light tracking-tight text-text-primary">Travels</span>
+            <span className="mt-1 block text-sm text-text-secondary">
+              Every trip and the places I have lived, from San Diego to Vietnam, on a globe.
+            </span>
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-text-secondary transition group-hover:text-cyan">enter →</span>
+        </Link>
+
+        {/* Concerts */}
+        <Link
+          href="/concerts"
+          className="node-shell group flex items-center justify-between gap-4 p-5 transition hover:border-cyan/30"
+        >
+          <span>
+            <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/60">set log</span>
+            <span className="mt-1 block text-lg font-light tracking-tight text-text-primary">Concerts</span>
+            <span className="mt-1 block text-sm text-text-secondary">
+              Every show and every artist, from EDC and Electric Zoo to Houston club nights.
+            </span>
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-text-secondary transition group-hover:text-cyan">enter →</span>
+        </Link>
+
+        {/* Lineups */}
+        <Link
+          href="/lineups"
+          className="node-shell group flex items-center justify-between gap-4 p-5 transition hover:border-cyan/30"
+        >
+          <span>
+            <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/60">one festival a year</span>
+            <span className="mt-1 block text-lg font-light tracking-tight text-text-primary">Lineups</span>
+            <span className="mt-1 block text-sm text-text-secondary">
+              A flyer for every year of my listening since 2014, from Spotify Wrapped and the songs I saved.
+            </span>
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-text-secondary transition group-hover:text-cyan">enter →</span>
+        </Link>
+
         {/* Interests */}
         <section className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {interests.map((interest) => {

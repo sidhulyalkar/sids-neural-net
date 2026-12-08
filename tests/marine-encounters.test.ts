@@ -3,9 +3,9 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { captions, interludes, legNotes } from '../src/data/marineJournal';
+import { adventures, captions, legNotes, reefMoments } from '../src/data/marineJournal';
 import {
   bestOfEach,
   clipKey,
@@ -13,6 +13,8 @@ import {
   journal,
   journalClips,
   legFor,
+  legOf,
+  placed,
   notYetShown,
   encountered,
   localFacts,
@@ -80,8 +82,11 @@ test('the journal: trips as chapters, animals by the day first filmed, each plac
   const chapters = journal();
   assert.deepEqual(chapters.map((c) => c.trip.id), ['french-polynesia-2024', 'los-cabos-2025']);
   for (const c of chapters) {
-    const dates = c.entries.map((e) => e.date);
-    assert.deepEqual(dates, [...dates].sort());
+    for (const { entries } of c.legs) {
+      // by day within each island; an entry whose day is unknown closes its island
+      const dates = entries.map((e) => e.date ?? '9999');
+      assert.deepEqual(dates, [...dates].sort());
+    }
     for (const e of c.entries) for (const clip of e.clips) assert.equal(tripFor(clip.date)?.id, c.trip.id);
     for (const l of c.trip.legs) assert.match(earthUrl(l), /^https:\/\/earth\.google\.com\/web\/@-?\d/);
   }
@@ -179,18 +184,24 @@ test('species only filmed on Sid’s own footage are never listed as met without
   assert.equal(new Set(keys).size, keys.length);
 });
 
-test('the import brings every kept clip of each animal, best first, each file once', () => {
+const hasFfmpeg = ['ffmpeg', 'ffprobe'].every((bin) => {
+  try {
+    execFileSync(bin, ['-version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+});
+
+test('the import brings every kept clip of each animal, best first, each file once', {
+  skip: hasFfmpeg ? false : 'needs ffmpeg/ffprobe (the importer is a local authoring tool, not part of the build)',
+}, () => {
   const dir = mkdtempSync(join(tmpdir(), 'klip-showcase-'));
   const out = mkdtempSync(join(tmpdir(), 'klip-media-'));
-  const fixtureRoot = mkdtempSync(join(tmpdir(), 'klip-repository-'));
-  const mediaJson = join(fixtureRoot, 'src/data/marineMedia.json');
-  const importer = join(fixtureRoot, 'scripts/import-klip-marine.py');
+  // A copy, never the real list: other test files read src/data/marineMedia.json in parallel.
+  const mediaJson = join(out, 'marineMedia.json');
+  writeFileSync(mediaJson, readFileSync(join(process.cwd(), 'src/data/marineMedia.json'), 'utf8'));
   try {
-    mkdirSync(join(fixtureRoot, 'src/data'), { recursive: true });
-    mkdirSync(join(fixtureRoot, 'scripts'));
-    copyFileSync(join(process.cwd(), 'scripts/import-klip-marine.py'), importer);
-    copyFileSync(join(process.cwd(), 'src/data/marineMedia.json'), mediaJson);
-    copyFileSync(join(process.cwd(), 'src/data/marineTrips.json'), join(fixtureRoot, 'src/data/marineTrips.json'));
     mkdirSync(join(dir, 'media'));
     const clip = (id: string, animal: string, extra: object = {}) => ({
       id, animal, date: '2024-12-27', durationS: 4, width: 1920, height: 1080, ...extra,
@@ -215,7 +226,7 @@ test('the import brings every kept clip of each animal, best first, each file on
       JSON.parse(
         execFileSync(
           'python3',
-          [importer, '--showcase', dir, '--media-out', out,
+          ['scripts/import-klip-marine.py', '--showcase', dir, '--media-out', out, '--media-json', mediaJson,
             '--media-base', 'https://media.example.com/marine', ...extra],
           { encoding: 'utf8' },
         ),
@@ -237,19 +248,20 @@ test('the import brings every kept clip of each animal, best first, each file on
     assert.equal(floor.imported.shark, '3 clips: 5 4 4');
     const refused = (...extra: string[]) =>
       assert.throws(() =>
-        execFileSync('python3', [importer, '--showcase', dir, '--dry-run', ...extra], {
+        execFileSync('python3', ['scripts/import-klip-marine.py', '--showcase', dir, '--dry-run', ...extra], {
           stdio: 'pipe',
         }),
       );
     refused('--media-out', out, '--media-base', 'https://photos.google.com/album/x'); // not a video host
     refused('--media-out', out); // files outside the repo need a URL
+    writeFileSync(join(dir, 'media', 's3.mp4'), 'not a video');
+    refused(); // a clip ffprobe cannot read could hide location tags: refused, not published
     writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ version: 'klip-highlight-showcase-v1',
       highlights: [clip('../escape', 'shark', { stars: 5 })] }));
     refused(); // ids become file names
     writeFileSync(join(dir, 'highlights.json'), JSON.stringify({ highlights }));
     refused(); // not a Klip showcase
   } finally {
-    rmSync(fixtureRoot, { recursive: true, force: true });
     rmSync(dir, { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });
   }
@@ -268,12 +280,45 @@ test('each animal leads with its own clip, and the reel never repeats one', () =
   }
 });
 
-test('French Polynesia: Mo’orea the first four days, Bora Bora after; each clip on its island', () => {
+test('French Polynesia: Papeete, then Mo’orea, then Bora Bora; each clip on its island', () => {
+  assert.equal(legFor('2024-12-20')?.id, 'papeete'); // the market breakfast, before the ferry
   assert.equal(legFor('2024-12-21')?.name, "Mo'orea");
   assert.equal(legFor('2024-12-23')?.id, 'moorea');
   for (const d of ['2024-12-25', '2024-12-26', '2024-12-27']) assert.equal(legFor(d)?.id, 'bora-bora');
   assert.equal(legFor('2025-12-21')?.id, 'los-cabos');
-  for (const c of journal()) for (const { leg, entries } of c.legs) for (const e of entries) for (const clip of e.clips) assert.equal(legFor(clip.date)?.id, leg.id);
+  for (const c of journal()) for (const { leg, entries } of c.legs) for (const e of entries) for (const clip of e.clips) assert.equal(legOf(clip)?.id, leg.id);
+});
+
+test('the hawksbill is on Mo’orea, the rays and manta on Bora Bora, and a hand-placed clip shows no day', () => {
+  const where = (id: string) => journal().flatMap((c) => c.legs.flatMap((l) => l.entries.filter((e) => e.species.id === id).map(() => l.leg.id)));
+  assert.deepEqual(where('hawksbill_turtle'), ['moorea']); // filed days later, so its file date says Bora Bora
+  assert.deepEqual(where('eagle_ray'), ['bora-bora']);
+  assert.deepEqual(where('manta_ray'), ['bora-bora']);
+  assert.deepEqual(where('shark'), ['moorea', 'bora-bora']); // the kayak sandbar, then the guided one
+  const hawksbill = journal().flatMap((c) => c.entries).find((e) => e.species.id === 'hawksbill_turtle')!;
+  assert.equal(hawksbill.date, undefined);
+  assert.ok(hawksbill.clips.every((c) => placed(c)));
+  assert.equal(placed({ date: '2024-12-25', klipId: 'not-placed' }), false);
+  assert.equal(legOf({ date: '2024-12-25', klipId: 'not-placed' })?.id, 'bora-bora');
+});
+
+test('reef moments and adventures: real files, an island on the page, and nothing from a friend', () => {
+  const legs = journal().flatMap((c) => c.legs.map((l) => l.leg.id));
+  for (const [leg, moments] of Object.entries(reefMoments)) {
+    assert.ok(legs.includes(leg), `reef moments for no leg: ${leg}`);
+    for (const m of moments) {
+      assert.ok(existsSync(join(process.cwd(), 'public', m.video)), m.video);
+      assert.ok(existsSync(join(process.cwd(), 'public', m.poster)), m.poster);
+      for (const s of m.sources ?? []) assert.match(s.href, /^https:\/\//);
+    }
+  }
+  const ids = [...Object.values(reefMoments).flat(), ...Object.values(adventures).flat()].map((x) => x.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const a of Object.values(adventures).flat()) {
+    for (const p of a.photos ?? []) assert.ok(existsSync(join(process.cwd(), 'public', p.src)), p.src);
+    assert.ok(a.caption && a.body.length, a.id);
+  }
+  assert.deepEqual(adventures.moorea.map((a) => a.id), ['three-coconuts-pass', 'rotui']);
 });
 
 test('every entry has a caption, and every caption, note and interlude belongs to something on the page', () => {
@@ -281,7 +326,7 @@ test('every entry has a caption, and every caption, note and interlude belongs t
   for (const a of anchors) assert.ok(captions[a]?.caption, `no caption for ${a}`);
   for (const k of Object.keys(captions)) assert.ok(anchors.includes(k), `caption for nothing: ${k}`);
   const legs = journal().flatMap((c) => c.legs.map((l) => l.leg.id));
-  for (const k of [...Object.keys(legNotes), ...Object.keys(interludes)]) assert.ok(legs.includes(k), `note for no leg: ${k}`);
-  const links = [...Object.values(captions), ...Object.values(legNotes), ...Object.values(interludes)].flatMap((n) => n.sources ?? []);
+  for (const k of [...Object.keys(legNotes), ...Object.keys(adventures)]) assert.ok(legs.includes(k), `note for no leg: ${k}`);
+  const links = [...Object.values(captions), ...Object.values(legNotes), ...Object.values(adventures).flat()].flatMap((n) => n.sources ?? []);
   for (const l of links) assert.match(l.href, /^https:\/\//);
 });

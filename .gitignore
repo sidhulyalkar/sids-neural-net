@@ -66,3 +66,4 @@ Thumbs.db
 # Generated data (keep tracked for now, can add to CI later)
 # data/generated/
 public/marine/.klip-import.json
+.cache/

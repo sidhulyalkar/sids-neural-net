@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -69,6 +69,13 @@ function Pin({
     () => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), position.clone().normalize()),
     [position],
   );
+  const ring = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (!ring.current || pin.kind !== 'trip') return;
+    const t = (clock.elapsedTime * 0.6 + (pin.lat + pin.lon) * 0.01) % 1;
+    ring.current.scale.setScalar(1 + t * 1.6);
+    (ring.current.material as THREE.MeshBasicMaterial).opacity = 0.5 * (1 - t);
+  });
   const scale = active ? 1.6 : 1;
   const events = {
     onPointerOver: (e: ThreeEvent<PointerEvent>) => {
@@ -103,7 +110,7 @@ function Pin({
             <circleGeometry args={[size, 24]} />
             <meshBasicMaterial color={color} side={THREE.DoubleSide} />
           </mesh>
-          <mesh>
+          <mesh ref={ring}>
             <ringGeometry args={[size, size * 1.25, 32]} />
             <meshBasicMaterial color={color} transparent opacity={0.4} side={THREE.DoubleSide} depthWrite={false} />
           </mesh>
@@ -119,17 +126,12 @@ function Pin({
 }
 
 /** Turns the camera to face a pin when one is focused from the list. */
-function Focus({ target, distance, reduced }: { target: THREE.Vector3 | null; distance: number; reduced: boolean }) {
-  const { camera, invalidate } = useThree();
-  const goal = useMemo(() => target?.clone().normalize().multiplyScalar(distance) ?? null, [target, distance]);
-  useEffect(() => { if (goal) invalidate(); }, [goal, invalidate]);
-  useFrame((_, dt) => {
-    if (!goal) return;
-    if (reduced || camera.position.distanceToSquared(goal) < 0.00001) camera.position.copy(goal);
-    else {
-      camera.position.lerp(goal, 1 - Math.exp(-7 * Math.min(dt, 0.1)));
-      invalidate();
-    }
+function Focus({ target, distance }: { target: THREE.Vector3 | null; distance: number }) {
+  const { camera } = useThree();
+  useFrame(() => {
+    if (!target) return;
+    const goal = target.clone().normalize().multiplyScalar(distance);
+    camera.position.lerp(goal, 0.08);
     camera.lookAt(0, 0, 0);
   });
   return null;
@@ -161,8 +163,7 @@ export function TravelGlobe({
   return (
     <Canvas
       camera={{ position: [start.x, start.y, start.z], fov: 40, near: 0.1, far: 20 }}
-      frameloop="demand"
-      dpr={[1, 1.5]}
+      dpr={[1, 2]}
       gl={{ antialias: true, alpha: true }}
       onPointerDown={setInteracted}
     >
@@ -192,14 +193,15 @@ export function TravelGlobe({
           onSelect={onSelect}
         />
       ))}
-      <Focus target={interacted ? null : target} distance={2.9} reduced={reduced} />
+      <Focus target={interacted ? null : target} distance={2.9} />
       <OrbitControls
         enablePan={false}
         minDistance={1.6}
         maxDistance={4.2}
         rotateSpeed={0.5}
         zoomSpeed={0.6}
-        enableDamping={!reduced}
+        autoRotate={!reduced && !interacted && !focusId}
+        autoRotateSpeed={0.35}
         onStart={setInteracted}
       />
     </Canvas>

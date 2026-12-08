@@ -9,8 +9,6 @@ export const metadata: Metadata = {
   title: 'Travels',
   description: 'Every place I have lived, every trip and every day out, on one globe: the story my photos tell.',
   alternates: { canonical: '/travel' },
-  // Staging only: the location and chapter inventory still needs owner review.
-  robots: { index: false, follow: false },
   openGraph: {
     title: 'Travels | Sids Neural Net',
     description: 'Places lived, trips taken and days out, from my own photo library.',
