@@ -31,7 +31,7 @@ run `node --import tsx --test tests/lineups.test.ts`.
 ## Names
 
 Every year is an edition of **Auditory Cortex**. Its name crosses how the year sounded with one of Sid's
-other interests (`THEMES[year].name`); `vibe` keeps the plain word for the year and `nod` explains the name.
+other interests (`THEMES[year].name`); `vibe` keeps the plain word for the year. The page shows names and the bill only, no explanatory copy.
 
 | Year | Festival | Vibe | Crossed with |
 |---|---|---|---|

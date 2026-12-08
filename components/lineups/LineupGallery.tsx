@@ -24,7 +24,6 @@ export type GalleryYear = {
 };
 export type Resident = { name: string; spotify: string; years: number[] };
 
-const SOURCE: Record<GalleryYear['sources'][number], string> = { wrapped: 'Spotify Wrapped', library: 'songs I saved', shows: 'shows' };
 const spotifyArtist = (id: string) => `https://open.spotify.com/artist/${id}`;
 const spotifyPlaylist = (id: string) => `https://open.spotify.com/playlist/${id}`;
 
@@ -188,7 +187,6 @@ export function LineupGallery({ years, residents, series }: { years: GalleryYear
           <h2 id="residents-title" className="m-0 mt-2 text-2xl font-light tracking-tight text-white">
             On the most bills
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-text-secondary">The artists who keep coming back. Pick a year to open that flyer with them selected.</p>
           <ul className="m-0 mt-6 grid list-none gap-x-8 gap-y-3 p-0 sm:grid-cols-2">
             {residents.map((r) => (
               <li key={r.spotify} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-white/6 pb-2">
@@ -263,17 +261,14 @@ export function LineupGallery({ years, residents, series }: { years: GalleryYear
                   <h2 id="lineup-title" className="m-0 mt-4 text-[clamp(2.2rem,7vw,4.6rem)] font-normal leading-[1.05]">
                     <Lettering text={y.theme.name} s={s} />
                   </h2>
-                  <p className="mx-auto mt-3 max-w-xl font-mono text-[10px] uppercase tracking-[0.16em] opacity-60">{y.theme.nod}</p>
-                  <p className="mx-auto mt-3 max-w-xl text-[13px] leading-6 opacity-80">{y.theme.tagline}</p>
 
                   <div className="mt-8">
                     <PosterLineup y={y} s={s} picked={picked} onPick={pick} />
                   </div>
 
                   <p className="mt-8 font-mono text-[9px] uppercase tracking-[0.2em] opacity-55">
-                    ● seen live that year · ✦ new to my library · billed from {y.sources.map((x) => SOURCE[x]).join(' + ')}
+                    ● seen live · ✦ new that year
                   </p>
-                  <p className="m-0 mt-1 font-mono text-[9px] uppercase tracking-[0.2em] opacity-45">design: {s.lineage}</p>
                 </div>
               </div>
 
@@ -283,23 +278,20 @@ export function LineupGallery({ years, residents, series }: { years: GalleryYear
                 ) : (
                   <div className="grid gap-6 sm:grid-cols-[1.3fr_1fr]">
                     <div>
-                      <p className="m-0 text-[13px] leading-6 opacity-70">Pick any name for why they are on the bill, the shows that year, a song to play and everywhere to find them.</p>
                       {y.stats.wrappedTop && (
                         <p className="m-0 mt-3 text-[13px] leading-6 opacity-85">
-                          Song of the year: <span style={{ color: y.theme.accent }}>{y.stats.wrappedTop.title}</span>, {y.stats.wrappedTop.artist}
+                          ♫ <span style={{ color: y.theme.accent }}>{y.stats.wrappedTop.title}</span> · {y.stats.wrappedTop.artist}
                         </p>
                       )}
                       {y.prep.map((p) => (
                         <p key={p.playlistId} className="m-0 mt-2 text-[13px] leading-6 opacity-85">
-                          Before{' '}
-                          <a href={`/concerts#${p.concertId}`} className="underline decoration-dotted underline-offset-4" style={{ color: y.theme.accent }}>
-                            {p.concertTitle}
-                          </a>{' '}
-                          I made{' '}
                           <a href={spotifyPlaylist(p.playlistId)} target="_blank" rel="noreferrer" className="underline decoration-dotted underline-offset-4">
                             {p.playlistName} ↗
+                          </a>{' '}
+                          <span className="opacity-50">→</span>{' '}
+                          <a href={`/concerts#${p.concertId}`} className="underline decoration-dotted underline-offset-4" style={{ color: y.theme.accent }}>
+                            {p.concertTitle}
                           </a>
-                          , {p.tracks} songs to get ready.
                         </p>
                       ))}
                       {y.crates.length > 0 && (
@@ -381,7 +373,7 @@ export function LineupGallery({ years, residents, series }: { years: GalleryYear
                       )}
                       {y.mix && (
                         <a href={spotifyPlaylist(y.mix.id)} target="_blank" rel="noreferrer" className="mt-2 block font-mono text-[10px] uppercase tracking-[0.16em]" style={{ color: y.theme.accent }}>
-                          Spotify’s {y.year} mix: {y.mix.name} ↗
+                          {y.mix.name} ↗
                         </a>
                       )}
                       {yp && (

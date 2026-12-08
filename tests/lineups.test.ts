@@ -46,12 +46,12 @@ test('shows that year light up artists, and prep playlists land on their show', 
   assert.ok(lineupFor(2025).prep.some((p) => p.concert.id === 'wobbleland-2025'));
 });
 
-test('every edition has its own name, a plain vibe and a nod, and no name puns on Sid', () => {
+test('every edition has its own name and vibe, and no name puns on Sid', () => {
   const names = Object.values(THEMES).map((t) => t.name);
   assert.equal(new Set(names).size, names.length);
   for (const t of Object.values(THEMES)) {
     assert.doesNotMatch(t.name, /\bsid|hulya/i, t.name);
-    assert.ok(t.vibe && t.nod, t.name);
+    assert.ok(t.vibe, t.name);
   }
   assert.equal(SERIES, 'Auditory Cortex');
 });

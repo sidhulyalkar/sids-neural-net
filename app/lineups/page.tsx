@@ -47,28 +47,10 @@ function galleryData() {
 
 export default function LineupsPage() {
   const { years, residents } = galleryData();
-  const first = years[0].year;
-  const last = years.at(-1)!.year;
   return (
     <ComicSectionLayout eyebrow="auditory cortex · by year" title="lineups">
       <section className="grid gap-10 lg:grid-cols-12">
-        <div className="max-w-2xl border-l border-cyan/25 pl-5 lg:col-span-7">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan/70">one festival a year · {first} – {last}</p>
-          <p className="mt-3 text-sm leading-7 text-text-secondary">
-            If every year of my listening were a festival, this is who would play it. Every edition of <span className="text-white/85">{SERIES}</span> is named for how the year sounded, crossed with whatever else I was
-            into: physics, neurons, oceans, ski lifts, fourth downs, machine learning. Each bill comes from my Spotify Wrapped, what I actually played most, and from every song I
-            saved to my playlists that year, dated by when I added it. Before 2017 there is no Wrapped, so those years come from the library alone. Open a flyer
-            and pick a name to hear them.
-          </p>
-          <p className="mt-3 text-[13px] text-white/45">
-            For the nights themselves, see the{' '}
-            <Link href="/concerts" className="text-white/75 hover:text-cyan">
-              concerts
-            </Link>
-            .
-          </p>
-        </div>
-        <dl className="grid grid-cols-3 gap-4 self-end lg:col-span-5">
+        <dl className="grid max-w-md grid-cols-3 gap-4 lg:col-span-5 lg:col-start-8">
           {(
             [
               [spotifyLibrary.songs.toLocaleString('en-US'), 'songs saved'],
