@@ -16,6 +16,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {parseGalleryDestination,photoArchiveHref} from "@/lib/world/galleryLinks";
 import {visualArchive} from "@/src/data/visualArchive";
+import {CAVERN_LINEUP_POSTERS,cavernLineupPoster,cavernLineupPosterSrc} from "@/lib/world/arcadeLineupPosters";
 import type {GalleryPhase} from "@/lib/world/hiddenShrineGallery";
 import {
   Component,
@@ -563,7 +564,9 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
   }
   const nearbyGameIndex = nearby?.startsWith("game:") ? Number(nearby.slice(5)) : -1;
   const nearbyGame = Number.isInteger(nearbyGameIndex) ? content.games[nearbyGameIndex] : undefined;
+  const nearbyPoster=nearby?.startsWith("lineup-poster:")?cavernLineupPoster(Number(nearby.slice(14))):undefined;
   const discoveryTitle =
+    nearbyPoster ? `${nearbyPoster.name} · ${nearbyPoster.year}` :
     nearby === "paper-archive" ? "Paper Archive" : nearby === "secret"
       ? "Shasta"
       : (nearbyGame?.title ??
@@ -587,6 +590,8 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
     (panel === "sloth-portrait" && p.id === "photo-050"));
   const museumPhoto=panel?.startsWith("museum-photo:")
     ?visualArchive.find(p=>p.id===panel.slice("museum-photo:".length)):undefined;
+  const lineupPoster=panel?.startsWith("lineup-poster:")?cavernLineupPoster(Number(panel.slice(14))):undefined;
+  const lineupPosterIndex=lineupPoster?CAVERN_LINEUP_POSTERS.indexOf(lineupPoster):-1;
   const coralCairn = CORAL_CAIRNS.find(c=>c.id===panel);
   const video = content.videos.find((item) => item.id === panel);
   const caption = MEMORY_POINTS.find((m) => m.id === panel);
@@ -959,7 +964,7 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
         regions={ALPINE_CAPTURE_REGIONS} journal={wildLensJournal} revision={wildLensRevision} scopeLabel="Alpine pilot" />}
       <dialog
         ref={dialog}
-        className={`${styles.dialog} ${photo || museumPhoto || panel === "trident-lagoon" ? styles.photoDialog : ""}`}
+        className={`${styles.dialog} ${photo || museumPhoto || lineupPoster || panel === "trident-lagoon" ? styles.photoDialog : ""}`}
         onCancel={(event) => {
           event.preventDefault();
           close();
@@ -1192,6 +1197,34 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
               <p className={styles.photoCaption}>{video.detail}</p>
               <button onClick={close}>Back to reef</button>
             </>
+          )}
+          {lineupPoster && (
+            <section className={styles.museumPhotoInspection} aria-label="Auditory Cortex poster">
+              <p className={styles.eyebrow}>AUDITORY CORTEX · {lineupPoster.year} · {lineupPoster.vibe.toUpperCase()}</p>
+              <h2 id="world-panel-title">{lineupPoster.name}</h2>
+              <Image
+                className={`${styles.museumPhotoImage} ${styles.lineupPosterImage}`}
+                src={cavernLineupPosterSrc(lineupPoster.year)}
+                alt={`${lineupPoster.name}, ${lineupPoster.year}: ${lineupPoster.headliners.join(", ")}`}
+                width={600}
+                height={800}
+                sizes="(max-width: 760px) 80vw, 420px"
+                style={{background:lineupPoster.bg}}
+              />
+              <div className={styles.museumPhotoActions}>
+                <button type="button" onClick={close}>Back to the cavern</button>
+                <Link href={`/lineups#y${lineupPoster.year}`} prefetch={false}>Open the flyer</Link>
+                {lineupPoster.mix && (
+                  <a href={`https://open.spotify.com/playlist/${lineupPoster.mix}`} target="_blank" rel="noreferrer">Play the mix ↗</a>
+                )}
+                <span className={styles.lineupPosterStep}>
+                  <button type="button" aria-label="Previous year" disabled={lineupPosterIndex<=0}
+                    onClick={()=>open("lineup-poster:"+CAVERN_LINEUP_POSTERS[lineupPosterIndex-1].year)}>←</button>
+                  <button type="button" aria-label="Next year" disabled={lineupPosterIndex>=CAVERN_LINEUP_POSTERS.length-1}
+                    onClick={()=>open("lineup-poster:"+CAVERN_LINEUP_POSTERS[lineupPosterIndex+1].year)}>→</button>
+                </span>
+              </div>
+            </section>
           )}
           {museumPhoto && (
             <section className={styles.museumPhotoInspection} aria-label="Museum photograph inspection">

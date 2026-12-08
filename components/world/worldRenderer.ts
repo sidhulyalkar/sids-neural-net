@@ -8,6 +8,8 @@ import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shast
 import {GROVE_HALFPIPE,HALFPIPE_GRIND_END_MARGIN,groveHalfpipeSurface,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall} from "@/lib/world/groveHalfpipe";
 import {halfpipeStallPose,skateSurfaceContact,onSkateTransition,advanceHalfpipeStance} from "./halfpipeSkateContact";
 import {createGroveHalfpipe} from "./worldGroveHalfpipe";
+import {createArcadeLineupWall} from "./worldArcadeLineupWall";
+import {LINEUP_READ_DISTANCE,lineupPosterYear} from "@/lib/world/arcadeLineupWall";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
 import {worldFrameDelta,advanceApproach} from "@/lib/world/frameTiming";
 import {NativeScooter,canOwnScooter,scooterHandoff,scooterWorldPosition} from "@/lib/world/scooter/native";
@@ -1785,6 +1787,12 @@ export function createWorld(
   canvas.dataset.arcadeGraffitiMurals=String(arcadeGraffiti.diagnostics.murals);
   canvas.dataset.arcadeGraffitiDrawCalls=String(arcadeGraffiti.diagnostics.drawCalls);
   canvas.dataset.arcadeGraffitiTriangles=String(arcadeGraffiti.diagnostics.triangles);
+  // Auditory Cortex: the /lineups flyers pasted along the cavern's left wall, each one clickable.
+  const lineupWall=createArcadeLineupWall(scene,window.matchMedia("(max-width: 767px)").matches,
+    loaded=>{canvas.dataset.arcadeLineupPostersLoaded=String(loaded);});
+  const lineupTargets=new Set<THREE.Object3D>(lineupWall.targets);
+  markerObjects.push(...lineupWall.targets);
+  canvas.dataset.arcadeLineupPosters=String(lineupWall.slots.length);
   // A single small hanging lantern provides the cave's warm interior light.
   const lanternFloor = arcadeCaveFloorHeight(ARCADE_CAVE.lantern);
   const lanternY = lanternFloor + ARCADE_CAVE.ceilingClearance - 0.85;
@@ -3952,9 +3960,17 @@ export function createWorld(
       else if(!mobileJoysticks.enabled||e.pointerType==="mouse")destination=boardPoint(index);
       return;
     }
-    const marker = ray.intersectObjects(markerObjects)[0];
+    // Posters only answer from inside the cavern; outside, they must not shadow markers behind the rock.
+    const inArcade=caveLayer==="arcade"&&arcadeInside(player);
+    const marker = ray.intersectObjects(inArcade?markerObjects:markerObjects.filter(o=>!lineupTargets.has(o)))[0];
     if (marker && marker.distance < 55) {
       const discoveryId = discoveryForHit(marker);
+      if(lineupPosterYear(discoveryId)!==null){
+        const slot=lineupWall.slots.find(s=>s.id===discoveryId);
+        if(slot&&distance(player,slot.view)<LINEUP_READ_DISTANCE)callbacks.onInteract(discoveryId!);
+        else if(slot&&(!mobileJoysticks.enabled||e.pointerType==="mouse"))destination={...slot.view};
+        return;
+      }
       if(discoveryId?.startsWith("gallery-paper:")){
         if(caveLayer==="paper"&&paperCaveInside(player))
           callbacks.onInteract(discoveryId);
@@ -6245,6 +6261,22 @@ export function createWorld(
           .find(hit=>hit.distance<7);
         paperArtwork=paperHit?.object.userData.discovery as string|undefined??null;
       }
+      let lineupPoster:string|null=null;
+      if(caveInside){
+        ray.setFromCamera(gazePointer,camera);
+        const posterHit=ray.intersectObjects(lineupWall.targets,false)[0];
+        if(posterHit&&posterHit.distance<LINEUP_READ_DISTANCE+.8)
+          lineupPoster=posterHit.object.userData.discovery as string;
+        else{
+          // Standing at a poster counts too: third-person and touch cameras rarely centre on it.
+          let best=1.25;
+          for(const slot of lineupWall.slots){
+            const d=distance(player,slot.view);
+            if(d<best){best=d;lineupPoster=slot.id;}
+          }
+        }
+      }
+      canvas.dataset.arcadeLineupPoster=lineupPoster??"";
       let galleryPhotoId:string|null=null;
       if(galleryPhase==="inside"){
         ray.setFromCamera(gazePointer,camera);
@@ -6256,7 +6288,7 @@ export function createWorld(
       }
       discovery = ride && travel.speed>1 ? null : galleryPhase==="inside" ?
         (galleryPhotoId ? "gallery-photo:"+galleryPhotoId : null) :
-        aquatic === "land" ? (paperArtwork ?? gazeGame ?? layeredNearby) :
+        aquatic === "land" ? (paperArtwork ?? lineupPoster ?? gazeGame ?? layeredNearby) :
         // Preserve dive-gated tridents first, but expose the canyon discovery
         // throughout its authored swim corridor instead of suppressing it underwater.
         (trident?.id ?? nearbyCoralCairn(player,playerY,aquatic)?.id ?? (nearby === "canyon" && r === "canyon" ? "canyon" : null));
@@ -8708,6 +8740,7 @@ export function createWorld(
       tracks?.dispose();
       skiSoleVisuals.forEach(sole=>sole.dispose());
       arcadeGraffiti.dispose();
+      lineupWall.dispose();
       mysticElectricity.dispose();
       mysticForest.dispose();
       coastalRayVisual.dispose();

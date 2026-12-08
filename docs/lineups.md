@@ -118,3 +118,23 @@ artist is billed. Each flyer can play its year's playlist and be shared (`/lineu
 Sid OK'd showing both SoundCloud and Spotify playlist names (2026-12-03), except the `8==D` SoundCloud
 playlist. Each flyer lists the playlists he started that year and names the prep playlist for a show.
 SoundCloud profiles are linked only when verified, as on /concerts.
+
+## In Sid's iLand
+
+The arcade cavern carries the same 13 flyers as a poster run on its left wall, under the mural band,
+2014 nearest the entrance. To refresh them:
+
+1. `node scripts/render-cavern-lineup-posters.mjs` screenshots each gallery card on `/lineups` (fixed site
+   chrome hidden) into `public/world/arcade-cavern/lineups/<year>.jpg` (600×800) and `<year>-m.jpg`
+   (300×400 for phones).
+2. `npx tsx scripts/build-cavern-lineup-posters.ts` writes `lib/world/arcadeLineupPosters.ts` from
+   `lineupFor()` (name, vibe, colours, headliners, mix).
+3. `lib/world/arcadeLineupWall.ts` places the boards along the cave wall by arc length;
+   `components/world/worldArcadeLineupWall.ts` builds them (board, shadow, tape, poster texture).
+
+Each poster is a clickable discovery (`lineup-poster:<year>`). Inside the arcade, looking at a poster or
+standing in front of it offers "Name · year"; clicking from further away walks the player to it. The
+dialog shows the flyer, links to `/lineups#y<year>` and the year's Spotify mix, and steps ← / → through
+the years. Re-run steps 1–2 whenever a flyer changes; `tests/arcade-lineup-posters.test.ts` fails if the
+stills or data drift from `lineupFor()`. `scripts/playtest-arcade-lineup-posters.mjs` walks in, opens a
+poster and pages to the next one.
