@@ -367,25 +367,30 @@ export const trips: Trip[] = [
     country: 'French Polynesia',
     from: '2024-12-18',
     to: '2024-12-28',
-    // Islands by day from the photos' locations: Moʻorea 20–24 Dec, Bora Bora 25 Dec to the
-    // morning of 28 Dec, then Tahiti that afternoon.
+    // Islands by day from the photos' locations: Papeete market the morning of 20 Dec, Moʻorea
+    // to 24 Dec, Bora Bora 25 Dec to the morning of 28 Dec, then Tahiti that afternoon.
     stops: [
-      { name: 'Moʻorea', lat: -17.5388, lon: -149.8295, note: 'Stingrays and blacktips on a lagoon sandbar; kayaking' },
-      { name: 'Bora Bora', lat: -16.5004, lon: -151.7415, note: 'Manta rays, an eagle ray and a hawksbill on Christmas Day' },
+      { name: 'Papeete', lat: -17.5388, lon: -149.5674, note: 'Breakfast at the market before the ferry' },
+      { name: 'Moʻorea', lat: -17.5388, lon: -149.8295, note: 'A kayak sandbar of stingrays and blacktips, a hawksbill, the swing, Three Coconuts Pass and Mount Rotui' },
+      { name: 'Bora Bora', lat: -16.5004, lon: -151.7415, note: 'Manta rays, an eagle ray, a guided sandbar of blacktips, giant clams' },
       { name: 'Tahiti', lat: -17.535, lon: -149.5696, note: 'The pearl museum in Papeete, a waterfall and Point Venus' },
     ],
-    activities: ['Snorkeling', 'Kayaking'],
+    activities: ['Snorkeling', 'Kayaking', 'Hiking'],
     timeline: [
+      { date: '2024-12-20', title: 'Papeete market', text: 'A crêpe off the griddle and piles of sweet potatoes, before the ferry to Moʻorea.', stop: 'Papeete', href: '/photography/marine#papeete-market' },
       { date: '2024-12-20', to: '2024-12-24', title: 'Moʻorea', text: 'Jagged green peaks around a calm, narrow lagoon.', stop: 'Moʻorea' },
       { date: '2024-12-21', title: 'Stingrays in the lagoon', text: 'Half above the water, half below: palms up top, a stingray on the sand.', stop: 'Moʻorea', href: '/photography/marine#stingray' },
-      { date: '2024-12-23', title: 'The sandbar', text: 'Our guide stopped the boat on a sandbar and the blacktips and stingrays came to us.', stop: 'Moʻorea', href: '/photography/marine#shark' },
+      { date: '2024-12-23', title: 'Kayak to the sandbar', text: 'We paddled out across the lagoon, slid in, and the blacktips and stingrays came to us.', stop: 'Moʻorea', href: '/photography/marine#shark' },
+      { date: '2024-12-21', to: '2024-12-24', title: 'A hawksbill', text: 'Tucked into the coral, its shell the same colours as the reef.', stop: 'Moʻorea', href: '/photography/marine#hawksbill_turtle' },
+      { date: '2024-12-21', to: '2024-12-24', title: 'The swing and Three Coconuts Pass', text: 'A rope swing over the Opunohu valley, then up to the pass.', stop: 'Moʻorea', href: '/photography/marine#three-coconuts-pass' },
+      { date: '2024-12-21', to: '2024-12-24', title: 'Mount Rotui', text: 'A ridge a metre wide in places, with the lagoon laid out below.', stop: 'Moʻorea', href: '/photography/marine#rotui' },
       { date: '2024-12-25', to: '2024-12-28', title: 'Bora Bora', text: 'The same kind of island a few million years older: one eroded peak and a wide lagoon ringed by motu.', stop: 'Bora Bora' },
-      { date: '2024-12-25', title: 'Christmas Day', text: 'A hawksbill tucked into the branching coral.', stop: 'Bora Bora', href: '/photography/marine#hawksbill_turtle' },
       { date: '2024-12-26', title: 'An eagle ray', text: 'Right under me, then gone in a couple of wing-beats.', stop: 'Bora Bora', href: '/photography/marine#eagle_ray' },
       { date: '2024-12-27', title: 'Manta rays', text: 'Banking over the coral heads, close enough to fill the frame.', stop: 'Bora Bora', href: '/photography/marine#manta_ray' },
+      { date: '2024-12-27', title: 'The guided sandbar', text: 'By boat across the lagoon, blacktips crossing the white sand.', stop: 'Bora Bora', href: '/photography/marine#shark-bora-bora' },
       { date: '2024-12-28', title: 'Tahiti', text: 'The pearl museum in Papeete, a waterfall up a green valley, Point Venus and a black-sand beach.', stop: 'Tahiti', href: '/photography/marine#tahiti' },
     ],
-    summary: 'Three islands in ten days: stingrays and blacktips on a Moʻorea sandbar, manta rays and a Christmas hawksbill in Bora Bora, and black pearls in Papeete.',
+    summary: 'Three islands in ten days: a kayak sandbar of stingrays and blacktips, a hawksbill and two big hikes on Moʻorea, manta and eagle rays in Bora Bora, and black pearls in Papeete.',
     photos: [],
     status: 'draft',
     marine: true,

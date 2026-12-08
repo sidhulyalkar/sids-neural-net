@@ -7,7 +7,7 @@ import { clipKey, type MarineReelItem } from '@/src/data/marineEncounters';
 import { MomentNotes } from './MomentNotes';
 
 /** Open a clip by its clipKey (species and video). */
-type Theatre = { open: (key: string) => void; active: boolean };
+type Theatre = { open: (key: string) => void };
 const TheatreContext = createContext<Theatre | null>(null);
 
 /** Open a clip in the theatre if the page has one. */
@@ -75,7 +75,7 @@ export function MarineTheatre({
     };
   }, [index, close, step]);
 
-  const value = useMemo(() => ({ open, active: index !== null }), [open, index]);
+  const value = useMemo(() => ({ open }), [open]);
   const item = index === null ? null : items[index];
   const src = item && sequence && item.sequence ? item.sequence.video : item?.video;
 

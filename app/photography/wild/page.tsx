@@ -6,6 +6,7 @@ import { confidenceLabel, isTaxonItalic, viewerList } from '@/components/wild/it
 import { encountered, mediaFor } from '@/src/data/marineEncounters';
 import { animalsIn, monthYear, wildAnimals, wildGroups, wildPhotoCount, type WildAnimal } from '@/src/data/wildAnimals';
 import { storyFor } from '@/components/travel/places';
+import { IlandLink } from '@/components/iland/IlandLink';
 
 export const metadata: Metadata = {
   title: 'Wild Animals',
@@ -72,6 +73,7 @@ function Card({ animal, index }: { animal: WildAnimal; index: number }) {
             footage →
           </Link>
         )}
+        <IlandLink kind="wild" id={animal.id} className="mt-1.5 ml-3" />
       </figcaption>
     </figure>
   );
