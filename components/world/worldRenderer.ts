@@ -1824,6 +1824,7 @@ export function createWorld(
   canvas.dataset.bunkerPosters=String(cliffBunkers.diagnostics.posters);
   canvas.dataset.bunkerLockers=String(cliffBunkers.diagnostics.lockers);
   canvas.dataset.bunkerBanners=String(cliffBunkers.diagnostics.banners);
+  canvas.dataset.cliffTriangles=String(cliffBunkers.diagnostics.cliffTriangles);
   // A single small hanging lantern provides the cave's warm interior light.
   const lanternFloor = arcadeCaveFloorHeight(ARCADE_CAVE.lantern);
   const lanternY = lanternFloor + ARCADE_CAVE.ceilingClearance - 0.85;

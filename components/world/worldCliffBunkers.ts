@@ -7,6 +7,7 @@ import {
 } from "@/lib/world/cliffBunkers";
 import {LOCKER_ROOM_TEAMS, LOCKER_SPORTS, SPORTS_ACHIEVEMENTS, lockerSportInteractive} from "@/lib/world/lockerRoom";
 import {createLineupPosterWall} from "./worldLineupPosterWall";
+import {applyRockDetail, buildCliffBackFace, buildCliffBlocks} from "./worldCliffRock";
 
 /**
  * Cliff bunkers: the outside (a rock buttress with a sea-cave mouth, a fixed line
@@ -171,8 +172,8 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
   const posterWalls: ReturnType<typeof createLineupPosterWall>[] = [];
   let turntable: THREE.Object3D | null = null;
 
-  const rockMat = keep(new THREE.MeshStandardMaterial({color: "#ffffff", vertexColors: true, roughness: .97, flatShading: true}));
-  const stoneMat = keep(new THREE.MeshStandardMaterial({color: "#7a6f60", roughness: .95, flatShading: true}));
+  const rockMat = keep(applyRockDetail(new THREE.MeshStandardMaterial({color: "#ffffff", vertexColors: true, roughness: .9, flatShading: true})));
+  const stoneMat = keep(applyRockDetail(new THREE.MeshStandardMaterial({color: "#8f8577", roughness: .88, flatShading: true}), {scale: 3, bump: .45}));
   const tunnelMat = keep(new THREE.MeshStandardMaterial({color: "#3c3934", roughness: .95, emissive: new THREE.Color("#0d0c0b"), emissiveIntensity: .4}));
   const wallTex = keep(concreteTexture("#8b877f", 11));
   const floorTex = keep(concreteTexture("#55534e", 23, false));
@@ -443,78 +444,16 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
 
   // --- The rock face along the whole west cliff, with each bunker's mouth cut round. ---
   {
-    const F = CLIFF_FACE_RANGE, ROWS = 30, bottom = SEA_SURFACE - 3.6;
-    const cols: {z: number; base: number; lip: {x: number; y: number}}[] = [];
-    for (let z = F.z0; z <= F.z1 + 1e-9; z += F.step) cols.push({z, base: cliffFaceBaseX(z), lip: cliffLip(z)});
-    // A mouth's grid vertices are pulled onto its ellipse so the opening is round, not stepped.
-    const project = (z: number, y: number) => {
-      for (const b of CLIFF_BUNKERS) {
-        if (!inBunkerMouth(b, z, y)) continue;
-        const m = bunkerMouth(b);
-        const nz = (z - m.z) / m.rz, ny = (y - m.y) / m.ry, len = Math.hypot(nz, ny) || 1;
-        return {z: m.z + nz / len * m.rz, y: m.y + ny / len * m.ry, hole: true};
-      }
-      return {z, y, hole: false};
-    };
-    const palette = ["#8b806f", "#7d7262", "#988c78", "#6f6556", "#a19580", "#857a69"].map((c) => new THREE.Color(c));
-    const wet = new THREE.Color("#47443f"), moss = new THREE.Color("#6e7a4c"), cap = new THREE.Color("#a49882");
-    const colorAt = (z: number, y: number, top: number, out: THREE.Color) => {
-      const band = Math.floor(y / .9 + Math.sin(z * .21) * .8);
-      out.copy(palette[((band % palette.length) + palette.length) % palette.length]);
-      out.multiplyScalar(.9 + ((Math.sin(z * 7.3 + y * 3.1) + 1) * .5) * .16);
-      if (y < SEA_SURFACE + .45) out.lerp(wet, Math.min(1, (SEA_SURFACE + .45 - y) / .8));
-      if (top - y < .8 && Math.sin(z * 1.7) > .2) out.lerp(moss, .45 * (1 - (top - y) / .8));
-      return out;
-    };
-    const pos: number[] = [], col: number[] = [];
-    const tmp = new THREE.Color();
-    type V = {x: number; y: number; z: number; hole: boolean; top: number};
-    const grid: V[][] = cols.map((c) => {
-      const top = c.lip.y - .02;
-      const column: V[] = [];
-      for (let r = 0; r <= ROWS; r++) {
-        const y0 = bottom + (top - bottom) * r / ROWS;
-        const p = project(c.z, y0);
-        const base = p.hole ? cliffFaceBaseX(p.z) : c.base;
-        column.push({x: base - cliffRockOffset(p.z, p.y, top), y: p.y, z: p.z, hole: p.hole, top});
-      }
-      return column;
-    });
-    const tri = (a: V, b: V, c: V) => {
-      for (const v of [a, b, c]) {pos.push(v.x, v.y, v.z); colorAt(v.z, v.y, v.top, tmp); col.push(tmp.r, tmp.g, tmp.b);}
-    };
-    for (let k = 0; k < grid.length - 1; k++) for (let r = 0; r < ROWS; r++) {
-      const a = grid[k][r], b2 = grid[k + 1][r], c = grid[k + 1][r + 1], d = grid[k][r + 1];
-      if (a.hole && b2.hole && c.hole && d.hole) continue;
-      // Wound to face the sea (-x).
-      tri(a, b2, c); tri(a, c, d);
-    }
-    // Rounded cap from the face's top edge back over the lip to the land.
-    const capRow = (k: number, t: number): V => {
-      const c = cols[k], top = grid[k][ROWS];
-      const x = top.x + (c.lip.x - top.x) * t;
-      const y = top.y + (c.lip.y + .03 - top.y) * t + Math.sin(t * Math.PI) * .12;
-      return {x, y, z: c.z, hole: false, top: y};
-    };
-    const capPos: number[] = [], capCol: number[] = [];
-    for (let k = 0; k < cols.length - 1; k++) for (const [t0, t1] of [[0, .35], [.35, .7], [.7, 1]] as const) {
-      const a = capRow(k, t0), b2 = capRow(k + 1, t0), c = capRow(k + 1, t1), d = capRow(k, t1);
-      for (const v of [a, b2, c, a, c, d]) {
-        capPos.push(v.x, v.y, v.z);
-        tmp.copy(cap).multiplyScalar(.92 + ((Math.sin(v.z * 5.1) + 1) * .5) * .12);
-        capCol.push(tmp.r, tmp.g, tmp.b);
-      }
-    }
-    const faceGeo = new THREE.BufferGeometry();
-    faceGeo.setAttribute("position", new THREE.Float32BufferAttribute([...pos, ...capPos], 3));
-    faceGeo.setAttribute("color", new THREE.Float32BufferAttribute([...col, ...capCol], 3));
-    faceGeo.computeVertexNormals();
-    faceGeo.computeBoundingSphere();
-    keep(faceGeo);
-    const face = new THREE.Mesh(faceGeo, rockMat);
-    face.name = "west-cliff-rock-face"; face.receiveShadow = true; face.castShadow = true;
+    const F = CLIFF_FACE_RANGE;
+    const backFace = buildCliffBackFace(F), blocks = buildCliffBlocks();
+    keep(backFace.geometry); keep(blocks.geometry);
+    const face = new THREE.Mesh(backFace.geometry, rockMat);
+    face.name = "west-cliff-back-face"; face.receiveShadow = true;
     exterior.add(face);
-    faceTriangles = (pos.length + capPos.length) / 9;
+    const blockMesh = new THREE.Mesh(blocks.geometry, rockMat);
+    blockMesh.name = "west-cliff-granite-blocks"; blockMesh.receiveShadow = true; blockMesh.castShadow = true;
+    exterior.add(blockMesh);
+    faceTriangles = backFace.triangles + blocks.triangles;
     // Scree along the foot of the cliff.
     const r = rng(41);
     const screeGeo = keep(new THREE.DodecahedronGeometry(1, 0));
@@ -523,7 +462,8 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       if (CLIFF_BUNKERS.some((b) => Math.abs(z - b.z) < 1.2)) continue;
       const s2 = .35 + r() * .6;
       scree.push(new THREE.Matrix4().compose(
-        new THREE.Vector3(cliffFaceBaseX(z) - .3 - r() * .9, SEA_SURFACE - .5 + r() * .45, z),
+        new THREE.Vector3(cliffFaceBaseX(z) - cliffRockOffset(z, SEA_SURFACE) - .25 - r() * .8,
+          SEA_SURFACE - .5 + r() * .45, z),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 3, r() * 3, r() * 3)),
         new THREE.Vector3(s2 * (1 + r() * .5), s2 * (.6 + r() * .4), s2)));
     }

@@ -20,10 +20,29 @@ The bunkers are not in the menu. They are found by walking the cliff top south o
 meets the sea. A spring-fed fall pours off the cliff into the sea between the two (like McWay Falls), and
 a small stone cairn on the lip marks each way down. Standing beside a cairn offers **Downclimb**.
 
-The whole west cliff (z −93 to −28) is faced with broken, stratified rock: weathered bands, wet rock at
-the waterline, lichen near the top, scree at the foot. The rock face sits on a smoothed line that is
-never landward of the heightfield's seaward column, so it always hides the terrain's one-cell slope, and
-a rounded cap carries it back over the lip to the land.
+The whole west cliff (z −93 to −28) is jointed granite, modelled on the Salinian granite of the Big Sur
+coast: blocks split along straight fractures, some jutting out as ledges, with a darker recess behind
+them, a wet band at the waterline, faint rust streaks, lichen high up, ice plant on ledge tops and scree
+at the foot. The face sits on a smoothed line that is never landward of the heightfield's seaward column,
+so it always hides the terrain's one-cell slope, and a rounded cap carries it back over the lip to the land.
+
+### How the rock is drawn
+
+- **Blocks** (`cliffRockBlocks`, `lib/world/cliffBunkers.ts`): a staggered Voronoi layout on the face
+  (2.3 × 3.2 m cells) with a 9 cm joint between neighbours. Each cell is a convex polygon, clipped to the
+  cliff, the lip and the grooves, and gets its own protrusion (0.2–1.65 m), tilt and one fracture crease
+  that folds its front into a ridge or a valley. Tests check the blocks are convex, never overlap and stay
+  under the lip.
+- **Grooves**: no blocks in the climbing chimney at each bunker (2.3 m wide) or the falls gully, so the
+  climber and the water sit in a recess.
+- **Mesh** (`components/world/worldCliffRock.ts`): each block is an extruded prism with a bevelled front;
+  behind them a recessed back face carries the round mouths and the cap. Colour is baked per face by role
+  (front, bevel, side wall, underside, ledge top), which gives the depth without lights. Flat shading keeps
+  every facet crisp. About 25k triangles in two draw calls.
+- **Grain** (`applyRockDetail`): a small shader patch adds world-space bump and speckle that fade out past
+  ~60 m, and makes the rock glossy below the waterline.
+- `scripts/capture-west-cliff.mjs` saves four fixed shots (cliff top, over the lip, mid-face, at the mouth)
+  for before/after review.
 
 ## How a visit works
 
@@ -43,9 +62,9 @@ beside that anchor. `scripts/playtest-cliff-bunkers.mjs` walks both rooms end to
 ## Geometry
 
 The island terrain is one 142×132 heightfield, so the cliff is a single steep cell between two vertex
-columns. The rock face covers that cell along the whole coast; each mouth is an elliptical hole in it
-(grid vertices are pulled onto the ellipse so the edge is round), framed by broken rock, with a short dark
-rock throat behind it. The tunnel runs from the mouth to a concrete room (8.2 × 7.2 × 3.4 m) carved into the mountain
+columns. The rock face covers that cell along the whole coast; each mouth is an elliptical hole in the back
+face (grid vertices are pulled onto the ellipse so the edge is round) at the foot of its chimney, framed by
+broken rock, with a short dark rock throat behind it. The tunnel runs from the mouth to a concrete room (8.2 × 7.2 × 3.4 m) carved into the mountain
 behind, with at least 1.5 m of rock over every point of the roof (tested). The heightfield slope still
 passes through the tunnel a little way in: from outside a dark backing hides it, and the step in is under
 the fade. From inside the room the mouth stays the original concrete tunnel. Interiors render only while

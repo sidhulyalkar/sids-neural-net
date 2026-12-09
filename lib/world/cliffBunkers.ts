@@ -113,12 +113,15 @@ export function cliffLip(z: number) {
   return {x, y: terrainHeight(x, z)};
 }
 
+export function cliffHash(i: number, j: number) {
+  return hash2(i, j);
+}
 function hash2(i: number, j: number) {
   let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
-function valueNoise(x: number, y: number) {
+export function valueNoise(x: number, y: number) {
   const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
   const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
   const a = hash2(i, j), b = hash2(i + 1, j), c = hash2(i, j + 1), d = hash2(i + 1, j + 1);
@@ -133,24 +136,178 @@ export function inBunkerMouth(b: {z: number; floorY: number}, z: number, y: numb
   return ((z - m.z) / (m.rz + grow)) ** 2 + ((y - m.y) / (m.ry + grow)) ** 2 < 1;
 }
 /**
- * How far the rock bulges out to sea at (z, y): blocky strata plus broken buttresses, 0–0.55 m.
- * Smooth where a bunker's climber goes down and right around each mouth; flush at the lip so the
- * face meets its cap.
+ * Jointed granite, after the Big Sur and Point Reyes sea cliffs: the rock breaks along joint sets
+ * into big blocks, and waves pick the joints out as cracks, chimneys and sea caves.
+ *
+ * Each block is a solid: a Voronoi cell (stretched tall, ≈2.3 × 3.2 m, rows staggered like courses of
+ * stone) shrunk to leave a joint, extruded out to sea by its own amount and tilted a little. Blocks
+ * stand in front of a recessed back face, so joints are straight-edged gaps with real side walls.
+ * Blocks are left out where the climber goes down, around each cave mouth and down the falls gully.
  */
-export function cliffRockOffset(z: number, y: number, lipY: number) {
-  const strata = Math.floor(y / .9 + valueNoise(z * .35, 3) * 1.5);
-  const ledge = hash2(strata, Math.floor(z / 1.7 + strata * .37)) * .28;
-  const n = valueNoise(z * .9, y * .7) * .22 + valueNoise(z * 2.3, y * 1.9) * .08;
-  let offset = ledge + n;
-  offset *= smooth((lipY - y) / .6);
-  for (const spec of BUNKER_SPECS) {
-    const dz = Math.abs(z - spec.z);
-    const floorY = SEA_SURFACE + BUNKER_ROOM.floorAboveSea;
-    const climb = smooth((dz - .45) / .6);
-    offset *= y > floorY - .4 ? climb : 1;
-    if (inBunkerMouth({z: spec.z, floorY}, z, y, .45)) offset = Math.min(offset, .03);
+export const CLIFF_ROCK = {cellZ: 2.3, cellY: 3.2, joint: .09, bevel: .11, maxOffset: 2.1, minOffset: .18} as const;
+const FALLS_Z = (BUNKER_SPECS[0].z + BUNKER_SPECS[1].z) / 2;
+const CLIFF_BOTTOM = SEA_SURFACE - 3.6;
+
+type P2 = {z: number; y: number};
+export type RockBlock = Readonly<{
+  /** Stable id: cell index plus piece (a cell split by a groove becomes two pieces). */
+  id: string; cell: number; tone: number;
+  seed: P2;
+  /** Convex outline in (z, y), counter-clockwise. */
+  poly: readonly P2[];
+  /** Protrusion to sea at the seed, and its tilt per metre of z and y. */
+  offset: number; tiltZ: number; tiltY: number;
+  /** A fracture across the face: line through (z, y) with unit normal n; each side folds by its own slope. */
+  crease: Readonly<{z: number; y: number; nz: number; ny: number; a: number; b: number}>;
+}>;
+
+function rockSeed(cu: number, cv: number): P2 {
+  const R = CLIFF_ROCK;
+  const pu = cu + .15 + hash2(cu, cv) * .7 + (cv % 2 ? .35 : 0);
+  const pv = cv + .2 + hash2(cv * 7 + 3, cu * 13 - 5) * .6;
+  return {z: pu * R.cellZ, y: pv * R.cellY};
+}
+/** Keep the side of a convex polygon where (p - o)·n <= 0. */
+export function clipHalf(poly: readonly P2[], oz: number, oy: number, nz: number, ny: number): P2[] {
+  const out: P2[] = [];
+  const side = (p: P2) => (p.z - oz) * nz + (p.y - oy) * ny;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], sa = side(a), sb = side(b);
+    if (sa <= 0) out.push(a);
+    if ((sa < 0 && sb > 0) || (sa > 0 && sb < 0)) {
+      const t = sa / (sa - sb);
+      out.push({z: a.z + (b.z - a.z) * t, y: a.y + (b.y - a.y) * t});
+    }
   }
-  return Math.max(0, offset);
+  return out;
+}
+const polyArea = (poly: readonly P2[]) => {
+  let a = 0;
+  for (let i = 0; i < poly.length; i++) {const p = poly[i], q = poly[(i + 1) % poly.length]; a += p.z * q.y - q.z * p.y;}
+  return a / 2;
+};
+
+/** Grooves cut through the blocks: the climbing chimney above each mouth, and the falls gully. */
+function rockGrooves() {
+  const floorY = SEA_SURFACE + BUNKER_ROOM.floorAboveSea;
+  return [
+    ...BUNKER_SPECS.map((b) => ({z: b.z, half: BUNKER_ROOM.tunnelHalfWidth + .3, fromY: CLIFF_BOTTOM})),
+    {z: FALLS_Z, half: .95, fromY: CLIFF_BOTTOM},
+  ].map((g) => ({...g, floorY}));
+}
+
+const blockCache = new Map<number, RockBlock[]>();
+function cellBlocks(cu: number, cv: number): RockBlock[] {
+  const key = cu * 4096 + cv;
+  const hit = blockCache.get(key);
+  if (hit) return hit;
+  const R = CLIFF_ROCK, seed = rockSeed(cu, cv);
+  let poly: P2[] = [
+    {z: seed.z - R.cellZ * 2, y: seed.y - R.cellY * 2}, {z: seed.z + R.cellZ * 2, y: seed.y - R.cellY * 2},
+    {z: seed.z + R.cellZ * 2, y: seed.y + R.cellY * 2}, {z: seed.z - R.cellZ * 2, y: seed.y + R.cellY * 2},
+  ];
+  for (let du = -2; du <= 2; du++) for (let dv = -2; dv <= 2; dv++) {
+    if (!du && !dv) continue;
+    const nb = rockSeed(cu + du, cv + dv);
+    const nz = nb.z - seed.z, ny = nb.y - seed.y, len = Math.hypot(nz, ny);
+    // Bisector moved half a joint toward this seed.
+    const t = .5 - R.joint / 2 / len;
+    poly = clipHalf(poly, seed.z + nz * t, seed.y + ny * t, nz, ny);
+    if (poly.length < 3) break;
+  }
+  const pieces: P2[][] = [];
+  if (poly.length >= 3) {
+    const zs = poly.map((p) => p.z);
+    const zMin = Math.min(...zs), zMax = Math.max(...zs);
+    // Stay inside the faced stretch of coast, above the sea floor and below the lip.
+    poly = clipHalf(poly, CLIFF_FACE_RANGE.z0 + .4, 0, -1, 0);
+    poly = clipHalf(poly, CLIFF_FACE_RANGE.z1 - .4, 0, 1, 0);
+    poly = clipHalf(poly, 0, CLIFF_BOTTOM, 0, -1);
+    let lipTop = Infinity;
+    for (let t = 0; t <= 1.0001; t += .2) lipTop = Math.min(lipTop, cliffLip(zMin + (zMax - zMin) * t).y - .14);
+    poly = clipHalf(poly, 0, lipTop, 0, 1);
+    let work: P2[][] = poly.length >= 3 ? [poly] : [];
+    for (const g of rockGrooves()) {
+      const next: P2[][] = [];
+      for (const piece of work) {
+        const pz = piece.map((p) => p.z);
+        if (Math.max(...pz) < g.z - g.half || Math.min(...pz) > g.z + g.half) {next.push(piece); continue;}
+        const left = clipHalf(piece, g.z - g.half, 0, 1, 0), right = clipHalf(piece, g.z + g.half, 0, -1, 0);
+        if (left.length >= 3) next.push(left);
+        if (right.length >= 3) next.push(right);
+      }
+      work = next;
+    }
+    for (const piece of work) if (Math.abs(polyArea(piece)) > .18) pieces.push(polyArea(piece) < 0 ? piece.reverse() : piece);
+  }
+  const cell = cu * 7919 + cv;
+  const h = (k: number) => hash2(cell * 31 + k, cell ^ (k * 977));
+  const swell = (valueNoise(seed.z * .07 + 11, 2) - .35) * 1.1;
+  // Mostly modest blocks, the odd one jutting well out.
+  const offset = Math.max(R.minOffset, Math.min(R.maxOffset - .45, .22 + h(3) ** 1.6 * 1.35 + swell));
+  const angle = h(6) * Math.PI;
+  const fold = (h(7) - .5) * .7;
+  const blocks = pieces.map((piece, i) => {
+    let cz = 0, cy = 0;
+    for (const p of piece) {cz += p.z; cy += p.y;}
+    cz /= piece.length; cy /= piece.length;
+    return {
+      id: `${cell}:${i}`, cell, tone: h(5), seed, poly: piece, offset,
+      tiltZ: (h(1) - .5) * .3, tiltY: (h(2) - .5) * .2 - .05,
+      // Folding both sides the same way makes a ridge (fold < 0) or a valley (fold > 0).
+      crease: {z: cz + (h(8) - .5) * .5, y: cy + (h(9) - .5) * .5, nz: Math.cos(angle), ny: Math.sin(angle),
+        a: fold * (.7 + h(10) * .6), b: fold * (.7 + h(11) * .6)},
+    };
+  });
+  blockCache.set(key, blocks);
+  return blocks;
+}
+
+/** Every block on the west cliff. */
+export function cliffRockBlocks(): RockBlock[] {
+  const R = CLIFF_ROCK, out: RockBlock[] = [];
+  const u0 = Math.floor(CLIFF_FACE_RANGE.z0 / R.cellZ) - 1, u1 = Math.ceil(CLIFF_FACE_RANGE.z1 / R.cellZ) + 1;
+  const v0 = Math.floor(CLIFF_BOTTOM / R.cellY) - 1, v1 = Math.ceil(16 / R.cellY) + 1;
+  for (let cu = u0; cu <= u1; cu++) for (let cv = v0; cv <= v1; cv++) out.push(...cellBlocks(cu, cv));
+  return out;
+}
+
+/** A block's protrusion to sea at (z, y) on its front face, metres. */
+export function rockBlockOffset(b: RockBlock, z: number, y: number) {
+  const c = b.crease, d = (z - c.z) * c.nz + (y - c.y) * c.ny;
+  const fold = d >= 0 ? -c.a * d : c.b * d;
+  return Math.max(.05, Math.min(CLIFF_ROCK.maxOffset,
+    b.offset + b.tiltZ * (z - b.seed.z) + b.tiltY * (y - b.seed.y) + fold));
+}
+function insidePoly(poly: readonly P2[], z: number, y: number) {
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    if ((b.z - a.z) * (y - a.y) - (b.y - a.y) * (z - a.z) < 0) return false;
+  }
+  return true;
+}
+/** Gentle relief of the recessed back face (what shows in joints, grooves and the gully). */
+export function cliffBackOffset(z: number, y: number) {
+  return valueNoise(z * .8, y * .8) * .1;
+}
+
+export type CliffRockSample = {offset: number; block: RockBlock | null};
+/** What the rock is at (z, y): the block there (and its front's protrusion) or the back face. */
+export function cliffRockSample(z: number, y: number): CliffRockSample {
+  const R = CLIFF_ROCK;
+  const iu = Math.floor(z / R.cellZ), iv = Math.floor(y / R.cellY);
+  let best: [number, number] = [iu, iv], d1 = Infinity;
+  for (let du = -1; du <= 1; du++) for (let dv = -1; dv <= 1; dv++) {
+    const s = rockSeed(iu + du, iv + dv), d = Math.hypot(z - s.z, y - s.y);
+    if (d < d1) {d1 = d; best = [iu + du, iv + dv];}
+  }
+  for (const b of cellBlocks(best[0], best[1]))
+    if (insidePoly(b.poly, z, y)) return {offset: rockBlockOffset(b, z, y), block: b};
+  return {offset: cliffBackOffset(z, y), block: null};
+}
+/** How far the rock stands out to sea at (z, y), metres, 0 to CLIFF_ROCK.maxOffset. */
+export function cliffRockOffset(z: number, y: number) {
+  return cliffRockSample(z, y).offset;
 }
 
 function buildBunker(spec: (typeof BUNKER_SPECS)[number]): CliffBunker {

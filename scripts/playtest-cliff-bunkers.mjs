@@ -124,6 +124,9 @@ try{
   await visit(page,"locker-room",{room:"Locker Room",id:"locker:skiing",view:skiLocker.view,
     prompt:"Skiing",title:"Skiing",door:{x:sports.room.x0+.5,z:sports.z}});
   assert.equal(await data(page,"bunkerBannersLoaded"),"3");
+  // The jointed granite face stays a light mesh.
+  evidence.cliffTriangles=Number(await data(page,"cliffTriangles"));
+  assert.ok(evidence.cliffTriangles>2000&&evidence.cliffTriangles<40000,`cliff triangles ${evidence.cliffTriangles}`);
   assert.deepEqual(errors,[]);
   console.log("CLIFF BUNKERS PASS",JSON.stringify(evidence));
 }catch(error){

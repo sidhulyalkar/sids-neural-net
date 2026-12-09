@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {existsSync} from "node:fs";
 import test from "node:test";
 import {
-  BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_FALLS, LOCKER, bunkerMouth, cliffFaceBaseX, cliffLip,
+  BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_ROCK, cliffRockBlocks, cliffRockSample, rockBlockOffset, CLIFF_FALLS, LOCKER, bunkerMouth, cliffFaceBaseX, cliffLip,
   cliffRockOffset, inBunkerMouth, bunkerAtDoor, bunkerAtMouth, bunkerById, bunkerClimbPose, bunkerConstrain,
   bunkerHatchNear, bunkerObstacles, bunkerStepWalk, cliffCell, listeningRoomFurniture, listeningRoomPosterSlots,
   lockerRoomLayout,
@@ -171,6 +171,10 @@ test("a fall pours off the cliff into the sea between the two bunkers", () => {
   assert.ok(CLIFF_FALLS.top - SEA_SURFACE > 8, "falls from the cliff top");
   assert.ok(isWater({x: CLIFF_FALLS.x, z: CLIFF_FALLS.z}), "lands in the sea, not on rock");
   assert.ok(!isWater({x: CLIFF_FALLS.lipX + .1, z: CLIFF_FALLS.z}), "leaves from dry land");
+  // It drops down a gully: no rock stands out in front of the water.
+  for (let dz = -CLIFF_FALLS.width / 2; dz <= CLIFF_FALLS.width / 2; dz += .1)
+    for (let y = SEA_SURFACE; y < CLIFF_FALLS.top; y += .3)
+      assert.ok(cliffFaceBaseX(CLIFF_FALLS.z + dz) - cliffRockOffset(CLIFF_FALLS.z + dz, y) > CLIFF_FALLS.x + .05);
 });
 
 test("the rock face runs the whole west cliff and always covers the island's slope", () => {
@@ -183,23 +187,57 @@ test("the rock face runs the whole west cliff and always covers the island's slo
     // Big Sur-tall where the bunkers are, still a cliff at the ends.
     assert.ok(lip.y - SEA_SURFACE > 2, `cliff height at ${z.toFixed(1)}`);
   }
-  // Rough everywhere else, but never more than half a metre proud of the face.
-  let rough = 0, samples = 0;
-  for (let z = CLIFF_FACE_RANGE.z0; z <= CLIFF_FACE_RANGE.z1; z += .37)
-    for (let y = SEA_SURFACE - 3; y < 10; y += .41) {
-      const o = cliffRockOffset(z, y, 12);
-      assert.ok(o >= 0 && o <= .6);
-      if (o > .15) rough++;
+  // Jointed blocks everywhere else, never more than CLIFF_ROCK.maxOffset proud of the face.
+  let blocked = 0, deep = 0, joints = 0, samples = 0;
+  for (let z = CLIFF_FACE_RANGE.z0 + 1; z <= CLIFF_FACE_RANGE.z1 - 1; z += .23)
+    for (let y = SEA_SURFACE - 3; y < 8; y += .29) {
+      const s = cliffRockSample(z, y);
+      assert.ok(s.offset >= 0 && s.offset <= CLIFF_ROCK.maxOffset);
+      if (s.block) blocked++; else joints++;
+      if (s.offset > 1) deep++;
       samples++;
     }
-  assert.ok(rough / samples > .3, "the face is broken rock, not a flat wall");
+  assert.ok(blocked / samples > .6, `the face is mostly granite blocks (${(blocked / samples).toFixed(2)})`);
+  assert.ok(deep > 300, `blocks stand a metre or more proud in places (${deep})`);
+  assert.ok(joints / samples > .05 && joints / samples < .4, `joints and grooves cut between them (${(joints / samples).toFixed(2)})`);
+});
+
+test("granite blocks are clean convex solids that never overlap", () => {
+  const blocks = cliffRockBlocks();
+  assert.ok(blocks.length > 120 && blocks.length < 500, `${blocks.length} blocks`);
+  for (const b of blocks) {
+    assert.ok(b.poly.length >= 3);
+    for (let i = 0; i < b.poly.length; i++) {
+      const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length], r = b.poly[(i + 2) % b.poly.length];
+      const cross = (q.z - p.z) * (r.y - q.y) - (q.y - p.y) * (r.z - q.z);
+      assert.ok(cross >= -1e-9, `block ${b.id} is convex and counter-clockwise`);
+      assert.ok(p.y < cliffLip(p.z).y - .1, `block ${b.id} stays under the lip`);
+      assert.ok(p.z >= CLIFF_FACE_RANGE.z0 && p.z <= CLIFF_FACE_RANGE.z1);
+      const off = rockBlockOffset(b, p.z, p.y);
+      assert.ok(off > 0 && off <= CLIFF_ROCK.maxOffset);
+    }
+  }
+  // Any point is in at most one block, so faces never z-fight.
+  for (let z = -80; z <= -50; z += .31) for (let y = 0; y < 8; y += .37) {
+    let inside = 0;
+    for (const b of blocks) {
+      let ok = true;
+      for (let i = 0; i < b.poly.length && ok; i++) {
+        const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length];
+        if ((q.z - p.z) * (y - p.y) - (q.y - p.y) * (z - p.z) < 0) ok = false;
+      }
+      if (ok) inside++;
+    }
+    assert.ok(inside <= 1, `(${z.toFixed(2)}, ${y.toFixed(2)}) is in ${inside} blocks`);
+  }
 });
 
 test("the climbing line is clean rock and each mouth is a round opening", () => {
   for (const b of CLIFF_BUNKERS) {
     for (let y = b.floorY; y < b.buttress.top - .3; y += .2) {
-      assert.ok(cliffRockOffset(b.z, y, b.buttress.top) < .05, `${b.id} climb line clear at y=${y.toFixed(1)}`);
-      assert.ok(cliffRockOffset(b.z + .3, y, b.buttress.top) < .12, `${b.id} beside the climb line at y=${y.toFixed(1)}`);
+      assert.ok(cliffRockOffset(b.z, y) < .12, `${b.id} climb line clear at y=${y.toFixed(1)}`);
+      assert.ok(cliffRockOffset(b.z + .3, y) < .12, `${b.id} beside the climb line at y=${y.toFixed(1)}`);
+      assert.ok(cliffRockOffset(b.z - .8, y) < .12, `${b.id} chimney is wide enough at y=${y.toFixed(1)}`);
     }
     const m = bunkerMouth(b);
     assert.ok(m.y - m.ry <= b.floorY + .05 && m.y + m.ry >= b.floorY + 2.1, `${b.id} mouth is tall enough to walk in`);
