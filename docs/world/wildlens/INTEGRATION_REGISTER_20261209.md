@@ -8,3 +8,6 @@ Base WildLens #255 d6e2f5b1c684b32d847dc4decee62b289d39646c; port #256 377ff0400
 - The incoming branch intentionally relocates lineup posters to the listening room, replaces arcade murals with game panels, moves Shasta art and sports crests; these are #256 source changes, not independently approved for production.
 - Run exact-head typecheck, lint, full unit suite, build, photography archive normal/fallback, activity/cairn <100 draws, habitat <320k, cliff/bunker navigation, arcade panel interaction, mobile snorkeling and WildLens positive pika. Actual sea lion positive remains open; no implied rainforest registration. 
 - Astra remains reserved for sloth/macaw anatomy and facial rig; do not overwrite pending geometry. Use existing current handoff entry point. Production and Visual Cortex media release require owner approval.
+
+## Added integrated qualification gate
+Extend the existing Arcade Cavern Artwork Review workflow with cliff/locker/poster unit tests, both real bunker walkthroughs, artifact collection, and camera lockout/re-entry assertions. Fresh execution pending. The existing activity budget gate remains independent and unchanged. No tests were skipped or softened.

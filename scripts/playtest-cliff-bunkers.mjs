@@ -66,7 +66,7 @@ async function prompt(page,text){
 }
 
 async function visit(page,id,exhibit){
-  await page.goto(base+"?bunker="+id,{waitUntil:"domcontentloaded"});
+  await page.goto(base+"?bunker="+id+"&wildlens=1",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.drawCalls)>0,null,{timeout:120000});
   await page.waitForFunction(k=>document.querySelector("canvas")?.dataset.bunkerDiscovery==="bunker:"+k,id,{timeout:60000});
   await page.waitForTimeout(900);
@@ -78,6 +78,9 @@ async function visit(page,id,exhibit){
   await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="inside",null,{timeout:20000});
   await page.waitForTimeout(1400);
   await shot(page,`${id}-03-inside.png`);
+  const camera=page.getByRole("group",{name:"WildLens alpine pilot"}).getByRole("button",{name:"Camera",exact:true});
+  assert.ok(!(await camera.isVisible()) || !(await camera.isEnabled()),"WildLens cannot open inside a bunker");
+  assert.notEqual(await data(page,"wildlensActive"),"true","WildLens lens remains inactive inside bunker");
   const label=await page.locator("p",{hasText:exhibit.room}).first().isVisible();
   assert.ok(label,"location label names the room");
   const dirs=await calibrate(page);
@@ -106,6 +109,8 @@ async function visit(page,id,exhibit){
   await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="outside",null,{timeout:25000});
   await page.waitForTimeout(700);
   assert.equal(await data(page,"caveLayer"),"surface");
+  await camera.waitFor({state:"visible",timeout:15000});
+  await page.waitForFunction(()=>{const group=document.querySelector('[aria-label="WildLens alpine pilot"]');return Array.from(group?.querySelectorAll("button")??[]).some(b=>b.textContent?.trim()==="Camera"&&!b.disabled);},null,{timeout:15000});
   await shot(page,`${id}-07-back-on-top.png`);
 }
 
