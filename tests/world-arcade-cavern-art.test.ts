@@ -12,12 +12,14 @@ import {SHASTA_PHOTOS,NATURE_PHOTOS,CAVERN_GAME_ART,CAVERN_GAME_PANEL_ART,CAVERN
 test("Arcade cavern is the games room: game covers, nature photos and Shasta only",()=>{
  assert.deepEqual(validateArcadeArtManifest(ARCADE_CAVERN_MURALS),[]);
  assert.deepEqual(ARCADE_CAVERN_MURALS.map(m=>m.id),[
-  "wild-places-scenic-wall","my-games-gallery","wild-places-rear","shasta-rear-portrait",
+  "wild-places-scenic-wall","my-games-gallery","shasta-portrait",
  ]);
  assert.deepEqual([...new Set(ARCADE_CAVERN_MURALS.map(m=>m.theme))].sort(),
   ["game-gallery","nature-gallery","shasta"]);
- assert.equal(ARCADE_CAVERN_MURALS.some(m=>m.surface==="left"),false,
-  "the left wall stays bare rock now the fan art and flyers moved out");
+ assert.deepEqual(ARCADE_CAVERN_MURALS.filter(m=>m.surface==="left").map(m=>m.id),["shasta-portrait"],
+  "the left wall holds only Shasta's photo, by the entrance");
+ assert.equal(ARCADE_CAVERN_MURALS.some(m=>m.surface==="back"),false,
+  "the back wall is left to uniRico's description boards");
  const games=ARCADE_CAVERN_MURALS.find(m=>m.theme==="game-gallery")!;
  assert.equal(games.surface,"right");
  assert.deepEqual(games.tags,["UNICORN STAMPEDE","UNIRICO","STRETCHICORN"]);
@@ -50,15 +52,10 @@ test("No anime, comedy, fandom or generated mural art ships with the cavern",()=
  assert.deepEqual(Object.keys(ARCADE_MURAL_ART_ASSETS),["shasta"]);
 });
 
-test("Rear photographs clear the centre game panel",()=>{
- for(const id of ["shasta-rear-portrait","wild-places-rear"]){
-  const m=ARCADE_CAVERN_MURALS.find(x=>x.id===id)!;
-  assert.ok(m.u0!==undefined&&m.u1!==undefined);
-  const edge=id==="shasta-rear-portrait"?m.u1!:m.u0!;
-  const x=16+(edge-.5)*12.45;
-  assert.ok(id==="shasta-rear-portrait"?x<13.65:x>18.35,
-   "portrait edge must clear center arcade game by more than half a meter");
- }
+test("Shasta's photo stays clear of Stretchicorn's bay and boards",()=>{
+ const m=ARCADE_CAVERN_MURALS.find(x=>x.id==="shasta-portrait")!;
+ assert.ok(m.z1< -74.2,"well toward the entrance from the game boards");
+ assert.equal(validateCavernMural(m),null);
 });
 test("Curved graffiti is projected into interior of exact 17-shell ring segments",()=>{
  for(let index=0;index<=16;index++){
@@ -123,7 +120,7 @@ test("No invalid, clipping, nonfinite or game-occluding mural descriptors",()=>{
  assert.match(validateCavernMural({...first,z1:-62})!,/bounds/);
  assert.match(validateCavernMural({...first,z1:-66})!,/sightline/);
  assert.match(validateCavernMural({...first,v1:NaN})!,/nonfinite/);
- const rear=ARCADE_CAVERN_MURALS.find(m=>m.id==="shasta-rear-portrait")!;
+ const rear={id:"rear-test",theme:"shasta" as const,surface:"back" as const,z0:-63.32,z1:-63.32,u0:0,u1:.31,v0:.12,v1:.6,title:"T",tags:["T"]};
  assert.equal(validateCavernMural(rear),null);
  assert.match(validateCavernMural({...rear,u0:.30,u1:.70})!,/overlap/);
  assert.match(validateCavernMural({...rear,u1:1.2})!,/invalid back patch/);

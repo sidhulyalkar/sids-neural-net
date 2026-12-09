@@ -302,17 +302,18 @@ export function createWorldArcadeGraffiti(scene:THREE.Scene,three:ArcadeThree,
  // on the separate poster-gallery wall. All meshes share the cave shell
  // sampler and remain non-raycast; the original invisible gameplay target
  // boxes retain exclusive selection/interaction responsibilities.
+ // Each game's title screen fills as much of its bay as the carved rock allows (~3.5 x 2.4 m).
  const plaquePositions=[
-  {surface:"left" as const,z0:-68.62,z1:-65.38},
-  {surface:"back" as const,z0:-63.32,z1:-63.32,
-   range:[.391,.609] as const},
-  {surface:"right" as const,z0:-68.62,z1:-65.38},
+  {surface:"left" as const,z0:-68.74,z1:-65.26,v0:.19,v1:.633},
+  {surface:"back" as const,z0:-63.32,z1:-63.32,v0:.14,v1:.58,
+   range:[.36,.64] as const},
+  {surface:"right" as const,z0:-68.74,z1:-65.26,v0:.19,v1:.633},
  ];
  const plaqueWalls=plaquePositions.map((p,index)=>{
   const blank=emptyPaint(three);
   textures.push(blank.paint,blank.glow);
   const wall=surfaceMesh(p.surface,p.z0,p.z1,
-   .24,.585,blank.paint,"arcade-game-cover-"+index,three,
+   p.v0,p.v1,blank.paint,"arcade-game-cover-"+index,three,
    p.surface==="back"?24:28,12,blank.glow,stone.texture,
    "range" in p?p.range:undefined);
   (wall.material as THREE.MeshStandardMaterial).emissiveIntensity=.06;

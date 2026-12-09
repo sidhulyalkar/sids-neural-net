@@ -32,7 +32,8 @@ export function createShastaPhotoStencil(
  fade.addColorStop(.97,"rgba(255,255,255,.21)");
  fade.addColorStop(1,"rgba(255,255,255,0)");
  p.fillStyle=fade;p.fillRect(0,0,photo.width,photo.height);
- c.drawImage(photo,446,34,507,584);
+ // Centred: the photograph is the whole piece now.
+ c.drawImage(photo,258,34,507,584);
  // True alpha in irregular small holes makes the photo read as worn
  // pigment. The holes are deliberate and stay away from Shasta's face.
  let seed=0x5a57a121;
@@ -40,8 +41,8 @@ export function createShastaPhotoStencil(
   return(seed>>>0)/4294967296;};
  c.save();c.globalCompositeOperation="destination-out";
  for(let i=0;i<390;i++){
-  const x=420+rnd()*565,y=40+rnd()*545;
-  if(x>594&&x<869&&y<303)continue;
+  const x=232+rnd()*565,y=40+rnd()*545;
+  if(x>406&&x<681&&y<303)continue;
   const size=.5+rnd()*1.85;
   c.fillStyle="rgba(0,0,0,"+(.09+rnd()*.40)+")";
   c.beginPath();c.ellipse(x,y,size,size*(.4+rnd()*.7),

@@ -9,6 +9,7 @@ import {GROVE_HALFPIPE,HALFPIPE_GRIND_END_MARGIN,groveHalfpipeSurface,captureHal
 import {halfpipeStallPose,skateSurfaceContact,onSkateTransition,advanceHalfpipeStance} from "./halfpipeSkateContact";
 import {createGroveHalfpipe} from "./worldGroveHalfpipe";
 import {createCliffBunkers} from "./worldCliffBunkers";
+import {createArcadeGamePanels} from "./worldArcadeGamePanels";
 import {BUNKER_CLIMB_SECONDS,bunkerAtDoor,bunkerAtMouth,bunkerById,bunkerClimbPose,bunkerHatchNear,bunkerObstacles,bunkerStepWalk,BUNKER_READ_DISTANCE,type BunkerId} from "@/lib/world/cliffBunkers";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
 import {worldFrameDelta,advanceApproach} from "@/lib/world/frameTiming";
@@ -1490,6 +1491,17 @@ export function createWorld(
   const arms = [-1, 1].map((side) =>
     mesh(cylinder, jacket, [side * 0.38, 1.03, 0], [0.12, 0.6, 0.12], bodyRoot),
   );
+  // Climbing shoes: downturned toe, rubber rand and sole. Worn only on the cliff-bunker climbs.
+  const climbShoeUpper=mat("#e0602c"),climbShoeRubber=mat("#1c1e21"),climbShoeStrap=mat("#f2d24a");
+  const climbShoes=legs.map(()=>{
+    const shoe=new THREE.Group();shoe.name="climbing-shoe";
+    mesh(boxGeo,climbShoeUpper,[0,.055,.02],[.205,.12,.3],shoe);
+    mesh(boxGeo,climbShoeRubber,[0,-.008,.035],[.215,.045,.34],shoe);
+    mesh(boxGeo,climbShoeRubber,[0,.025,.19],[.18,.075,.07],shoe);
+    mesh(boxGeo,climbShoeStrap,[0,.1,.04],[.215,.035,.07],shoe);
+    shoe.visible=false;shoe.traverse(o=>{o.castShadow=false;});
+    bodyRoot.add(shoe);return shoe;
+  });
   // Lightweight snorkel kit appears only in water so swimming reads immediately.
   const snorkel = new THREE.Group();
   bodyRoot.add(snorkel);
@@ -1796,6 +1808,11 @@ export function createWorld(
   canvas.dataset.arcadeGraffitiMurals=String(arcadeGraffiti.diagnostics.murals);
   canvas.dataset.arcadeGraffitiDrawCalls=String(arcadeGraffiti.diagnostics.drawCalls);
   canvas.dataset.arcadeGraffitiTriangles=String(arcadeGraffiti.diagnostics.triangles);
+  // Description boards beside each arcade game bay, written from the games' READMEs.
+  const gamePanels=createArcadeGamePanels(scene);
+  const gamePanelTargets=new Set<THREE.Object3D>(gamePanels.targets);
+  markerObjects.push(...gamePanels.targets);
+  canvas.dataset.arcadeGamePanels=String(gamePanels.slots.length);
   // Hidden cliff bunkers on the west coast: the Listening Room (music) and the Locker Room (sports).
   const cliffBunkers=createCliffBunkers(scene,window.matchMedia("(max-width: 767px)").matches,{
     onPostersReady:loaded=>{canvas.dataset.bunkerPostersLoaded=String(loaded);},
@@ -3999,13 +4016,21 @@ export function createWorld(
       }
       return;
     }
-    const marker = ray.intersectObjects(markerObjects.filter(o=>!bunkerTargets.has(o)))[0];
+    // Game boards answer only from inside the cavern; outside they must not shadow markers behind the rock.
+    const inArcadeNow=caveLayer==="arcade"&&arcadeInside(player);
+    const marker = ray.intersectObjects(markerObjects.filter(o=>!bunkerTargets.has(o)&&(inArcadeNow||!gamePanelTargets.has(o))))[0];
     if (marker && marker.distance < 55) {
       const discoveryId = discoveryForHit(marker);
       if(discoveryId?.startsWith("gallery-paper:")){
         if(caveLayer==="paper"&&paperCaveInside(player))
           callbacks.onInteract(discoveryId);
         else if(!mobileJoysticks.enabled||e.pointerType==="mouse")destination={x:-20,z:-34};
+        return;
+      }
+      if(discoveryId?.startsWith("game-panel:")){
+        const slot=gamePanels.slotFor(discoveryId);
+        if(slot&&inArcadeNow&&distance(player,slot.view)<3.4)callbacks.onInteract("game:"+slot.gameIndex);
+        else if(slot&&(!mobileJoysticks.enabled||e.pointerType==="mouse"))destination={...slot.view};
         return;
       }
       if (discoveryId?.startsWith("game:")) {
@@ -5731,6 +5756,16 @@ export function createWorld(
           arms[0].rotation.x=-2.55+reach*.45;arms[1].rotation.x=-2.55-reach*.45;
           legs[0].rotation.x=.5+reach*.35;legs[1].rotation.x=.5-reach*.35;
         }
+        // Climbing shoes for the whole climb down (and back up), riding the bottom of each leg.
+        const climbShoesOn=!!bunker&&bunker.phase!=="inside";
+        climbShoes.forEach((shoe,i)=>{
+          shoe.visible=climbShoesOn;
+          if(!climbShoesOn)return;
+          const leg=legs[i],half=.5*leg.scale.y,th=leg.rotation.x;
+          shoe.position.set(leg.position.x,leg.position.y-half*Math.cos(th),leg.position.z-half*Math.sin(th));
+          shoe.rotation.set(th,0,0);
+        });
+        canvas.dataset.climbingShoes=String(climbShoesOn);
         // Match wheel/stance samples to the exact support layer selected by
         // movement physics. Sampling an overhead beam as the ground here would
         // visually lift the avatar even when the collision solver stayed below.
@@ -6288,6 +6323,7 @@ export function createWorld(
       arcadeGraffiti.root.visible = caveLayer==="arcade" ||
         (aquatic==="land" && distance(player,arcade)<29);
       canvas.dataset.arcadeGraffitiVisible=String(arcadeGraffiti.root.visible);
+      gamePanels.root.visible=arcadeGraffiti.root.visible;
       const wayfindingStage=arcadeTrailStage(player,caveLayer);
       const trailHint=arcadeTrailHint(player,caveLayer);
       canvas.dataset.arcadeTrailStage=wayfindingStage;
@@ -6397,6 +6433,15 @@ export function createWorld(
         if(hatch)bunkerDiscovery="bunker:"+hatch.id;
       }
       canvas.dataset.bunkerDiscovery=bunkerDiscovery??"";
+      // Reading a game board offers that game's card.
+      let panelGame:string|null=null;
+      if(caveInside){
+        ray.setFromCamera(gazePointer,camera);
+        const hit=ray.intersectObjects(gamePanels.targets,false)[0];
+        const slot=hit&&hit.distance<4.2?gamePanels.slotFor(hit.object.userData.discovery as string):null;
+        if(slot)panelGame="game:"+slot.gameIndex;
+      }
+      canvas.dataset.arcadeGamePanel=panelGame??"";
       let galleryPhotoId:string|null=null;
       if(galleryPhase==="inside"){
         ray.setFromCamera(gazePointer,camera);
@@ -6409,7 +6454,7 @@ export function createWorld(
       discovery = bunker ? (bunker.phase==="inside" ? bunkerDiscovery : null) :
         ride && travel.speed>1 ? null : galleryPhase==="inside" ?
         (galleryPhotoId ? "gallery-photo:"+galleryPhotoId : null) :
-        aquatic === "land" ? (paperArtwork ?? bunkerDiscovery ?? gazeGame ?? layeredNearby) :
+        aquatic === "land" ? (paperArtwork ?? bunkerDiscovery ?? panelGame ?? gazeGame ?? layeredNearby) :
         // Preserve dive-gated tridents first, but expose the canyon discovery
         // throughout its authored swim corridor instead of suppressing it underwater.
         (trident?.id ?? nearbyCoralCairn(player,playerY,aquatic)?.id ?? (nearby === "canyon" && r === "canyon" ? "canyon" : null));
@@ -8809,7 +8854,8 @@ export function createWorld(
           playerY=groundHeight(player);
           travel={point:player,speed:0,heading:{x:-1,z:0}};
           explorer.rotation.y=-Math.PI/2;
-          yaw=Math.PI/2;pitch=.32;zoom=Math.min(zoom,9);
+          // Camera out over the water, looking back at the cliff and the visitor on its lip.
+          yaw=-Math.PI/2;pitch=.36;zoom=Math.min(zoom,10);
         }else if(galleryStart==="papers"){
           player={x:-20,z:-33.8};
           caveLayer="paper";
@@ -8907,7 +8953,7 @@ export function createWorld(
       tracks?.dispose();
       skiSoleVisuals.forEach(sole=>sole.dispose());
       arcadeGraffiti.dispose();
-      cliffBunkers.dispose();bunkerVeil.remove();
+      cliffBunkers.dispose();bunkerVeil.remove();gamePanels.dispose();
       mysticElectricity.dispose();
       mysticForest.dispose();
       coastalRayVisual.dispose();

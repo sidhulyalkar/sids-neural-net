@@ -28,7 +28,7 @@ try{
    calls:Number(el.dataset.arcadeGraffitiDrawCalls),
    triangles:Number(el.dataset.arcadeGraffitiTriangles),
   }));
-  assert.equal(evidence.metrics.count,4,"the games room mounts its game-cover, two nature-photo and Shasta walls");
+  assert.equal(evidence.metrics.count,3,"the games room mounts its game-cover, nature-photo and Shasta walls");
   assert.ok(evidence.metrics.calls<=22,"art must use a bounded draw batch");
   assert.ok(evidence.metrics.triangles<=45000,"stay inside geometry budget");
   assert.equal(await canvas.getAttribute("data-arcade-architecture"),
@@ -36,7 +36,7 @@ try{
   // A source-authored local title texture must really load into WebGL.
   // The procedural fallback is not accepted as evidence of that asset.
   await page.waitForFunction(()=>Number(
-   document.querySelector("canvas")?.dataset.arcadeAuthoredMuralsReady)>=4,
+   document.querySelector("canvas")?.dataset.arcadeAuthoredMuralsReady)>=3,
    null,{timeout:40000});
   // Verify decoded album counts through runtime diagnostics below, not
   // a hard-coded old photo ID. Swapping albums should not require QA edits.
@@ -112,16 +112,21 @@ try{
   }));
   assert.equal(evidence.interior.layer,"arcade");
   assert.equal(evidence.interior.graffiti,"asset-first-v3");
+  assert.equal(await canvas.getAttribute("data-arcade-game-panels"),"12","four README boards per game");
+  for(const slug of ["stretchicorn","unirico","unicorn-stampede"]){
+   const res=await page.request.get(origin+"/world/arcade-cavern/games/"+slug+"-screen.jpg");
+   assert.equal(res.status(),200,"missing game title screen "+slug);
+  }
   await page.screenshot({path:path.join(out,"03-games-main-chamber.png")});
   // Rotate the gameplay camera to inspect both original side compositions.
   await page.mouse.move(700,430);await page.mouse.down();
   await page.mouse.move(935,430,{steps:1});await page.mouse.up();
   await page.waitForTimeout(450);
-  await page.screenshot({path:path.join(out,"04-left-wall-bare-rock.png")});
+  await page.screenshot({path:path.join(out,"04-stretchicorn-bay.png")});
   await page.mouse.move(700,430);await page.mouse.down();
   await page.mouse.move(220,430,{steps:1});await page.mouse.up();
   await page.waitForTimeout(450);
-  await page.screenshot({path:path.join(out,"05-nature-games-right-wall.png")});
+  await page.screenshot({path:path.join(out,"05-unicorn-stampede-bay.png")});
   // Deliberately pitch upward: Shasta and the scenery collage are high
   // on the rock facets, not pasted on the three clickable game panels.
   await page.mouse.move(700,430);await page.mouse.down();
@@ -131,7 +136,7 @@ try{
   await page.mouse.move(700,430);await page.mouse.down();
   await page.mouse.move(1180,430,{steps:20});await page.mouse.up();
   await page.waitForTimeout(450);
-  await page.screenshot({path:path.join(out,"07-shasta-photo-panel.png")});
+  await page.screenshot({path:path.join(out,"07-turned-round.png")});
   assert.deepEqual(errors,[],"graffiti rendering must not produce JavaScript errors");
   console.log("ARCADE FRESCO BROWSER PASS",JSON.stringify({evidence,errors}));
  }catch(error){

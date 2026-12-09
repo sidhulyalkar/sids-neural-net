@@ -56,16 +56,16 @@ export const BUNKER_HATCH_RADIUS = 1.8;
 type Box = {x0: number; x1: number; z0: number; z1: number};
 export type CliffBunker = Readonly<{
   id: BunkerId; name: string; interest: string; z: number;
-  /** Rock block that fills the steep terrain cell; its seaward side is vertical. */
+  /** The stretch of rock face around the bunker: face line, lip line, sea floor to lip. */
   buttress: Box & {bottom: number; top: number};
-  /** Seaward vertical face of the buttress: where the mouth is cut. */
+  /** The rock face (before roughness) at the bunker: where the mouth is. */
   faceX: number;
   floorY: number;
   room: Box & {floorY: number; roofY: number};
   tunnel: Box & {floorY: number; roofY: number};
   /** Where the visitor stands on the cliff top before and after the climb. */
   top: Point & {y: number};
-  /** Iron climbing anchor bolted into the cliff top, beside the edge. */
+  /** A small cairn on the cliff top marking the way down. */
   anchor: Point & {y: number};
   /** Arrival point inside, a step past the doorway. */
   entry: Point;
@@ -85,6 +85,74 @@ export function cliffCell(z: number) {
   return {seaward, landward: seaward + CELL_X};
 }
 
+/**
+ * The whole west cliff gets a rock face. The heightfield draws the cliff as one steep cell whose
+ * columns jump where the coastline crosses the grid, so the face sits on a smoothed line that is
+ * never landward of the seaward column (it always covers the slope), and the cap meets the land at
+ * a smoothed line never seaward of the landward column.
+ */
+export const CLIFF_FACE_RANGE = {z0: -93, z1: -28, step: .45} as const;
+const FACE_WINDOW = 1.2, FACE_SMOOTH = .8;
+function windowed(z: number, pick: (z: number) => number, op: (a: number, b: number) => number) {
+  let v = pick(z);
+  for (let d = -FACE_WINDOW; d <= FACE_WINDOW + 1e-9; d += .1) v = op(v, pick(z + d));
+  return v;
+}
+function smoothed(z: number, f: (z: number) => number) {
+  let sum = 0, n = 0;
+  for (let d = -FACE_SMOOTH; d <= FACE_SMOOTH + 1e-9; d += .2) {sum += f(z + d); n++;}
+  return sum / n;
+}
+/** Seaward-most x of the rock face at this z (before surface roughness). */
+export function cliffFaceBaseX(z: number) {
+  return smoothed(z, (q) => windowed(q, (w) => cliffCell(w).seaward, Math.min)) - .02;
+}
+/** Where the cliff top meets the land, and its height. */
+export function cliffLip(z: number) {
+  const x = smoothed(z, (q) => windowed(q, (w) => cliffCell(w).landward, Math.max)) + .04;
+  return {x, y: terrainHeight(x, z)};
+}
+
+function hash2(i: number, j: number) {
+  let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function valueNoise(x: number, y: number) {
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = hash2(i, j), b = hash2(i + 1, j), c = hash2(i, j + 1), d = hash2(i + 1, j + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+/** The round sea-cave opening in the face. */
+export function bunkerMouth(b: {z: number; floorY: number}) {
+  return {z: b.z, y: b.floorY + 1.1, rz: BUNKER_ROOM.tunnelHalfWidth - .03, ry: 1.15};
+}
+export function inBunkerMouth(b: {z: number; floorY: number}, z: number, y: number, grow = 0) {
+  const m = bunkerMouth(b);
+  return ((z - m.z) / (m.rz + grow)) ** 2 + ((y - m.y) / (m.ry + grow)) ** 2 < 1;
+}
+/**
+ * How far the rock bulges out to sea at (z, y): blocky strata plus broken buttresses, 0–0.55 m.
+ * Smooth where a bunker's climber goes down and right around each mouth; flush at the lip so the
+ * face meets its cap.
+ */
+export function cliffRockOffset(z: number, y: number, lipY: number) {
+  const strata = Math.floor(y / .9 + valueNoise(z * .35, 3) * 1.5);
+  const ledge = hash2(strata, Math.floor(z / 1.7 + strata * .37)) * .28;
+  const n = valueNoise(z * .9, y * .7) * .22 + valueNoise(z * 2.3, y * 1.9) * .08;
+  let offset = ledge + n;
+  offset *= smooth((lipY - y) / .6);
+  for (const spec of BUNKER_SPECS) {
+    const dz = Math.abs(z - spec.z);
+    const floorY = SEA_SURFACE + BUNKER_ROOM.floorAboveSea;
+    const climb = smooth((dz - .45) / .6);
+    offset *= y > floorY - .4 ? climb : 1;
+    if (inBunkerMouth({z: spec.z, floorY}, z, y, .45)) offset = Math.min(offset, .03);
+  }
+  return Math.max(0, offset);
+}
+
 function buildBunker(spec: (typeof BUNKER_SPECS)[number]): CliffBunker {
   const R = BUNKER_ROOM;
   const samples = (half: number) => {
@@ -94,10 +162,10 @@ function buildBunker(spec: (typeof BUNKER_SPECS)[number]): CliffBunker {
   };
   const buttressZ = samples(R.buttressHalfWidth);
   const cells = buttressZ.map((z) => ({z, ...cliffCell(z)}));
-  const faceX = Math.min(...cells.map((c) => c.seaward));
+  const faceX = cliffFaceBaseX(spec.z);
   const backX = Math.max(...cells.map((c) => c.landward));
-  // Level with the lip at the bunker itself, so the anchor's line runs straight over the edge.
-  const top = worldFloorHeight(backX + .02, spec.z) - .08;
+  // Level with the lip at the bunker itself.
+  const top = cliffLip(spec.z).y - .08;
   const floorY = SEA_SURFACE + R.floorAboveSea;
   // The room starts behind the rendered slope everywhere along its width.
   const roomZ = samples(R.halfWidth + .3);
@@ -209,8 +277,8 @@ export function bunkerClimbPose(b: CliffBunker, t: number, start: Point & {y: nu
  */
 export const CLIFF_FALLS = (() => {
   const z = (BUNKER_SPECS[0].z + BUNKER_SPECS[1].z) / 2;
-  const {seaward, landward} = cliffCell(z);
-  return {z, x: seaward - .12, lipX: landward, top: worldFloorHeight(landward + .02, z) - .05, width: 1.15};
+  const lip = cliffLip(z);
+  return {z, x: cliffFaceBaseX(z) - .5, lipX: lip.x, top: lip.y - .05, width: 1.15};
 })();
 
 /** Walkable floor: the room, plus the tunnel up to (not out of) the mouth. */

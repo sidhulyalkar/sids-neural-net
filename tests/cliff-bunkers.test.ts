@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import {existsSync} from "node:fs";
 import test from "node:test";
 import {
-  BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FALLS, LOCKER, bunkerAtDoor, bunkerAtMouth, bunkerById, bunkerClimbPose, bunkerConstrain,
+  BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_FALLS, LOCKER, bunkerMouth, cliffFaceBaseX, cliffLip,
+  cliffRockOffset, inBunkerMouth, bunkerAtDoor, bunkerAtMouth, bunkerById, bunkerClimbPose, bunkerConstrain,
   bunkerHatchNear, bunkerObstacles, bunkerStepWalk, cliffCell, listeningRoomFurniture, listeningRoomPosterSlots,
   lockerRoomLayout,
 } from "../lib/world/cliffBunkers";
@@ -25,12 +26,7 @@ test("two bunkers sit in the west-coast cliffs, south of where the creek meets t
     assert.ok(Math.abs(b.top.y - terrainHeight(b.top.x, b.top.z)) < 1e-9);
     // The mouth is a sea cave: dry, a few metres above the water.
     assert.ok(b.floorY - SEA_SURFACE > 2 && b.floorY - SEA_SURFACE < 4);
-    // The buttress spans the rendered cliff cell all along its width.
-    for (let z = b.buttress.z0; z <= b.buttress.z1; z += .25) {
-      const cell = cliffCell(z);
-      assert.ok(b.buttress.x0 <= cell.seaward + 1e-9 && b.buttress.x1 >= cell.landward - 1e-9, `${b.id} cell at ${z}`);
-      assert.ok(cell.seaward < coastlineX(z) - .35 && cell.landward >= coastlineX(z) - .35);
-    }
+    assert.ok(Math.abs(b.faceX - cliffFaceBaseX(b.z)) < 1e-9, `${b.id} mouth sits on the rock face`);
   }
   assert.ok(Math.abs(CLIFF_BUNKERS[0].z - CLIFF_BUNKERS[1].z) > 2 * BUNKER_ROOM.halfWidth + 3, "rooms do not touch");
 });
@@ -175,4 +171,42 @@ test("a fall pours off the cliff into the sea between the two bunkers", () => {
   assert.ok(CLIFF_FALLS.top - SEA_SURFACE > 8, "falls from the cliff top");
   assert.ok(isWater({x: CLIFF_FALLS.x, z: CLIFF_FALLS.z}), "lands in the sea, not on rock");
   assert.ok(!isWater({x: CLIFF_FALLS.lipX + .1, z: CLIFF_FALLS.z}), "leaves from dry land");
+});
+
+test("the rock face runs the whole west cliff and always covers the island's slope", () => {
+  for (let z = CLIFF_FACE_RANGE.z0; z <= CLIFF_FACE_RANGE.z1; z += .1) {
+    const cell = cliffCell(z), lip = cliffLip(z);
+    assert.ok(cell.seaward < coastlineX(z) - .35 && cell.landward >= coastlineX(z) - .35);
+    assert.ok(cliffFaceBaseX(z) <= cell.seaward + 1e-9, `face is seaward of the slope at ${z.toFixed(1)}`);
+    assert.ok(lip.x >= cell.landward - 1e-9, `cap reaches the land at ${z.toFixed(1)}`);
+    assert.ok(lip.x - cliffFaceBaseX(z) < 6, `no long overhang at ${z.toFixed(1)}`);
+    // Big Sur-tall where the bunkers are, still a cliff at the ends.
+    assert.ok(lip.y - SEA_SURFACE > 2, `cliff height at ${z.toFixed(1)}`);
+  }
+  // Rough everywhere else, but never more than half a metre proud of the face.
+  let rough = 0, samples = 0;
+  for (let z = CLIFF_FACE_RANGE.z0; z <= CLIFF_FACE_RANGE.z1; z += .37)
+    for (let y = SEA_SURFACE - 3; y < 10; y += .41) {
+      const o = cliffRockOffset(z, y, 12);
+      assert.ok(o >= 0 && o <= .6);
+      if (o > .15) rough++;
+      samples++;
+    }
+  assert.ok(rough / samples > .3, "the face is broken rock, not a flat wall");
+});
+
+test("the climbing line is clean rock and each mouth is a round opening", () => {
+  for (const b of CLIFF_BUNKERS) {
+    for (let y = b.floorY; y < b.buttress.top - .3; y += .2) {
+      assert.ok(cliffRockOffset(b.z, y, b.buttress.top) < .05, `${b.id} climb line clear at y=${y.toFixed(1)}`);
+      assert.ok(cliffRockOffset(b.z + .3, y, b.buttress.top) < .12, `${b.id} beside the climb line at y=${y.toFixed(1)}`);
+    }
+    const m = bunkerMouth(b);
+    assert.ok(m.y - m.ry <= b.floorY + .05 && m.y + m.ry >= b.floorY + 2.1, `${b.id} mouth is tall enough to walk in`);
+    assert.ok(m.rz < BUNKER_ROOM.tunnelHalfWidth, `${b.id} mouth fits the tunnel`);
+    assert.ok(inBunkerMouth(b, b.z, b.floorY + 1) && !inBunkerMouth(b, b.z + 1.2, b.floorY + 1));
+    // The climber steps through the opening, not through rock.
+    const step = bunkerClimbPose(b, .92);
+    assert.ok(inBunkerMouth(b, step.point.z, step.y + .9), `${b.id} body passes through the mouth`);
+  }
 });
