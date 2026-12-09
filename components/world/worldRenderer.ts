@@ -8,8 +8,9 @@ import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shast
 import {GROVE_HALFPIPE,HALFPIPE_GRIND_END_MARGIN,groveHalfpipeSurface,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall} from "@/lib/world/groveHalfpipe";
 import {halfpipeStallPose,skateSurfaceContact,onSkateTransition,advanceHalfpipeStance} from "./halfpipeSkateContact";
 import {createGroveHalfpipe} from "./worldGroveHalfpipe";
-import {createArcadeLineupWall} from "./worldArcadeLineupWall";
-import {LINEUP_READ_DISTANCE,lineupPosterYear} from "@/lib/world/arcadeLineupWall";
+import {createCliffBunkers} from "./worldCliffBunkers";
+import {createArcadeGamePanels} from "./worldArcadeGamePanels";
+import {BUNKER_CLIMB_SECONDS,bunkerAtDoor,bunkerAtMouth,bunkerById,bunkerClimbPose,bunkerHatchNear,bunkerObstacles,bunkerStepWalk,BUNKER_READ_DISTANCE,type BunkerId} from "@/lib/world/cliffBunkers";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
 import {worldFrameDelta,advanceApproach} from "@/lib/world/frameTiming";
 import {NativeScooter,canOwnScooter,scooterHandoff,scooterWorldPosition} from "@/lib/world/scooter/native";
@@ -183,6 +184,7 @@ type Callbacks = {
   onDiscGolf:(game:DiscGolfState)=>void;
   onJetSkiMode:(active:boolean)=>void;
   onGalleryPhase:(phase:GalleryPhase)=>void;
+  onBunker?:(state:BunkerState|null)=>void;
 
   onSkim:(heat:SkimHeat)=>void;
   onSkimNearby:(board:number|null)=>void;
@@ -211,10 +213,13 @@ type State = {
   skimBoardIndex:number;
   waterAction: "dive" | "deeper" | "shallower" | "surface";
   waterActionSerial: number;
+  bunkerAction?: {kind:"descend"|"ascend";id:string}|null;
+  bunkerActionSerial?: number;
   entered: boolean;
   paused: boolean;
   command: WorldCommand | null;
 };
+export type BunkerState={id:BunkerId;phase:"down"|"inside"|"up"};
 export type WorldRuntime = {
   wildLens: WildLensPort;
   setState: (state: State) => void;
@@ -283,6 +288,12 @@ export function createWorld(
   galleryReturnVeil.setAttribute("aria-hidden","true");
   galleryReturnVeil.style.cssText="position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;background:linear-gradient(165deg,#0b4049f0,#031d28f5);transition:opacity 320ms ease-out";
   host.appendChild(galleryReturnVeil);
+  // Darkness at a cliff bunker's mouth: the view fades while stepping in or out.
+  const bunkerVeil=document.createElement("div");
+  bunkerVeil.setAttribute("aria-hidden","true");
+  bunkerVeil.style.cssText="position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;background:#07090a;transition:opacity 380ms ease-out";
+  host.appendChild(bunkerVeil);
+  const bunkerReducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
   // A brief, non-blocking landing card is more rewarding than a permanent
   // dashboard. The island stays visible while the completed move is named.
   const skateResult=document.createElement("div");
@@ -1480,6 +1491,17 @@ export function createWorld(
   const arms = [-1, 1].map((side) =>
     mesh(cylinder, jacket, [side * 0.38, 1.03, 0], [0.12, 0.6, 0.12], bodyRoot),
   );
+  // Climbing shoes: downturned toe, rubber rand and sole. Worn only on the cliff-bunker climbs.
+  const climbShoeUpper=mat("#e0602c"),climbShoeRubber=mat("#1c1e21"),climbShoeStrap=mat("#f2d24a");
+  const climbShoes=legs.map(()=>{
+    const shoe=new THREE.Group();shoe.name="climbing-shoe";
+    mesh(boxGeo,climbShoeUpper,[0,.055,.02],[.205,.12,.3],shoe);
+    mesh(boxGeo,climbShoeRubber,[0,-.008,.035],[.215,.045,.34],shoe);
+    mesh(boxGeo,climbShoeRubber,[0,.025,.19],[.18,.075,.07],shoe);
+    mesh(boxGeo,climbShoeStrap,[0,.1,.04],[.215,.035,.07],shoe);
+    shoe.visible=false;shoe.traverse(o=>{o.castShadow=false;});
+    bodyRoot.add(shoe);return shoe;
+  });
   // Lightweight snorkel kit appears only in water so swimming reads immediately.
   const snorkel = new THREE.Group();
   bodyRoot.add(snorkel);
@@ -1756,7 +1778,7 @@ export function createWorld(
   const arcadeTrailFloor=instances(boxGeo,arcadeGlacial,arcadeWalkInlays,false);
   arcadeTrailFloor.name="arcade-cavern-clear-center-teal-route";
 
-  // SID'S UNDERGROUND: handpainted wall/floor/roof art projected onto the
+  // Games room: game covers, nature photographs and Shasta projected onto the
   // exact angular arcade cave shell. Art has no collider or raycast targets.
   const arcadeGraffiti=createWorldArcadeGraffiti(scene,{
     CanvasTexture:THREE.CanvasTexture,
@@ -1778,7 +1800,6 @@ export function createWorld(
        detail.kind==="nature-gallery"?"arcadeNaturePhotos":
        detail.kind==="feature-gallery"?"arcadeFeaturePhotos":
        detail.kind==="game-plaques"?"arcadeGamePlaquesReady":
-       detail.kind==="generated-fandom"?"arcadeGeneratedMuralsReady":
        "arcadeGamePosters";
       canvas.dataset[attr]=String(detail.photoCount);
     }
@@ -1787,12 +1808,23 @@ export function createWorld(
   canvas.dataset.arcadeGraffitiMurals=String(arcadeGraffiti.diagnostics.murals);
   canvas.dataset.arcadeGraffitiDrawCalls=String(arcadeGraffiti.diagnostics.drawCalls);
   canvas.dataset.arcadeGraffitiTriangles=String(arcadeGraffiti.diagnostics.triangles);
-  // Auditory Cortex: the /lineups flyers pasted along the cavern's left wall, each one clickable.
-  const lineupWall=createArcadeLineupWall(scene,window.matchMedia("(max-width: 767px)").matches,
-    loaded=>{canvas.dataset.arcadeLineupPostersLoaded=String(loaded);});
-  const lineupTargets=new Set<THREE.Object3D>(lineupWall.targets);
-  markerObjects.push(...lineupWall.targets);
-  canvas.dataset.arcadeLineupPosters=String(lineupWall.slots.length);
+  // Description boards beside each arcade game bay, written from the games' READMEs.
+  const gamePanels=createArcadeGamePanels(scene);
+  const gamePanelTargets=new Set<THREE.Object3D>(gamePanels.targets);
+  markerObjects.push(...gamePanels.targets);
+  canvas.dataset.arcadeGamePanels=String(gamePanels.slots.length);
+  // Hidden cliff bunkers on the west coast: the Listening Room (music) and the Locker Room (sports).
+  const cliffBunkers=createCliffBunkers(scene,window.matchMedia("(max-width: 767px)").matches,{
+    onPostersReady:loaded=>{canvas.dataset.bunkerPostersLoaded=String(loaded);},
+    onBannersReady:loaded=>{canvas.dataset.bunkerBannersLoaded=String(loaded);},
+  });
+  const bunkerTargets=new Set<THREE.Object3D>(cliffBunkers.targets);
+  markerObjects.push(...cliffBunkers.targets);
+  canvas.dataset.bunkers=String(cliffBunkers.diagnostics.bunkers);
+  canvas.dataset.bunkerPosters=String(cliffBunkers.diagnostics.posters);
+  canvas.dataset.bunkerLockers=String(cliffBunkers.diagnostics.lockers);
+  canvas.dataset.bunkerBanners=String(cliffBunkers.diagnostics.banners);
+  canvas.dataset.cliffTriangles=String(cliffBunkers.diagnostics.cliffTriangles);
   // A single small hanging lantern provides the cave's warm interior light.
   const lanternFloor = arcadeCaveFloorHeight(ARCADE_CAVE.lantern);
   const lanternY = lanternFloor + ARCADE_CAVE.ceilingClearance - 0.85;
@@ -3483,6 +3515,12 @@ export function createWorld(
   }
   let aquatic: AquaticMode = "land", swimDepth = 0, targetDepth = 0;
   let galleryPhase:GalleryPhase="outside";
+  // Cliff bunkers: null outside; "down"/"up" during the scripted climb; "inside" while in a room.
+  let bunker:{id:BunkerId;phase:"down"|"inside"|"up";t:number;start:{x:number;z:number;y:number}}|null=null;
+  let bunkerClimbing=false;
+  let lastBunkerAction=0;
+  let lastNotifiedBunker="";
+  let lastBunkerCameraKey="";
   let galleryReturn:GallerySwimPose|null=null;
   let galleryReturnedUntil=-Infinity;
   let galleryReturnVeilFrame=0;
@@ -3705,6 +3743,7 @@ export function createWorld(
     boardJetSki();
   }
   const supportHeight = (p: Point) => {
+    if (bunker) return bunker.phase==="inside" ? bunkerById(bunker.id)!.floorY : playerY;
     const layer = supportLayerAtPoint(caveLayer, p, playerY);
     if (layer === "arcade") return arcadeCaveFloorHeight(p);
     if (layer === "paper") return paperCaveFloorHeight(p);
@@ -3960,21 +3999,39 @@ export function createWorld(
       else if(!mobileJoysticks.enabled||e.pointerType==="mouse")destination=boardPoint(index);
       return;
     }
-    // Posters only answer from inside the cavern; outside, they must not shadow markers behind the rock.
-    const inArcade=caveLayer==="arcade"&&arcadeInside(player);
-    const marker = ray.intersectObjects(inArcade?markerObjects:markerObjects.filter(o=>!lineupTargets.has(o)))[0];
-    if (marker && marker.distance < 55) {
-      const discoveryId = discoveryForHit(marker);
-      if(lineupPosterYear(discoveryId)!==null){
-        const slot=lineupWall.slots.find(s=>s.id===discoveryId);
-        if(slot&&distance(player,slot.view)<LINEUP_READ_DISTANCE)callbacks.onInteract(discoveryId!);
-        else if(slot&&(!mobileJoysticks.enabled||e.pointerType==="mouse"))destination={...slot.view};
+    // Bunker rooms answer only from inside; their objects never shadow island markers behind the rock.
+    if(bunker){
+      if(bunker.phase!=="inside")return;
+      const room=bunkerById(bunker.id)!;
+      const hit=ray.intersectObjects(cliffBunkers.targets.filter(o=>o.userData.bunker===room.id),false)[0];
+      const id=hit&&hit.distance<12?hit.object.userData.discovery as string:null;
+      const slot=id?cliffBunkers.slotFor(id):null;
+      if(id&&slot){
+        if(distance(player,slot.view)<BUNKER_READ_DISTANCE)callbacks.onInteract(id);
+        else if(!mobileJoysticks.enabled||e.pointerType==="mouse")destination={...slot.view};
         return;
       }
+      if((!mobileJoysticks.enabled||e.pointerType==="mouse")&&ray.ray.direction.y<-.05){
+        const t=(room.floorY-ray.ray.origin.y)/ray.ray.direction.y;
+        if(t>0&&t<14)destination={x:ray.ray.origin.x+ray.ray.direction.x*t,z:ray.ray.origin.z+ray.ray.direction.z*t};
+      }
+      return;
+    }
+    // Game boards answer only from inside the cavern; outside they must not shadow markers behind the rock.
+    const inArcadeNow=caveLayer==="arcade"&&arcadeInside(player);
+    const marker = ray.intersectObjects(markerObjects.filter(o=>!bunkerTargets.has(o)&&(inArcadeNow||!gamePanelTargets.has(o))))[0];
+    if (marker && marker.distance < 55) {
+      const discoveryId = discoveryForHit(marker);
       if(discoveryId?.startsWith("gallery-paper:")){
         if(caveLayer==="paper"&&paperCaveInside(player))
           callbacks.onInteract(discoveryId);
         else if(!mobileJoysticks.enabled||e.pointerType==="mouse")destination={x:-20,z:-34};
+        return;
+      }
+      if(discoveryId?.startsWith("game-panel:")){
+        const slot=gamePanels.slotFor(discoveryId);
+        if(slot&&inArcadeNow&&distance(player,slot.view)<3.4)callbacks.onInteract("game:"+slot.gameIndex);
+        else if(slot&&(!mobileJoysticks.enabled||e.pointerType==="mouse"))destination={...slot.view};
         return;
       }
       if (discoveryId?.startsWith("game:")) {
@@ -4405,6 +4462,32 @@ export function createWorld(
     verticalSpeed = state.activity === "boulder" ? 7 : state.activity==="ski"
       ? (skiTrickHop&&bigAir.phase==="idle"?SKI_TRICK_HOP_SPEED:SKI_ORDINARY_HOP_SPEED) : 5;
   }
+  function bunkerCanStart(){
+    return !bunker&&aquatic==="land"&&caveLayer==="surface"&&galleryPhase==="outside"&&
+      !jetSki&&!jetChoosing&&!nativeScooter&&discGolf.phase==="off"&&skimHeat.phase==="off"&&
+      bigAir.phase!=="flying"&&!grind&&!climb&&!skateLoopRide&&!skateTunnelRide&&!skateRailGapRide&&
+      (state.activity==="run"||state.activity==="boulder")&&airHeight<=.05;
+  }
+  function startBunkerDescent(id:string){
+    const b=bunkerById(id);
+    const near=bunkerHatchNear(player);
+    if(!b||!near||near.id!==b.id||!bunkerCanStart())return false;
+    bunker={id:b.id,phase:"down",t:0,start:{x:player.x,z:player.z,y:playerY}};
+    caveLayer="bunker";destination=null;clearInput();airHeight=verticalSpeed=0;
+    travel={...travel,speed:0};
+    canvas.dataset.bunkerLastAction="descend:"+b.id;
+    return true;
+  }
+  function startBunkerAscent(){
+    if(!bunker||bunker.phase!=="inside")return;
+    const b=bunkerById(bunker.id)!;
+    // Climb out, then take one step inland from the lip.
+    const inland={x:b.top.x+1.1,z:b.z};
+    bunker={id:b.id,phase:"up",t:1,start:{...inland,y:groundHeight(inland)}};
+    destination=null;clearInput();
+    bunkerVeil.style.transition="none";bunkerVeil.style.opacity="1";
+    canvas.dataset.bunkerLastAction="ascend:"+b.id;
+  }
   function clearInput() {
     nativeScooter?.cancelInput();
     tapTicks=0;
@@ -4801,6 +4884,44 @@ export function createWorld(
         travel.speed=0;
         // Recover at the true seabed/wet-sand contact, never inside dry terrain.
         playerY=isWater(player)?SEA_SURFACE-.12:groundHeight(player);
+      } else if (bunker) {
+        const b=bunkerById(bunker.id)!;
+        airHeight=verticalSpeed=0;
+        if(bunker.phase==="inside"){
+          const next=bunkerStepWalk(b,{...travel,point:player},{x:dx,z:dz},rawDelta,destination,bunkerObstacles(b.id));
+          travel=next;player=next.point;playerY=b.floorY;
+          bunkerClimbing=false;
+          if(bunkerAtMouth(b,player))startBunkerAscent();
+        }else{
+          const seconds=bunkerReducedMotion.matches?.4:BUNKER_CLIMB_SECONDS;
+          const down=bunker.phase==="down";
+          bunker.t=THREE.MathUtils.clamp(bunker.t+(down?1:-1)*Math.min(rawDelta,.1)/seconds,0,1);
+          const pose=bunkerClimbPose(b,bunker.t,bunker.start);
+          // Walking the last stretch back from the lip faces inland, not out to sea.
+          const facing=!down&&bunker.t<.16?{x:-pose.facing.x,z:-pose.facing.z}:pose.facing;
+          player=pose.point;playerY=pose.y;
+          travel={point:player,speed:pose.moving?1.4:0,heading:facing};
+          explorer.rotation.y=Math.atan2(facing.x,facing.z);
+          bunkerClimbing=pose.climbing;
+          bunkerVeil.style.transition="none";
+          bunkerVeil.style.opacity=pose.veil.toFixed(3);
+          if(down&&bunker.t>=1){
+            bunker={...bunker,phase:"inside",t:1};
+            player={...b.entry};playerY=b.floorY;
+            travel={point:player,speed:0,heading:{x:1,z:0}};
+            explorer.rotation.y=Math.PI/2;
+            yaw=-Math.PI/2;pitch=.2;zoom=Math.min(zoom,3.6);
+            bunkerVeil.style.transition="opacity 420ms ease-out";bunkerVeil.style.opacity="0";
+          }else if(!down&&bunker.t<=0){
+            const top=bunker.start;
+            bunker=null;caveLayer="surface";bunkerClimbing=false;
+            player={x:top.x,z:top.z};playerY=groundHeight(player);
+            travel={point:player,speed:0,heading:{x:1,z:0}};
+            explorer.rotation.y=Math.PI/2;
+            bunkerVeil.style.transition="opacity 320ms ease-out";bunkerVeil.style.opacity="0";
+          }
+        }
+        if(bunker?.phase!=="inside")destination=null;
       } else if (climb) {
         climb.progress = Math.min(1, climb.progress + dt * 1.25);
         const t = climb.progress * climb.progress * (3 - 2 * climb.progress);
@@ -5630,11 +5751,27 @@ export function createWorld(
           mode==="skate" ? trickPose.grab==="left" ? .48 : -.6+trickPose.crouch*.45 : -.75;
         arms[1].rotation.x = surfing?-1.17:climb ? -1.6 : running ? walking * 0.4 : bikePose ? 0.82 :
           mode==="skate" ? trickPose.grab==="right" ? .48 : -.6+trickPose.crouch*.45 : -.75;
+        if(bunker&&bunker.phase!=="inside"&&bunkerClimbing){
+          // Hand over hand on the fixed line, feet stepping on the rock.
+          const reach=Math.sin(elapsed*6.2);
+          arms[0].rotation.x=-2.55+reach*.45;arms[1].rotation.x=-2.55-reach*.45;
+          legs[0].rotation.x=.5+reach*.35;legs[1].rotation.x=.5-reach*.35;
+        }
+        // Climbing shoes for the whole climb down (and back up), riding the bottom of each leg.
+        const climbShoesOn=!!bunker&&bunker.phase!=="inside";
+        climbShoes.forEach((shoe,i)=>{
+          shoe.visible=climbShoesOn;
+          if(!climbShoesOn)return;
+          const leg=legs[i],half=.5*leg.scale.y,th=leg.rotation.x;
+          shoe.position.set(leg.position.x,leg.position.y-half*Math.cos(th),leg.position.z-half*Math.sin(th));
+          shoe.rotation.set(th,0,0);
+        });
+        canvas.dataset.climbingShoes=String(climbShoesOn);
         // Match wheel/stance samples to the exact support layer selected by
         // movement physics. Sampling an overhead beam as the ground here would
         // visually lift the avatar even when the collision solver stayed below.
         const rigSupport=(p:Point)=>galleryPhase==="inside"?
-          SHRINE_GALLERY.floorY:
+          SHRINE_GALLERY.floorY:bunker?playerY:
           caveLayer==="surface"&&!(mode==="skate"&&airHeight<=.001&&onSkateTransition(player))?
           airborneSupportHeight(playerY,supportHeight(p),
             terrainHeight(p.x,p.z)):supportHeight(p);
@@ -6169,6 +6306,16 @@ export function createWorld(
       canvas.dataset.caveInside = String(caveInside);
       canvas.dataset.caveDepth = caveProgress.toFixed(3);
       canvas.dataset.caveLayer = caveLayer;
+      cliffBunkers.setActive(bunker&&(bunker.phase==="inside"||bunker.t>.8)?bunker.id:null);
+      cliffBunkers.update(elapsed);
+      canvas.dataset.bunkerPhase=bunker?.phase??"outside";
+      canvas.dataset.bunkerId=bunker?.id??"";
+      canvas.dataset.bunkerProgress=bunker?bunker.t.toFixed(3):"";
+      const bunkerNotice=bunker?bunker.id+":"+bunker.phase:"";
+      if(bunkerNotice!==lastNotifiedBunker){
+        lastNotifiedBunker=bunkerNotice;
+        callbacks.onBunker?.(bunker?{id:bunker.id,phase:bunker.phase}:null);
+      }
       // The underground mural uses only seven draw batches but must not
       // consume them on the coast, skatepark or other distant islands.
       // Keep it visible on approach as well as while inside the chamber.
@@ -6177,6 +6324,7 @@ export function createWorld(
       arcadeGraffiti.root.visible = caveLayer==="arcade" ||
         (aquatic==="land" && distance(player,arcade)<29);
       canvas.dataset.arcadeGraffitiVisible=String(arcadeGraffiti.root.visible);
+      gamePanels.root.visible=arcadeGraffiti.root.visible;
       const wayfindingStage=arcadeTrailStage(player,caveLayer);
       const trailHint=arcadeTrailHint(player,caveLayer);
       canvas.dataset.arcadeTrailStage=wayfindingStage;
@@ -6261,22 +6409,40 @@ export function createWorld(
           .find(hit=>hit.distance<7);
         paperArtwork=paperHit?.object.userData.discovery as string|undefined??null;
       }
-      let lineupPoster:string|null=null;
-      if(caveInside){
+      // Cliff bunkers: inside, the gazed (or stood-at) poster, locker or banner, else the way out;
+      // outside, the anchor at the cliff edge.
+      let bunkerDiscovery:string|null=null;
+      if(bunker?.phase==="inside"){
+        const room=bunkerById(bunker.id)!;
+        const own=cliffBunkers.targets.filter(o=>o.userData.bunker===room.id);
         ray.setFromCamera(gazePointer,camera);
-        const posterHit=ray.intersectObjects(lineupWall.targets,false)[0];
-        if(posterHit&&posterHit.distance<LINEUP_READ_DISTANCE+.8)
-          lineupPoster=posterHit.object.userData.discovery as string;
+        const hit=ray.intersectObjects(own,false)[0];
+        const gazed=hit?hit.object.userData.discovery as string:null;
+        const gazedSlot=gazed?cliffBunkers.slotFor(gazed):null;
+        if(gazed&&gazedSlot&&distance(player,gazedSlot.view)<BUNKER_READ_DISTANCE+.6)bunkerDiscovery=gazed;
         else{
-          // Standing at a poster counts too: third-person and touch cameras rarely centre on it.
-          let best=1.25;
-          for(const slot of lineupWall.slots){
-            const d=distance(player,slot.view);
-            if(d<best){best=d;lineupPoster=slot.id;}
+          let best=1.15;
+          for(const mesh of own){
+            const id=mesh.userData.discovery as string,slot=cliffBunkers.slotFor(id);
+            const d=slot?distance(player,slot.view):Infinity;
+            if(d<best){best=d;bunkerDiscovery=id;}
           }
         }
+        if(!bunkerDiscovery&&bunkerAtDoor(room,player))bunkerDiscovery="bunker-exit:"+room.id;
+      }else if(!bunker&&bunkerCanStart()){
+        const hatch=bunkerHatchNear(player);
+        if(hatch)bunkerDiscovery="bunker:"+hatch.id;
       }
-      canvas.dataset.arcadeLineupPoster=lineupPoster??"";
+      canvas.dataset.bunkerDiscovery=bunkerDiscovery??"";
+      // Reading a game board offers that game's card.
+      let panelGame:string|null=null;
+      if(caveInside){
+        ray.setFromCamera(gazePointer,camera);
+        const hit=ray.intersectObjects(gamePanels.targets,false)[0];
+        const slot=hit&&hit.distance<4.2?gamePanels.slotFor(hit.object.userData.discovery as string):null;
+        if(slot)panelGame="game:"+slot.gameIndex;
+      }
+      canvas.dataset.arcadeGamePanel=panelGame??"";
       let galleryPhotoId:string|null=null;
       if(galleryPhase==="inside"){
         ray.setFromCamera(gazePointer,camera);
@@ -6286,9 +6452,10 @@ export function createWorld(
           ? (photoHit.object.userData.discovery as string|undefined ?? null)
           : null;
       }
-      discovery = ride && travel.speed>1 ? null : galleryPhase==="inside" ?
+      discovery = bunker ? (bunker.phase==="inside" ? bunkerDiscovery : null) :
+        ride && travel.speed>1 ? null : galleryPhase==="inside" ?
         (galleryPhotoId ? "gallery-photo:"+galleryPhotoId : null) :
-        aquatic === "land" ? (paperArtwork ?? lineupPoster ?? gazeGame ?? layeredNearby) :
+        aquatic === "land" ? (paperArtwork ?? bunkerDiscovery ?? panelGame ?? gazeGame ?? layeredNearby) :
         // Preserve dive-gated tridents first, but expose the canyon discovery
         // throughout its authored swim corridor instead of suppressing it underwater.
         (trident?.id ?? nearbyCoralCairn(player,playerY,aquatic)?.id ?? (nearby === "canyon" && r === "canyon" ? "canyon" : null));
@@ -6323,7 +6490,12 @@ export function createWorld(
         (Math.abs(player.x-GROVE_TUNNEL.center.x)<GROVE_TUNNEL.halfLength+.1&&
         Math.abs(player.z-GROVE_TUNNEL.center.z)<1.30));
       canvas.dataset.skateTunnelCamera=String(sequoiaCamera);
-      if(nativeScooter){const ahead=scooterCamera.lookAhead*SCOOTER_SCALE;targetLook.set(player.x+travel.heading.x*ahead,playerY+1.03,player.z+travel.heading.z*ahead);}
+      const bunkerRoom=bunker?bunkerById(bunker.id)!:null;
+      if(bunker&&bunkerRoom){
+        if(bunker.phase==="inside")targetLook.set(player.x,playerY+1.45,player.z);
+        else targetLook.set(player.x+.2,playerY+.6,player.z);
+      }
+      else if(nativeScooter){const ahead=scooterCamera.lookAhead*SCOOTER_SCALE;targetLook.set(player.x+travel.heading.x*ahead,playerY+1.03,player.z+travel.heading.z*ahead);}
       else if(discGolf.phase!=="off"){
         const basket=discGolfNextTarget(discGolf);
         const pose=discGolfThrowCameraPose(player,basket,playerY);
@@ -6407,7 +6579,16 @@ export function createWorld(
       const cameraYaw=surfing?
         Math.atan2(-travel.heading.x,-travel.heading.z)+(skimHeat.air>.08?.19:.04):
         aquatic==="dive"?yaw+.28:yaw;
-      if(nativeScooter){
+      if(bunker&&bunkerRoom){
+        if(bunker.phase==="inside"){
+          const d=Math.min(zoom,3.6);
+          targetCamera.set(player.x+Math.sin(yaw)*d*Math.cos(pitch),targetLook.y+d*Math.sin(pitch),
+            player.z+Math.cos(yaw)*d*Math.cos(pitch));
+        }else{
+          // Hang off the cliff over the water, looking back at the climber on the face.
+          targetCamera.set(bunkerRoom.faceX-10.5,Math.max(playerY+2.2,SEA_SURFACE+3.2),player.z+5.6);
+        }
+      }else if(nativeScooter){
         const h=travel.heading,d=scooterCamera.distance*SCOOTER_SCALE,side=scooterCamera.side*SCOOTER_SCALE;targetCamera.set(player.x-h.x*d+h.z*side,playerY+scooterCamera.height*SCOOTER_SCALE,player.z-h.z*d-h.x*side);
         targetCamera.y=Math.max(targetCamera.y,groundHeight({x:targetCamera.x,z:targetCamera.z})+.55);
       }else if(discGolf.phase!=="off"){
@@ -6514,7 +6695,8 @@ export function createWorld(
         // never the player's actual collision or equipment states.
         const cameraInsideAvatar=caveInside&&
           camera.position.distanceTo(explorer.position)<2.55;
-        explorer.visible=!jetChoosing&&!cameraInsideAvatar&&galleryPhase!=="inside"&&
+        const bunkerCameraClose=!!bunker&&camera.position.distanceTo(explorer.position)<1.05;
+        explorer.visible=!jetChoosing&&!cameraInsideAvatar&&galleryPhase!=="inside"&&!bunkerCameraClose&&
           !(caveLayer==="paper"&&paperCaveInside(player))&&!nativeScooter;
         jetskiVisual.activeSki.visible=jetChoosing;
         if(jetChoosing){
@@ -6538,7 +6720,9 @@ export function createWorld(
       // tighter camera clearance because the global +3.5m terrain clamp pushed
       // the camera into the roof on the steep backside slope.
       if (aquatic === "land") {
-        if (cavernFraming||cavernThroatFraming) {
+        if (bunker) {
+          // The bunker camera owns its framing (over the sea, or bounded by the room below).
+        } else if (cavernFraming||cavernThroatFraming) {
           const cameraFloor = arcadeCaveFloorHeight({x:targetCamera.x,z:targetCamera.z});
           const cameraCeiling = cameraFloor + ARCADE_CAVE.ceilingClearance;
           targetCamera.y = THREE.MathUtils.clamp(
@@ -7584,6 +7768,21 @@ export function createWorld(
       constrainSkiCamera(skiFootFocus,camera.position,p=>worldFloorHeight(p.x,p.z));
       look.lerp(targetLook,1-Math.exp(-dt*12));
     }
+    const bunkerCameraKey=bunker?bunker.id+":"+(bunker.phase==="inside"?"inside":"climb"):"";
+    if(bunkerCameraKey!==lastBunkerCameraKey){
+      camera.position.copy(targetCamera);look.copy(targetLook);
+      lastBunkerCameraKey=bunkerCameraKey;
+    }
+    if(bunker?.phase==="inside"){
+      const room=bunkerById(bunker.id)!,r=room.room,m=.32;
+      const inTunnel=player.x<r.x0+.4;
+      camera.position.x=THREE.MathUtils.clamp(camera.position.x,inTunnel?room.faceX+.5:r.x0+m,r.x1-m);
+      camera.position.z=inTunnel&&camera.position.x<r.x0+m
+        ?THREE.MathUtils.clamp(camera.position.z,room.tunnel.z0+m,room.tunnel.z1-m)
+        :THREE.MathUtils.clamp(camera.position.z,r.z0+m,r.z1-m);
+      camera.position.y=THREE.MathUtils.clamp(camera.position.y,r.floorY+1.0,
+        (inTunnel&&camera.position.x<r.x0?room.tunnel.roofY:r.roofY)-.25);
+    }
     if(galleryPhase!==lastGalleryCameraPhase){
       camera.position.copy(targetCamera);look.copy(targetLook);
       lastGalleryCameraPhase=galleryPhase;
@@ -7666,7 +7865,7 @@ export function createWorld(
     // 74° inspection lens frames desktop art; an adaptive phone viewing
     // distance and 92° lens show the entire horizontal gilded border.
     // Walking retains the original 68° first-person museum framing.
-    const museumFov=nativeScooter?47+scooterCamera.fovBoost:galleryPhase==="inside"
+    const museumFov=nativeScooter?47+scooterCamera.fovBoost:bunker?.phase==="inside"?64:galleryPhase==="inside"
       ? galleryFocusIndex===null?68:galleryFocusedFov(gallerySlots[galleryFocusIndex],camera.aspect)
       : caveLayer==="paper"&&paperCaveInside(player)?62:47;
     // Cinematic focus should ease the lens change instead of popping the
@@ -8396,7 +8595,7 @@ export function createWorld(
           sceneryCamera.restore();lastDiscCameraSolve=null;
           camera.lookAt(look);
           airHeight=verticalSpeed=swimDepth=targetDepth=0;
-          climb=grind=null;caveLayer="surface";
+          climb=grind=null;caveLayer="surface";bunker=null;bunkerClimbing=false;bunkerVeil.style.opacity="0";
           setAquaticMode("land");clearInput();
           bigAir=idleBigAir();
           if(trial.phase==="running"||trial.phase==="armed"){
@@ -8481,7 +8680,7 @@ export function createWorld(
           rideRecovery=initialRideRecovery(player);
           rideFlightContinuity=false;lastFlightExitAt=-Infinity;
           climb=grind=null;
-          caveLayer="surface";
+          caveLayer="surface";bunker=null;bunkerClimbing=false;bunkerVeil.style.opacity="0";
           setAquaticMode("land");
           destination=null;
           clearInput();
@@ -8512,7 +8711,7 @@ export function createWorld(
           airHeight=verticalSpeed=swimDepth=targetDepth=0;
           climb=grind=null;
           setAquaticMode("land");
-          caveLayer="surface";
+          caveLayer="surface";bunker=null;bunkerClimbing=false;bunkerVeil.style.opacity="0";
           destination=null;
           clearInput();
           dog={x:player.x+2,z:player.z+2};
@@ -8533,6 +8732,12 @@ export function createWorld(
       if (next.waterActionSerial !== lastWaterAction) {
         lastWaterAction = next.waterActionSerial;
         applyWaterAction(next.waterAction);
+      }
+      if ((next.bunkerActionSerial ?? 0) !== lastBunkerAction) {
+        lastBunkerAction = next.bunkerActionSerial ?? 0;
+        const action = next.bunkerAction;
+        if (action?.kind === "descend") startBunkerDescent(action.id);
+        else if (action?.kind === "ascend") startBunkerAscent();
       }
       if (next.entered && (!wasEntered || (wasPaused && !next.paused)))
         canvas.focus({ preventScroll: true });
@@ -8568,6 +8773,7 @@ export function createWorld(
         const r = REGIONS.find((r) => r.id === next.command!.region)!;
         const jetPierStart=next.command.sportDestination==="jet-pier";
         const galleryStart=next.command.galleryDestination;
+        const bunkerStart=next.command.bunkerDestination?bunkerById(next.command.bunkerDestination):undefined;
         const flowStart=next.command.skateDestination==="canyon-flow"&&
           next.command.activity==="skate";
         jetSki=null;jetRivals=[];jetHud.style.display="none";
@@ -8601,7 +8807,7 @@ export function createWorld(
         if(arrivalIsCanyon){
           swimDepth=targetDepth=Math.min(3.2,maxDiveDepth(player));
         }
-        caveLayer = "surface";
+        caveLayer = "surface";bunker=null;bunkerClimbing=false;bunkerVeil.style.opacity="0";
         playerY = arrivalIsCanyon?SEA_SURFACE-swimDepth:
           arrivalSouthShore?SOUTH_ENTRY_SURFACE_Y:
           jetPierStart ? (jetSkiPierHeight(player) ?? groundHeight(player)) : groundHeight(player);
@@ -8643,6 +8849,14 @@ export function createWorld(
           // First world frame snaps to the validated gallery camera rather
           // than slowly blending across walls under a throttled WebGL renderer.
           lastGalleryCameraPhase="outside";
+        }else if(bunkerStart){
+          // On the cliff top a step inland of the anchor, facing the sea.
+          player={x:bunkerStart.top.x+1.2,z:bunkerStart.z};
+          playerY=groundHeight(player);
+          travel={point:player,speed:0,heading:{x:-1,z:0}};
+          explorer.rotation.y=-Math.PI/2;
+          // Camera out over the water, looking back at the cliff and the visitor on its lip.
+          yaw=-Math.PI/2;pitch=.36;zoom=Math.min(zoom,10);
         }else if(galleryStart==="papers"){
           player={x:-20,z:-33.8};
           caveLayer="paper";
@@ -8657,7 +8871,7 @@ export function createWorld(
         // A deep-linked museum arrival owns its own heading. The generic
         // coastal/mountain orientation must never turn the first WASD stride
         // into a sideways collision with an interior stone wall.
-        if(galleryStart==="photos"||galleryStart==="papers"){
+        if(galleryStart==="photos"||galleryStart==="papers"||bunkerStart){
           // yaw is already authored by the corresponding room entrance.
         }else if (next.command.activity === "ski") {
           // Classic Granite Ridge spawn faces the original timber kicker.
@@ -8740,7 +8954,7 @@ export function createWorld(
       tracks?.dispose();
       skiSoleVisuals.forEach(sole=>sole.dispose());
       arcadeGraffiti.dispose();
-      lineupWall.dispose();
+      cliffBunkers.dispose();bunkerVeil.remove();gamePanels.dispose();
       mysticElectricity.dispose();
       mysticForest.dispose();
       coastalRayVisual.dispose();

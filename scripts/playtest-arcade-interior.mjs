@@ -28,7 +28,7 @@ try{
    calls:Number(el.dataset.arcadeGraffitiDrawCalls),
    triangles:Number(el.dataset.arcadeGraffitiTriangles),
   }));
-  assert.equal(evidence.metrics.count,10,"all ten entertainment, nature, sports and game wall murals must mount");
+  assert.equal(evidence.metrics.count,3,"the games room mounts its game-cover, nature-photo and Shasta walls");
   assert.ok(evidence.metrics.calls<=22,"art must use a bounded draw batch");
   assert.ok(evidence.metrics.triangles<=45000,"stay inside geometry budget");
   assert.equal(await canvas.getAttribute("data-arcade-architecture"),
@@ -36,18 +36,10 @@ try{
   // A source-authored local title texture must really load into WebGL.
   // The procedural fallback is not accepted as evidence of that asset.
   await page.waitForFunction(()=>Number(
-   document.querySelector("canvas")?.dataset.arcadeAuthoredMuralsReady)>=10,
+   document.querySelector("canvas")?.dataset.arcadeAuthoredMuralsReady)>=3,
    null,{timeout:40000});
   // Verify decoded album counts through runtime diagnostics below, not
   // a hard-coded old photo ID. Swapping albums should not require QA edits.
-  for(const name of ["chelsea-crest.png","patriots-crest.png",
-   "warriors-crest.png"]){
-   const path="/world/arcade-cavern/sports/"+name;
-   const response=await page.request.get(origin+path);
-   assert.equal(response.status(),200,"missing authentic sports source: "+path);
-   assert.match(response.headers()["content-type"]??"",/image\/png/,
-    "team crest must be a real PNG, not missing-page HTML");
-  }
   const gameSources=[
    "/world/arcade-cavern/games/unicorn-stampede-guide.svg",
    "/world/arcade-cavern/games/unirico-banner.svg",
@@ -58,34 +50,10 @@ try{
    assert.equal(response.status(),200,"missing real project game art: "+source);
    assert.match(response.headers()["content-type"]??"",/image\/(?:svg\+xml|png)/);
   }
-  const entertainmentArt=[
-   "/world/arcade-cavern/anime/raid-ascend.svg",
-   "/world/arcade-cavern/sport-anime/striker-setpoint.svg",
-   "/world/arcade-cavern/comedy/out-of-this-world.svg",
-   "/world/arcade-cavern/comedy/after-hours.svg",
-   "/world/arcade-cavern/hero/fandom-triptych.svg",
-  ];
-  for(const source of entertainmentArt){
-   const response=await page.request.get(origin+source);
-   assert.equal(response.status(),200,"missing authored entertainment artwork: "+source);
-   assert.match(response.headers()["content-type"]??"",/image\/svg\+xml/);
-   const contents=await response.text();
-   assert.match(contents,/<svg\b/,"invalid authored SVG: "+source);
-   assert.ok(contents.length>1500,"incomplete SVG art asset: "+source);
-  }
-  evidence.entertainmentArt=entertainmentArt;
-  // The optional packaged AI artworks are gated on an explicit source
-  // readiness flag, so ordinary builds must not request missing WebPs.
-  const generated=Number(await canvas.getAttribute("data-arcade-generated-murals-ready")||0);
-  evidence.generatedTextureDecodes=generated;
-  const optionalConfig=fs.readFileSync("lib/world/arcadeGeneratedMuralConfig.ts","utf8");
-  if(/GENERATED_MURAL_TEXTURES_BUNDLED = true as boolean/.test(optionalConfig)){
-   await page.waitForFunction(()=>
-    Number(document.querySelector("canvas")?.dataset.arcadeGeneratedMuralsReady)===3,
-    null,{timeout:40000});
-   evidence.generatedTextureDecodes=3;
-  }else{
-   assert.equal(generated,0,"disabled artwork must not load unbundled images");
+  // Fan and generated murals were removed (Dec 2026): none may be requested.
+  for(const gone of ["/world/arcade-cavern/anime/raid-ascend.svg",
+   "/world/arcade-cavern/hero/fandom-triptych.svg"]){
+   assert.equal((await page.request.get(origin+gone)).status(),404,"removed art still served: "+gone);
   }
   for(const id of ["002","033","037","039","042","043","044","045","047"]){
    const image="/visual-archive/thumbs/photo-"+id+"-thumb.webp";
@@ -144,26 +112,31 @@ try{
   }));
   assert.equal(evidence.interior.layer,"arcade");
   assert.equal(evidence.interior.graffiti,"asset-first-v3");
-  await page.screenshot({path:path.join(out,"03-entertainment-feature-main-chamber.png")});
+  assert.equal(await canvas.getAttribute("data-arcade-game-panels"),"12","four README boards per game");
+  for(const slug of ["stretchicorn","unirico","unicorn-stampede"]){
+   const res=await page.request.get(origin+"/world/arcade-cavern/games/"+slug+"-screen.jpg");
+   assert.equal(res.status(),200,"missing game title screen "+slug);
+  }
+  await page.screenshot({path:path.join(out,"03-games-main-chamber.png")});
   // Rotate the gameplay camera to inspect both original side compositions.
   await page.mouse.move(700,430);await page.mouse.down();
   await page.mouse.move(935,430,{steps:1});await page.mouse.up();
   await page.waitForTimeout(450);
-  await page.screenshot({path:path.join(out,"04-anime-sports-anime-left-wall.png")});
+  await page.screenshot({path:path.join(out,"04-stretchicorn-bay.png")});
   await page.mouse.move(700,430);await page.mouse.down();
   await page.mouse.move(220,430,{steps:1});await page.mouse.up();
   await page.waitForTimeout(450);
-  await page.screenshot({path:path.join(out,"05-comedy-sports-right-wall.png")});
+  await page.screenshot({path:path.join(out,"05-unicorn-stampede-bay.png")});
   // Deliberately pitch upward: Shasta and the scenery collage are high
   // on the rock facets, not pasted on the three clickable game panels.
   await page.mouse.move(700,430);await page.mouse.down();
   await page.mouse.move(700,600,{steps:14});await page.mouse.up();
   await page.waitForTimeout(450);
-  await page.screenshot({path:path.join(out,"06-entertainment-upper-rock.png")});
+  await page.screenshot({path:path.join(out,"06-upper-rock.png")});
   await page.mouse.move(700,430);await page.mouse.down();
   await page.mouse.move(1180,430,{steps:20});await page.mouse.up();
   await page.waitForTimeout(450);
-  await page.screenshot({path:path.join(out,"07-shasta-photo-panel.png")});
+  await page.screenshot({path:path.join(out,"07-turned-round.png")});
   assert.deepEqual(errors,[],"graffiti rendering must not produce JavaScript errors");
   console.log("ARCADE FRESCO BROWSER PASS",JSON.stringify({evidence,errors}));
  }catch(error){

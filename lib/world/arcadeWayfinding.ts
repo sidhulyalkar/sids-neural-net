@@ -1,4 +1,4 @@
-import {ARCADE_CAVE,arcadeCaveFloorHeight,terrainHeight,type Point} from "./model";
+import {ARCADE_CAVE,arcadeCaveFloorHeight,terrainHeight,type CaveLayer,type Point} from "./model";
 
 /** Four discoverable breadcrumbs descending the open Granite Ridge shoulder
  * toward the cavern's real south-facing mouth. All stonework is visual-only:
@@ -17,7 +17,7 @@ export const ARCADE_GATE={
  sign:{x:ARCADE_CAVE.approach.x,z:ARCADE_CAVE.approach.z+.35},
 } as const;
 
-export function arcadeTrailStage(point:Point,caveLayer:"surface"|"arcade"|"paper"){
+export function arcadeTrailStage(point:Point,caveLayer:CaveLayer){
  if(caveLayer==="arcade")return "inside" as const;
  if(caveLayer!=="surface")return "hidden" as const;
  const mouth=Math.hypot(point.x-ARCADE_CAVE.entrance.x,
@@ -29,7 +29,7 @@ export function arcadeTrailStage(point:Point,caveLayer:"surface"|"arcade"|"paper
  return "hidden" as const;
 }
 
-export function arcadeTrailHint(point:Point,caveLayer:"surface"|"arcade"|"paper"){
+export function arcadeTrailHint(point:Point,caveLayer:CaveLayer){
  const stage=arcadeTrailStage(point,caveLayer);
  return stage==="entrance"?"ARCADE CAVERN · ENTER THE CAVERN":
   stage==="trail"?"ARCADE CAVERN · BELOW THE RIDGE":

@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {createRequire} from "node:module";
+
+/**
+ * Walks both cliff bunkers the way a visitor would: arrive on the cliff top
+ * (?bunker=<id>), take the "Downclimb" prompt, ride the climb into the room,
+ * walk to an exhibit with ordinary keys, open it, then walk back out of the
+ * tunnel and climb up. Screenshots land in WORLD_AUDIT_DIR.
+ */
+const root=process.env.PLAYWRIGHT_MODULE_ROOT;
+if(!root)throw Error("PLAYWRIGHT_MODULE_ROOT required");
+const {chromium}=createRequire(path.join(root,"package.json"))("playwright");
+const base=(process.env.WORLD_BASE_URL??"http://127.0.0.1:3000/world").replace(/\/$/,"");
+const out=process.env.WORLD_AUDIT_DIR??"artifacts/world/cliff-bunkers";
+fs.mkdirSync(out,{recursive:true});
+const errors=[];
+const evidence={};
+const browser=await chromium.launch({headless:true,executablePath:process.env.WORLD_CHROMIUM_PATH,
+  args:["--no-sandbox","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]});
+
+const data=(page,key)=>page.evaluate(k=>document.querySelector("canvas")?.dataset[k]??null,key);
+const player=async page=>{const [x,z]=(await data(page,"player")).split(",").map(Number);return {x,z};};
+const shot=(page,name)=>page.screenshot({path:path.join(out,name)});
+
+async function calibrate(page){
+  // Key -> world direction, measured, so steering never assumes a camera convention.
+  // Each axis is measured both ways, so a wall on one side cannot hide it.
+  const move=async key=>{
+    const a=await player(page);
+    await page.keyboard.down(key);await page.waitForTimeout(260);await page.keyboard.up(key);
+    await page.waitForTimeout(250);
+    const b=await player(page);
+    return {x:b.x-a.x,z:b.z-a.z};
+  };
+  const dirs={};
+  for(const [key,back] of [["w","s"],["a","d"]]){
+    const f=await move(key),r=await move(back);
+    const v={x:f.x-r.x,z:f.z-r.z},len=Math.hypot(v.x,v.z)||1;
+    dirs[key]={x:v.x/len,z:v.z/len};
+  }
+  return dirs;
+}
+async function walkTo(page,dirs,target,until){
+  for(let i=0;i<60;i++){
+    if(until&&await until())return true;
+    const p=await player(page);
+    const dx=target.x-p.x,dz=target.z-p.z;
+    if(Math.hypot(dx,dz)<.25)return until?await until():true;
+    const f=dx*dirs.w.x+dz*dirs.w.z,l=dx*dirs.a.x+dz*dirs.a.z;
+    const keys=[];
+    if(Math.abs(f)>.12)keys.push(f>0?"w":"s");
+    if(Math.abs(l)>.12)keys.push(l>0?"a":"d");
+    for(const k of keys)await page.keyboard.down(k);
+    await page.waitForTimeout(Math.min(260,Math.max(70,Math.hypot(dx,dz)*110)));
+    for(const k of keys)await page.keyboard.up(k);
+    await page.waitForTimeout(90);
+  }
+  return until?await until():false;
+}
+async function prompt(page,text){
+  const button=page.locator("button",{hasText:text}).first();
+  await button.waitFor({state:"visible",timeout:20000});
+  await button.click();
+}
+
+async function visit(page,id,exhibit){
+  await page.goto(base+"?bunker="+id,{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.drawCalls)>0,null,{timeout:120000});
+  await page.waitForFunction(k=>document.querySelector("canvas")?.dataset.bunkerDiscovery==="bunker:"+k,id,{timeout:60000});
+  await page.waitForTimeout(900);
+  await shot(page,`${id}-01-cliff-top.png`);
+  await prompt(page,"Downclimb");
+  await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="down",null,{timeout:10000});
+  await page.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.bunkerProgress)>.55,null,{timeout:20000});
+  await shot(page,`${id}-02-downclimb.png`);
+  await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="inside",null,{timeout:20000});
+  await page.waitForTimeout(1400);
+  await shot(page,`${id}-03-inside.png`);
+  const label=await page.locator("p",{hasText:exhibit.room}).first().isVisible();
+  assert.ok(label,"location label names the room");
+  const dirs=await calibrate(page);
+  const reached=await walkTo(page,dirs,exhibit.view,async()=>(await data(page,"bunkerDiscovery"))===exhibit.id);
+  assert.ok(reached,`walked to ${exhibit.id}; discovery is ${await data(page,"bunkerDiscovery")} at ${await data(page,"player")}`);
+  await page.waitForTimeout(500);
+  await shot(page,`${id}-04-at-exhibit.png`);
+  await prompt(page,exhibit.prompt);
+  await page.getByRole("heading",{name:exhibit.title}).waitFor({timeout:10000});
+  await page.waitForTimeout(400);
+  await shot(page,`${id}-05-dialog.png`);
+  evidence[id]={exhibit:exhibit.id,dialog:exhibit.title};
+  await page.getByRole("button",{name:"Back to the room"}).click();
+  await page.waitForTimeout(300);
+  // Turn round and look at the room from the far end.
+  await page.mouse.move(700,450);await page.mouse.down();await page.mouse.move(1000,450,{steps:6});await page.mouse.up();
+  await page.waitForTimeout(500);
+  await shot(page,`${id}-06-room-view.png`);
+  // Out through the doorway; the prompt offers the climb. The drag turned the camera: re-measure the keys.
+  const turned=await calibrate(page);
+  const exitTarget={x:exhibit.door.x,z:exhibit.door.z};
+  const atDoor=await walkTo(page,turned,exitTarget,async()=>(await data(page,"bunkerDiscovery"))==="bunker-exit:"+id);
+  assert.ok(atDoor,`the doorway offers the climb out (at ${await data(page,"player")}, offered ${await data(page,"bunkerDiscovery")})`);
+  await prompt(page,"Climb out");
+  await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="up",null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="outside",null,{timeout:25000});
+  await page.waitForTimeout(700);
+  assert.equal(await data(page,"caveLayer"),"surface");
+  await shot(page,`${id}-07-back-on-top.png`);
+}
+
+try{
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  page.on("pageerror",e=>{errors.push(e.message);console.error("PAGE ERROR",e.message);});
+  // Room geometry comes from the shared module so the walk targets track any layout change.
+  const {CLIFF_BUNKERS,listeningRoomPosterSlots,lockerRoomLayout}=await import(path.resolve("lib/world/cliffBunkers.ts"));
+  const music=CLIFF_BUNKERS.find(b=>b.id==="listening-room");
+  const sports=CLIFF_BUNKERS.find(b=>b.id==="locker-room");
+  const poster=listeningRoomPosterSlots(music)[0];
+  const skiLocker=lockerRoomLayout(sports).lockers[3];
+  await visit(page,"listening-room",{room:"Listening Room",id:poster.id,view:poster.view,
+    prompt:"Stoppage Time Tapes",title:"Stoppage Time Tapes",door:{x:music.room.x0+.5,z:music.z}});
+  assert.equal(await data(page,"bunkerPostersLoaded"),"13");
+  await visit(page,"locker-room",{room:"Locker Room",id:"locker:skiing",view:skiLocker.view,
+    prompt:"Skiing",title:"Skiing",door:{x:sports.room.x0+.5,z:sports.z}});
+  assert.equal(await data(page,"bunkerBannersLoaded"),"3");
+  // The jointed granite face stays a light mesh.
+  evidence.cliffTriangles=Number(await data(page,"cliffTriangles"));
+  assert.ok(evidence.cliffTriangles>2000&&evidence.cliffTriangles<40000,`cliff triangles ${evidence.cliffTriangles}`);
+  assert.deepEqual(errors,[]);
+  console.log("CLIFF BUNKERS PASS",JSON.stringify(evidence));
+}catch(error){
+  console.error("CLIFF BUNKERS FAIL",error);
+  process.exitCode=1;
+}finally{
+  fs.writeFileSync(path.join(out,"trace.json"),JSON.stringify({evidence,errors},null,2)+"\n");
+  await browser.close();
+}

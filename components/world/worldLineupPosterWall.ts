@@ -1,18 +1,18 @@
 import * as THREE from "three/src/Three.Core.js";
-import {LINEUP_WALL,lineupPosterSlots,type LineupPosterSlot} from "@/lib/world/arcadeLineupWall";
-import {cavernLineupPosterSrc} from "@/lib/world/arcadeLineupPosters";
+import {LISTENING_POSTER,type WallSlot} from "@/lib/world/cliffBunkers";
+import {lineupPosterSrc} from "@/lib/world/lineupPosters";
 
 /**
- * Auditory Cortex in the arcade cavern: the thirteen yearly flyers from /lineups,
- * pasted as boards along the left wall. Each poster is its own clickable mesh
- * (discovery "lineup-poster:<year>"); frames, shadows and tape are batched.
- * Images load independently, so one missing file leaves a dark board, not a gap.
+ * Auditory Cortex: the thirteen yearly flyers from /lineups, pasted as boards on
+ * the Listening Room walls. Each poster is its own clickable mesh (discovery
+ * "lineup-poster:<year>"); frames, shadows and tape are batched. Images load
+ * independently, so one missing file leaves a dark board, not a gap.
  */
-export function createArcadeLineupWall(scene:THREE.Scene,mobile:boolean,
+export function createLineupPosterWall(parent:THREE.Object3D,slots:readonly WallSlot[],mobile:boolean,
  onReady?:(loaded:number)=>void){
- const slots=lineupPosterSlots();
- const W=LINEUP_WALL;
- const root=new THREE.Group();root.name="arcade-auditory-cortex-poster-run";
+ const W=LISTENING_POSTER;
+ const yearOf=(slot:WallSlot)=>Number(slot.id.slice("lineup-poster:".length));
+ const root=new THREE.Group();root.name="listening-room-auditory-cortex-posters";
  const geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],textures:THREE.Texture[]=[];
  const targets:THREE.Mesh[]=[];
  const loader=new THREE.TextureLoader();
@@ -38,7 +38,7 @@ export function createArcadeLineupWall(scene:THREE.Scene,mobile:boolean,
  materials.push(board,shadow,tape);
 
  const boardTransforms:THREE.Matrix4[]=[],shadowTransforms:THREE.Matrix4[]=[],tapeTransforms:THREE.Matrix4[]=[];
- const place=(slot:LineupPosterSlot,out:number,dx=0,dy=0,roll=0,scale=1)=>{
+ const place=(slot:WallSlot,out:number,dx=0,dy=0,roll=0,scale=1)=>{
   const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,slot.yaw,roll));
   const right=new THREE.Vector3(1,0,0).applyQuaternion(q);
   const p=new THREE.Vector3(slot.centre.x,slot.centre.y,slot.centre.z)
@@ -49,7 +49,8 @@ export function createArcadeLineupWall(scene:THREE.Scene,mobile:boolean,
 
  slots.forEach((slot,i)=>{
   // A hair of hand-pasted wobble, deterministic per year.
-  const roll=((slot.year*37)%7-3)*.0035;
+  const year=yearOf(slot);
+  const roll=((year*37)%7-3)*.0035;
   shadowTransforms.push(place(slot,-.002,0,-.03,roll));
   boardTransforms.push(place(slot,.008,0,0,roll));
   for(const [sx,sy] of [[-1,1],[1,1]] as const)
@@ -62,24 +63,24 @@ export function createArcadeLineupWall(scene:THREE.Scene,mobile:boolean,
   materials.push(material);
   const poster=new THREE.Mesh(posterGeo,material);
   poster.applyMatrix4(place(slot,.021,0,0,roll));
-  poster.name="lineup-poster-"+slot.year;
+  poster.name="lineup-poster-"+year;
   poster.userData.discovery=slot.id;
   poster.renderOrder=4;
   root.add(poster);targets.push(poster);
 
-  const texture=loader.load(cavernLineupPosterSrc(slot.year,mobile),t=>{
+  const texture=loader.load(lineupPosterSrc(year,mobile),t=>{
    if(!alive){t.dispose();return;}
    t.colorSpace=THREE.SRGBColorSpace;
    t.anisotropy=4;
    t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;
    material.map=t;material.color.set("#ffffff");
-   // The cavern is lit by one lantern: let the paper carry a little of its own light.
-   material.emissiveMap=t;material.emissiveIntensity=.42;
+   // Low bunker light: let the paper carry a little of its own.
+   material.emissiveMap=t;material.emissiveIntensity=.32;
    material.needsUpdate=true;
    loaded++;root.userData.postersLoaded=loaded;
    onReady?.(loaded);
   },undefined,()=>{
-   if(alive)root.userData.posterLoadFailure=String(root.userData.posterLoadFailure??"")+" "+slot.year;
+   if(alive)root.userData.posterLoadFailure=String(root.userData.posterLoadFailure??"")+" "+year;
   });
   textures.push(texture);
   void i;
@@ -99,12 +100,12 @@ export function createArcadeLineupWall(scene:THREE.Scene,mobile:boolean,
  batch(boardGeo,board,boardTransforms,"lineup-poster-boards");
  batch(tapeGeo,tape,tapeTransforms,"lineup-poster-tape").renderOrder=5;
 
- scene.add(root);
+ parent.add(root);
  return {
   root,targets,slots,
   diagnostics:{posters:slots.length,drawCalls:slots.length+3},
   dispose(){
-   alive=false;scene.remove(root);
+   alive=false;parent.remove(root);
    for(const g of geometries)g.dispose();
    for(const m of materials)m.dispose();
    for(const t of textures)t.dispose();
