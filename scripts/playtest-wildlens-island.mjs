@@ -66,6 +66,14 @@ try{
  await page.screenshot({path:out+'/island-viewfinder.png'});
  const finder=page.getByRole('group',{name:/Camera viewfinder/});
  await finder.focus();
+ const grid=page.getByRole('button',{name:'Composition grid'});
+ assert.equal(await grid.getAttribute('aria-pressed'),'true');
+ await page.keyboard.press('g');
+ assert.equal(await grid.getAttribute('aria-pressed'),'false');
+ assert.equal(await page.locator('[data-composition-grid]').count(),0);
+ await grid.click();
+ assert.equal(await grid.getAttribute('aria-pressed'),'true');
+ await finder.focus();
  await page.keyboard.press('q');assert.equal(await slider.inputValue(),'3.8');
  await page.keyboard.press('e');assert.equal(await slider.inputValue(),'4');
  await page.keyboard.press('e');assert.equal(await slider.inputValue(),'4');

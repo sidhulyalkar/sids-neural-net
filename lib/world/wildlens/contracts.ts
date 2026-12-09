@@ -10,7 +10,7 @@ export type AnimalId = string;
 export type InstanceId = string;
 export type ArchiveConfidence = 'sure' | 'likely' | 'group';
 export type EvidenceLink =
-  | { kind: 'photo'; archiveId: string; confidence: ArchiveConfidence }
+  | { kind: 'photo'; archiveId: string; confidence: ArchiveConfidence; relationship?: 'taxon' | 'group' }
   | { kind: 'marine'; marineId: string; relationship: 'taxon' | 'group' }
   | { kind: 'none' };
 export interface WorldAnimal {

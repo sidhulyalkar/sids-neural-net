@@ -1,7 +1,7 @@
 import { createAlpineWildlife } from "./worldAlpineWildlife";
 import { createWildLensCapture } from "./wildlensCapture";
 import type { WildLensPort } from "@/lib/world/wildlens/contracts";
-import { WILDLENS_PILOT_CATALOG } from "@/lib/world/wildlens/pilotCatalog";
+import { WILDLENS_CAPTURE_CATALOG } from "@/lib/world/wildlens/captureRoster";
 import {isSnowBank,snowBankSurface} from "@/lib/world/snowBank";
 import {createCoastalRayVisual} from "./worldCoastalRayVisual";
 import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shastaRamp";
@@ -8238,12 +8238,12 @@ export function createWorld(
     }
   }
   const captureBridge = createWildLensCapture({ renderer, scene, camera,
-    targets: alpineWildlife.captureTargets, catalog: WILDLENS_PILOT_CATALOG,
+    targets: [...alpineWildlife.captureTargets, ...southEcology.captureTargets], catalog: WILDLENS_CAPTURE_CATALOG,
     eligible: () => !disposed && !document.hidden && state.entered && !state.paused &&
       state.activity === "run" && caveLayer === "surface" &&
       galleryPhase === "outside" && !nativeScooter && !jetSki && !jetChoosing &&
       discGolf.phase === "off" && skimHeat.phase === "off" && !climb && !grind && airHeight < .04,
-    region: () => nearestRegion(player),
+    region: () => waterZone(player)==="south-channel" ? "south-shore" : nearestRegion(player),
   });
   function restoreLens() {
     captureBridge.invalidate();

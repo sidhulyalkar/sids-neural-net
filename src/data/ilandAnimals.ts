@@ -1,3 +1,5 @@
+import { isWildLensInstalled } from './wildlensInstalled';
+
 /**
  * Animals in Sid's iLand (the 3D world at /world) that Sid has met for real, and where that
  * real encounter lives on this site: a marine journal entry, a reef moment, or a wild-animals
@@ -37,14 +39,13 @@ export type IlandAnimal = {
 /** The world's route, once iLand is part of the published site; null until then. */
 export const ILAND_ROUTE: string | null = '/world';
 
-export const ilandAnimals: IlandAnimal[] = [
+const animalLinks: IlandAnimal[] = [
   {
     iland: 'eagle-ray',
     name: 'Eagle ray',
     regions: ['south-shore'],
     relationship: 'group',
     real: [{ kind: 'marine', id: 'eagle_ray' }],
-    wildlens: true,
   },
   {
     iland: 'manta',
@@ -146,7 +147,6 @@ export const ilandAnimals: IlandAnimal[] = [
     regions: ['mountain'],
     relationship: 'taxon',
     real: [{ kind: 'wild', id: 'american-pika' }],
-    wildlens: true,
   },
   {
     iland: 'sloth',
@@ -183,7 +183,9 @@ export const ilandAnimals: IlandAnimal[] = [
     relationship: 'taxon',
     real: [{ kind: 'wild', id: 'red-eyed-tree-frog' }],
   },
-];
+ ];
+
+export const ilandAnimals: IlandAnimal[] = animalLinks.map(a => ({ ...a, wildlens: isWildLensInstalled(a.iland) }));
 
 /** Where a real encounter is on this site. */
 export function realHref(r: RealEncounter): string {
@@ -206,15 +208,42 @@ export function ilandFor(
  * The evidence WildLens shows for a world animal, in WildLens's own contract shape
  * (lib/world/wildlens/contracts.ts, EvidenceLink v1): the best real encounter.
  */
+/** Confidence copied from the public archive; regression-tested against source.
+ * No raw archive dates/locations imported into the client roster.
+ */
+const photoConfidence: Readonly<Record<string, 'sure' | 'likely' | 'group'>> = {
+  "pink-whipray": "sure",
+  "green-sea-turtle": "sure",
+  "octopus": "sure",
+  "california-sea-lion": "sure",
+  "ochre-sea-star": "sure",
+  "brittle-star": "group",
+  "giant-green-anemone": "likely",
+  "starburst-anemone": "sure",
+  "opalescent-nudibranch": "sure",
+  "sea-lemon": "sure",
+  "aeolid-nudibranch": "group",
+  "long-spined-urchin": "likely",
+  "sally-lightfoot-crab": "sure",
+  "american-pika": "sure",
+  "sloth": "likely",
+  "toucan": "group",
+  "scarlet-macaw": "sure",
+  "strawberry-poison-frog": "likely",
+  "red-eyed-tree-frog": "sure"
+};
+
 export function wildlensEvidence(
   iland: string,
 ):
-  | { kind: 'photo'; archiveId: string; confidence: 'sure' | 'likely' | 'group' }
+  | { kind: 'photo'; archiveId: string; confidence: 'sure' | 'likely' | 'group'; relationship: 'taxon' | 'group' }
   | { kind: 'marine'; marineId: string; relationship: 'taxon' | 'group' }
   | { kind: 'none' } {
   const a = ilandAnimals.find((x) => x.iland === iland);
   const best = a?.real.find((r) => r.kind !== 'reef');
   if (!a || !best) return { kind: 'none' };
   if (best.kind === 'marine') return { kind: 'marine', marineId: best.id, relationship: a.relationship };
-  return { kind: 'photo', archiveId: best.id, confidence: a.relationship === 'taxon' ? 'sure' : 'group' };
+  const confidence = photoConfidence[best.id];
+  if (!confidence) return { kind: 'none' };
+  return { kind: 'photo', archiveId: best.id, confidence, relationship: a.relationship };
 }

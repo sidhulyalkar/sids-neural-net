@@ -46,3 +46,7 @@
 @media(pointer:coarse){.walk{display:grid}}
 @media(max-width:500px){.tools button{font-size:12px;padding:6px 8px}.brand{padding:8px;font-size:10px;gap:4px}.headerActions button{font-size:11px;padding:6px 8px}.controlRail{gap:6px}.zoomControl{gap:3px}.zoomControl button{padding:4px 7px}.zoomControl kbd{display:none}.shutterDisc{width:49px;height:49px}.hints{font-size:10px}.review{top:auto;bottom:154px;max-height:min(46dvh,calc(100dvh - 228px))}}
 @media(prefers-reduced-motion:reduce){.shutterCue{animation:none;opacity:.65}}
+
+.gridIcon{display:inline-block;width:16px;height:16px;flex-shrink:0;border:1px solid currentColor;background:linear-gradient(to right,transparent 31%,currentColor 31%,currentColor 37%,transparent 37%,transparent 63%,currentColor 63%,currentColor 69%,transparent 69%),linear-gradient(to bottom,transparent 31%,currentColor 31%,currentColor 37%,transparent 37%,transparent 63%,currentColor 63%,currentColor 69%,transparent 69%)}
+.headerActions button[aria-pressed="true"]{border-color:#c7d9b4;color:#e0efcc}
+@media(max-width:500px){.gridLabel{display:none}.headerActions{gap:4px}.headerActions button{min-width:44px}.brand{letter-spacing:.06em}}

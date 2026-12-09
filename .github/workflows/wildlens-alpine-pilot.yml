@@ -8,6 +8,12 @@ on:
       - 'components/world/visitorJournal.module.css'
       - 'app/world/page.tsx'
       - 'src/data/wildAnimals.ts'
+      - 'src/data/ilandAnimals.ts'
+      - 'src/data/wildlensInstalled.ts'
+      - 'components/world/worldSouthCoastalEcology.ts'
+      - 'lib/world/southCoastHabitats.ts'
+      - 'components/world/worldHabitats.ts'
+      - 'tests/iland-animals.test.ts'
       - 'src/data/marineEncounters.ts'
       - 'src/data/travel.ts'
       - 'tests/world-wildlens-*.test.ts'
@@ -42,7 +48,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: node --import tsx --test tests/world-wildlens-*.test.ts tests/wildlens-visitor-journal.test.ts
+      - run: node --import tsx --test tests/world-wildlens-*.test.ts tests/wildlens-visitor-journal.test.ts tests/iland-animals.test.ts
       - run: npm run build
         env:
           NEXT_PUBLIC_SITE_URL: https://example.invalid

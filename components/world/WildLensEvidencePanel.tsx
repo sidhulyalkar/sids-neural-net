@@ -32,6 +32,7 @@ export function WildLensEvidencePanel({ ids, catalog, manifest }: { ids: readonl
     {archive && photo ? <>
       <p className={styles.scientific}>{archive.scientificName}</p>
       <p className={styles.confidence}>{archive.confidence === "sure" ? "Archive identification: confident" : archive.confidence === "likely" ? "Archive identification: likely" : "Archive identification: group only"}</p>
+      {relationship === "group" && <p className={styles.confidence}>Related animal group, not an exact species match.</p>}
       <figure><ArchiveImage key={photo.id} photo={photo} name={archive.commonName} /><figcaption>Owner&apos;s real-world photograph</figcaption></figure>
       {archive.photos.length > 1 && <div className={styles.navigation}>
         <button type="button" disabled={photoIndex === 0} onClick={() => setPhotoIndex(n => n - 1)}>Previous reference</button>

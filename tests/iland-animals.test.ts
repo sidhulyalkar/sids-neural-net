@@ -35,7 +35,7 @@ test('links to iLand appear only when the world is part of the site', () => {
   assert.equal(ILAND_ROUTE, existsSync(join(root, 'app/world/page.tsx')) ? '/world' : null);
   if (!ILAND_ROUTE) assert.deepEqual(ilandFor('marine', 'eagle_ray'), []);
   const ray = ilandFor('marine', 'eagle_ray', '/world');
-  assert.deepEqual(ray.map((r) => r.href), ['/world?wildlens=1']); // WildLens can photograph it
+  assert.deepEqual(ray.map((r) => r.href), ['/world']); // rendered but not registered
   assert.deepEqual(ilandFor('wild', 'sloth', '/world').map((r) => r.href), ['/world']);
   assert.deepEqual(ilandFor('wild', 'bald-eagle', '/world'), []); // not in the world
   assert.deepEqual(ilandFor('marine', 'hawksbill_turtle', '/world').map((r) => r.iland), ['lagoon-sea-turtle']);
@@ -43,7 +43,7 @@ test('links to iLand appear only when the world is part of the site', () => {
 
 test('WildLens evidence comes from the same table, in its v1 contract shape', () => {
   assert.deepEqual(wildlensEvidence('eagle-ray'), { kind: 'marine', marineId: 'eagle_ray', relationship: 'group' });
-  assert.deepEqual(wildlensEvidence('american-pika'), { kind: 'photo', archiveId: 'american-pika', confidence: 'sure' });
+  assert.deepEqual(wildlensEvidence('american-pika'), { kind: 'photo', archiveId: 'american-pika', confidence: 'sure', relationship: 'taxon' });
   assert.deepEqual(wildlensEvidence('snowshoe-hare'), { kind: 'none' }); // in the world, never met for real
 });
 
@@ -55,4 +55,16 @@ test('with iLand present: every animal exists in the world, and WildLens agrees 
     const src = readFileSync(catalog, 'utf8');
     for (const a of ilandAnimals.filter((x) => x.wildlens)) assert.ok(src.includes(`'${a.iland}'`) || src.includes(`"${a.iland}"`), `${a.iland} is not registered with WildLens`);
   }
+});
+
+test('archive photo confidence is independent of in-world taxonomic relationship', () => {
+  for(const a of ilandAnimals){
+    const evidence=wildlensEvidence(a.iland);
+    if(evidence.kind==='photo'){
+      assert.equal(evidence.confidence,wildAnimals.find(w=>w.id===evidence.archiveId)?.confidence);
+      assert.equal(evidence.relationship,a.relationship);
+    }
+  }
+  assert.deepEqual(wildlensEvidence('sloth'),{kind:'photo',archiveId:'sloth',confidence:'likely',relationship:'group'});
+  assert.deepEqual(ilandFor('wild','california-sea-lion','/world').map(r=>r.href),['/world?wildlens=1']);
 });

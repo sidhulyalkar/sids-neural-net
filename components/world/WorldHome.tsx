@@ -7,7 +7,7 @@ import {Bike, ChevronDown, Disc3, MountainSnow, Waves, Trees, Camera, BookOpen} 
 import type { WildLensPort } from "@/lib/world/wildlens/contracts";
 import { EMPTY_COMPARISON_MANIFEST, type PublicComparisonManifest } from "@/lib/world/wildlens/comparisonManifest";
 import { createWildLensJournal } from "@/lib/world/wildlens/journalAdapter";
-import { ALPINE_CAPTURE_CATALOG, ALPINE_CAPTURE_REGIONS } from "@/lib/world/wildlens/alpinePilot";
+import { WILDLENS_CAPTURE_CATALOG, WILDLENS_CAPTURE_REGIONS } from "@/lib/world/wildlens/captureRoster";
 import wildLensStyles from "./wildlensPilot.module.css";
 
 import dynamic from "next/dynamic";
@@ -960,8 +960,8 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
       )}
       {wildLensMode === "camera" && <WildLensPilot comparisonManifest={comparisonManifest} port={wildLensPort} journal={wildLensJournal} onClose={closeWildLens}
         onSaved={() => setWildLensRevision(n => n + 1)} onJournal={() => { wildLensPort?.exit(); setWildLensMode("journal"); }} />}
-      {wildLensMode === "journal" && <WildLensVisitorJournal open onClose={closeWildLens} animals={ALPINE_CAPTURE_CATALOG} evidenceCatalog={ALPINE_CAPTURE_CATALOG} comparisonManifest={comparisonManifest}
-        regions={ALPINE_CAPTURE_REGIONS} journal={wildLensJournal} revision={wildLensRevision} scopeLabel="Alpine pilot" />}
+      {wildLensMode === "journal" && <WildLensVisitorJournal open onClose={closeWildLens} animals={WILDLENS_CAPTURE_CATALOG} evidenceCatalog={WILDLENS_CAPTURE_CATALOG} comparisonManifest={comparisonManifest}
+        regions={WILDLENS_CAPTURE_REGIONS} journal={wildLensJournal} revision={wildLensRevision} scopeLabel="Installed wildlife preview" />}
       <dialog
         ref={dialog}
         className={`${styles.dialog} ${photo || museumPhoto || lineupPoster || panel === "trident-lagoon" ? styles.photoDialog : ""}`}
