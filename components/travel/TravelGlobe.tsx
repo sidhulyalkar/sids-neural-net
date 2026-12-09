@@ -137,6 +137,17 @@ function Focus({ target, distance }: { target: THREE.Vector3 | null; distance: n
   return null;
 }
 
+function hasWebGL2(): boolean {
+  const canvas = document.createElement('canvas');
+  try {
+    const context = canvas.getContext('webgl2');
+    if (!context) return false;
+    const usable = !context.isContextLost();
+    context.getExtension('WEBGL_lose_context')?.loseContext();
+    return usable;
+  } catch { return false; }
+}
+
 export function TravelGlobe({
   pins,
   focusId,
@@ -150,6 +161,7 @@ export function TravelGlobe({
 }) {
   // Client-only (loaded with ssr: false), so the media query can be read on first render.
   const [reduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [graphicsAvailable] = useState(hasWebGL2);
   // The user takes over the camera until a new pin is focused from the list.
   const [takenOverFor, setTakenOverFor] = useState<string | null | undefined>(undefined);
   const interacted = takenOverFor === focusId;
@@ -159,6 +171,10 @@ export function TravelGlobe({
   const target = useMemo(() => (focus ? toVector(focus.lat, focus.lon) : null), [focus]);
   // Start facing California, where most of the story happens.
   const start = useMemo(() => toVector(30, -118).normalize().multiplyScalar(3.3), []);
+
+  if (!graphicsAvailable) return <div role="status" className="flex h-full w-full items-center justify-center rounded-full border border-white/10 p-8 text-center text-sm text-white/60">
+    Interactive globe unavailable. Explore places using the trip list and filters.
+  </div>;
 
   return (
     <Canvas

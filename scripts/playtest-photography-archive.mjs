@@ -115,7 +115,7 @@ try {
     await fallback.goto(base + '/travel', { waitUntil: 'domcontentloaded' });
     const map = fallback.getByRole('region', { name: 'Map of places' });
     await map.getByText('Interactive globe unavailable. Explore places using the trip list and filters.').waitFor();
-    assert.equal(await map.locator('canvas[data-travel-globe-ready="true"]').count(), 0);
+    assert.equal(await map.locator('canvas').count(), 0, 'unsupported WebGL must not mount the renderer');
     const trips = map.getByRole('button', { name: /^Trips/ });
     const count = await map.locator('ol a').count();
     await trips.click();
