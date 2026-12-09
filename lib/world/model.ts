@@ -222,7 +222,8 @@ export function paperMuseumRoomIndex(p:Point):number{
   return 2;
 }
 
-export type CaveLayer = "surface" | "arcade" | "paper";
+/** "bunker" is set only by the cliff-bunker climb; no walkable portal leads into it. */
+export type CaveLayer = "surface" | "arcade" | "paper" | "bunker";
 const ARCADE_PORTAL_Z = ARCADE_CAVE.entrance.z + 0.08;
 const PAPER_PORTAL_Z = PAPER_CAVE.z - 0.18;
 const arcadeApproachY = rawTerrainHeight(ARCADE_CAVE.approach.x, ARCADE_CAVE.approach.z);
@@ -620,4 +621,6 @@ export type WorldCommand = {
   skateDestination?: "canyon-flow" | "loop-rollin" | "loop-reverse" | "hollow-log";
   sportDestination?: "jet-pier";
   galleryDestination?: import("./galleryLinks").GalleryDestination;
+  /** Arrive on the cliff top beside this bunker's anchor (shareable QA link). */
+  bunkerDestination?: import("./cliffBunkers").BunkerId;
 };

@@ -1,3 +1,4 @@
+import {ARCADE_GAME_SHOWCASE} from "@/lib/world/arcadeGameShowcase";
 import type * as THREE from "three/src/Three.Core.js";
 import {
  CAVERN_PHOTO_ALBUMS,CAVERN_GAME_ART,CAVERN_GAME_PANEL_ART,
@@ -232,47 +233,43 @@ export async function composeArcadeGamePlaques(
 ):Promise<readonly THREE.Texture[]>{
  // Physical niche order follows worldRenderer's gameTitles:
  // left Stretchicorn, rear uniRico, right Unicorn Stampede.
- // The separate wall gallery uses promotional ordering instead.
- const gameOrder=CAVERN_GAME_PANEL_ART;
- const images=await Promise.all(gameOrder.map(item=>
+ // Each niche shows the game's real title screen, as large as the bay allows.
+ const games=ARCADE_GAME_SHOWCASE;
+ const images=await Promise.all(games.map(game=>
   new Promise<HTMLImageElement>((resolve,reject)=>{
    const image=new Image();image.decoding="async";
    image.onload=()=>resolve(image);
-   image.onerror=()=>reject(new Error("Missing game artwork "+item.src));
-   image.src=item.src;
+   image.onerror=()=>reject(new Error("Missing game screen "+game.screen));
+   image.src=game.screen;
   })));
  return images.map((image,index)=>{
+  const game=games[index];
+  // Canvas matches the niche's physical aspect (~1.44), so the screen is not stretched.
   const canvas=document.createElement("canvas");
-  canvas.width=840;canvas.height=680;
+  canvas.width=1152;canvas.height=800;
   const c=canvas.getContext("2d");
   if(!c)throw Error("Game plaque paint context missing");
   const ww=canvas.width,hh=canvas.height;
-  // Keep the canvas transparent outside the game-specific carved frame.
-  c.shadowColor="#04181e";c.shadowBlur=34;c.shadowOffsetY=13;
-  c.fillStyle="#172d33";roundRect(c,26,28,ww-52,hh-55,17);c.fill();
-  c.shadowColor="transparent";
-  c.strokeStyle=["#ffdf9e","#99e8f4","#f1abec"][index];
-  c.lineWidth=10;roundRect(c,34,34,ww-68,hh-74,12);c.stroke();
-  const x=60,y=65,w=ww-120,h=hh-130;
-  c.save();roundRect(c,x,y,w,h,6);c.clip();
-  c.fillStyle="#13242d";c.fillRect(x,y,w,h);
-  // Letterboxing is intentional. Cropping original game lettering is worse
-  // than a dark matte around a logo.
   const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
-  const scale=Math.min(w/iw,h/ih);
-  const drawW=iw*scale,drawH=ih*scale;
-  c.drawImage(image,x+(w-drawW)/2,y+(h-drawH)/2,drawW,drawH);
+  // Soft fill: the same screen, enlarged, blurred and dimmed behind the sharp copy.
+  c.save();roundRect(c,10,10,ww-20,hh-20,22);c.clip();
+  const cover=Math.max(ww/iw,hh/ih);
+  c.filter="blur(18px) brightness(.45)";
+  c.drawImage(image,(ww-iw*cover)/2,(hh-ih*cover)/2,iw*cover,ih*cover);
+  c.filter="none";
+  const pad=34,w=ww-pad*2,h=hh-pad*2;
+  const fit=Math.min(w/iw,h/ih),dw=iw*fit,dh=ih*fit;
+  const x=(ww-dw)/2,y=(hh-dh)/2;
+  c.shadowColor="#000a";c.shadowBlur=28;
+  c.drawImage(image,x,y,dw,dh);
+  c.shadowBlur=0;
   c.restore();
-  // Fade only the last few outer pixels, not the actual cover image.
-  c.save();c.globalCompositeOperation="destination-in";
-  const grad=c.createLinearGradient(0,0,ww,0);
-  grad.addColorStop(0,"#0000");grad.addColorStop(.02,"#fff");
-  grad.addColorStop(.98,"#fff");grad.addColorStop(1,"#0000");
-  c.fillStyle=grad;c.fillRect(0,0,ww,hh);c.restore();
+  c.strokeStyle=game.accent;c.lineWidth=8;
+  roundRect(c,14,14,ww-28,hh-28,20);c.stroke();
   const texture=new three.CanvasTexture(canvas);
   texture.colorSpace=three.SRGBColorSpace;
   texture.generateMipmaps=true;texture.minFilter=three.LinearMipmapLinearFilter;
-  texture.anisotropy=4;
+  texture.anisotropy=8;
   return texture;
  });
 }
