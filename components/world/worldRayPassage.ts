@@ -4,6 +4,7 @@ import {
   RAY_PASSAGE, RAY_PASSAGE_CAST, sampleRayPassage, type RayKind,
 } from "@/lib/world/rayPassage";
 import { createFishGeometry } from "./worldFaunaGeometry";
+import type { CaptureTarget } from "./wildlensVisibility";
 import { EAGLE_FEVER_COUNT, EAGLE_FEVER_COHORTS, EAGLE_FEVER_MOBILE_COUNT, sampleEagleFever } from "@/lib/world/rayFever";
 
 /** Three anatomical families: no scaled copies of a single generic ray wing.
@@ -52,6 +53,9 @@ function createDisc(kind: RayKind): THREE.BufferGeometry {
   geo.setIndex(faces);
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
+  // Wing displacement is at most .19 local units. Keep the shutter broad phase
+  // conservative without recomputing bounds on every animation update.
+  if(geo.boundingSphere) geo.boundingSphere.radius += .19;
   return geo;
 }
 
@@ -137,6 +141,19 @@ export function createRayPassage(lagoonRoot: THREE.Group) {
   for (let cohort=0;cohort<EAGLE_FEVER_COHORTS;cohort++)
     feverBodies[cohort].count=Math.ceil((activeFever-cohort)/EAGLE_FEVER_COHORTS);
   feverTails.count=activeFever;
+
+  // Body-only recognition: a photographed tail, cleaner fish or neighboring
+  // manta cannot itself earn eagle-ray credit. No new geometry or draws.
+  const captureTargets: CaptureTarget[] = rays.filter(r=>r.spec.kind==="eagle").map(r=>({
+    animalId:"eagle-ray",instanceId:r.spec.id,mesh:r.body,
+  }));
+  for(let cohort=0;cohort<EAGLE_FEVER_COHORTS;cohort++){
+    const mesh=feverBodies[cohort];
+    for(let slot=0;slot<mesh.count;slot++){
+      const index=slot*EAGLE_FEVER_COHORTS+cohort;
+      captureTargets.push({animalId:"eagle-ray",instanceId:`passage-fever-${index}`,mesh,index:slot});
+    }
+  }
 
   const rockGeo = new THREE.IcosahedronGeometry(1,1);
   const rocksMat = new THREE.MeshStandardMaterial({color:"#75857b",roughness:.97});
@@ -264,6 +281,7 @@ export function createRayPassage(lagoonRoot: THREE.Group) {
   update(0,true);
   lagoonRoot.visible=initiallyVisible;
   return {
+    captureTargets,
     count:rays.length+EAGLE_FEVER_COUNT,
     feverCount:EAGLE_FEVER_COUNT,
     visibleFeverCount:activeFever,

@@ -65,6 +65,30 @@ async function prompt(page,text){
   await button.click();
 }
 
+// The 4.6-second climb uses a capped simulation delta (<=.1 s/frame).
+// On software WebGL, wall time can therefore be much longer. Allow progress,
+// not a silent stall: record monotonic phase movement and a hard deadline.
+async function waitForClimb(page,phase,terminal){
+  const start=Date.now(), deadline=start+120000;
+  let previous=phase==="down"?0:1,lastAdvance=start;
+  const samples=[];
+  while(Date.now()<deadline){
+    const state=await page.locator("canvas").evaluate(c=>({
+      phase:c.dataset.bunkerPhase, progress:Number(c.dataset.bunkerProgress),
+      fps:c.dataset.fps, player:c.dataset.player,
+    }));
+    if(state.phase===terminal)return {wallMs:Date.now()-start,samples};
+    assert.equal(state.phase,phase,"Unexpected climb transition: "+JSON.stringify(state));
+    assert.ok(Number.isFinite(state.progress)&&state.progress>=0&&state.progress<=1);
+    const advance=phase==="down"?state.progress-previous:previous-state.progress;
+    assert.ok(advance>=-.002,"Climb progress reversed");
+    if(advance>.002){previous=state.progress;lastAdvance=Date.now();samples.push({ms:lastAdvance-start,...state});}
+    assert.ok(Date.now()-lastAdvance<15000,"Climb stalled: "+JSON.stringify({state,samples}));
+    await page.waitForTimeout(350);
+  }
+  assert.fail("Climb exceeded 120s: "+JSON.stringify(samples));
+}
+
 async function visit(page,id,exhibit){
   await page.goto(base+"?bunker="+id+"&wildlens=1",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.drawCalls)>0,null,{timeout:120000});
@@ -75,7 +99,7 @@ async function visit(page,id,exhibit){
   await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="down",null,{timeout:10000});
   await page.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.bunkerProgress)>.55,null,{timeout:20000});
   await shot(page,`${id}-02-downclimb.png`);
-  await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="inside",null,{timeout:20000});
+  const descent=await waitForClimb(page,"down","inside");
   await page.waitForTimeout(1400);
   await shot(page,`${id}-03-inside.png`);
   const camera=page.getByRole("group",{name:"WildLens alpine pilot"}).getByRole("button",{name:"Camera",exact:true});
@@ -92,7 +116,7 @@ async function visit(page,id,exhibit){
   await page.getByRole("heading",{name:exhibit.title}).waitFor({timeout:10000});
   await page.waitForTimeout(400);
   await shot(page,`${id}-05-dialog.png`);
-  evidence[id]={exhibit:exhibit.id,dialog:exhibit.title};
+  evidence[id]={exhibit:exhibit.id,dialog:exhibit.title,descent};
   await page.getByRole("button",{name:"Back to the room"}).click();
   await page.waitForTimeout(300);
   // Turn round and look at the room from the far end.
@@ -106,7 +130,7 @@ async function visit(page,id,exhibit){
   assert.ok(atDoor,`the doorway offers the climb out (at ${await data(page,"player")}, offered ${await data(page,"bunkerDiscovery")})`);
   await prompt(page,"Climb out");
   await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="up",null,{timeout:10000});
-  await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="outside",null,{timeout:25000});
+  evidence[id].ascent=await waitForClimb(page,"up","outside");
   await page.waitForTimeout(700);
   assert.equal(await data(page,"caveLayer"),"surface");
   await camera.waitFor({state:"visible",timeout:15000});

@@ -11,3 +11,6 @@ Base WildLens #255 d6e2f5b1c684b32d847dc4decee62b289d39646c; port #256 377ff0400
 
 ## Added integrated qualification gate
 Extend the existing Arcade Cavern Artwork Review workflow with cliff/locker/poster unit tests, both real bunker walkthroughs, artifact collection, and camera lockout/re-entry assertions. Fresh execution pending. The existing activity budget gate remains independent and unchanged. No tests were skipped or softened.
+
+## December 9 follow-up
+Exact head fc42e8f4: Website CI passed (48406124029); all six integrated activity jobs passed (48406124050). Post-disc-golf renderAuditCalls measured 99 vs 103 on #256. Separate general drawCalls sample 103 is not the qualified gate metric. Arcade scene passed (10 artwork draws, 18,934 artwork triangles), but bunker ascent timed out after 25s under software WebGL (148668749545). Master-Port Integration cancelled. Climb test now uses bounded progress-aware polling (120s deadline, 15s without advance fails; no reversed progress) and records timing. Actual cause of timeout still needs confirmation; no production climb timing changed.
