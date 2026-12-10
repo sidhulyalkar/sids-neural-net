@@ -35,7 +35,7 @@ test('links to iLand appear only when the world is part of the site', () => {
   assert.equal(ILAND_ROUTE, existsSync(join(root, 'app/world/page.tsx')) ? '/world' : null);
   if (!ILAND_ROUTE) assert.deepEqual(ilandFor('marine', 'eagle_ray'), []);
   const ray = ilandFor('marine', 'eagle_ray', '/world');
-  assert.deepEqual(ray.map((r) => r.href), ['/world']); // rendered but not registered
+  assert.deepEqual(ray.map((r) => r.href), ['/world?wildlens=1']); // explicitly registered southern eagle rays
   assert.deepEqual(ilandFor('wild', 'sloth', '/world').map((r) => r.href), ['/world']);
   assert.deepEqual(ilandFor('wild', 'bald-eagle', '/world'), []); // not in the world
   assert.deepEqual(ilandFor('marine', 'hawksbill_turtle', '/world').map((r) => r.iland), ['lagoon-sea-turtle']);

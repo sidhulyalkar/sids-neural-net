@@ -3,6 +3,9 @@ import test from 'node:test';
 import * as THREE from 'three/src/Three.Core.js';
 import { createAlpineWildlife } from '../components/world/worldAlpineWildlife';
 import { createSouthCoastalEcology } from '../components/world/worldSouthCoastalEcology';
+import { createRayPassage } from '../components/world/worldRayPassage';
+import { RAY_PASSAGE_CAST } from '../lib/world/rayPassage';
+import { EAGLE_FEVER_COUNT, EAGLE_FEVER_COHORTS } from '../lib/world/rayFever';
 import { visibleCaptureObservations, type CaptureTarget } from '../components/world/wildlensVisibility';
 import { SOUTH_HABITATS } from '../lib/world/southCoastHabitats';
 import { WILDLENS_CAPTURE_CATALOG, WILDLENS_CAPTURE_REGIONS } from '../lib/world/wildlens/captureRoster';
@@ -15,14 +18,14 @@ import type { WorldAnimal } from '../lib/world/wildlens/contracts';
 
 test('installed roster is unique, matches actual owner targets and excludes proposals',()=>{
   const scene=new THREE.Scene(), parent=new THREE.Group();scene.add(parent);
-  const alpine=createAlpineWildlife(scene), south=createSouthCoastalEcology(parent);
+  const alpine=createAlpineWildlife(scene), south=createSouthCoastalEcology(parent), rays=createRayPassage(parent);
   try{
-    const targets=[...alpine.captureTargets,...south.captureTargets];
+    const targets=[...alpine.captureTargets,...south.captureTargets,...rays.captureTargets];
     assert.deepEqual(WILDLENS_CAPTURE_CATALOG.map(a=>a.id),[...WILDLENS_INSTALLED_IDS]);
     assert.deepEqual([...new Set(targets.map(t=>t.animalId))].sort(),[...WILDLENS_INSTALLED_IDS].sort());
     assert.equal(new Set(targets.map(t=>t.instanceId)).size,targets.length);
     assert.equal(WILDLENS_CAPTURE_REGIONS.length,2);
-    assert.ok(!ilandAnimals.find(a=>a.iland==='eagle-ray')?.wildlens);
+    assert.ok(ilandAnimals.find(a=>a.iland==='eagle-ray')?.wildlens);
     assert.ok(!ilandAnimals.find(a=>a.iland==='sloth')?.wildlens);
     const expected=SOUTH_HABITATS.flatMap(p=>Array.from({length:p.population['sea-lion']??0},(_,i)=>p.id+':sea-lion:'+i));
     assert.deepEqual(south.captureTargets.map(t=>t.instanceId).sort(),expected.sort());
@@ -35,7 +38,7 @@ test('installed roster is unique, matches actual owner targets and excludes prop
       assert.ok(t.mesh.name.endsWith('-sea-lion'));
       assert.ok(t.index!==undefined&&t.index>=0&&t.index<t.mesh.count);
     }
-  }finally{south.dispose();alpine.dispose();}
+  }finally{rays.dispose();south.dispose();alpine.dispose();}
   assert.equal(parent.children.length,0);
 });
 test('shared manifest contains registered archive photos and preserves sloth confidence before installation',()=>{
@@ -45,7 +48,12 @@ test('shared manifest contains registered archive photos and preserves sloth con
   const evidence=resolveCaptureEvidence(['sloth'],[candidate],createArchiveIndex())[0];
   assert.equal(evidence.archive?.confidence,'likely');
   assert.equal(evidence.relationship,'group');
-  assert.deepEqual(resolveCaptureEvidence(['sloth','eagle-ray'],WILDLENS_CAPTURE_CATALOG,createArchiveIndex()),[]);
+  assert.deepEqual(resolveCaptureEvidence(['sloth','manta'],WILDLENS_CAPTURE_CATALOG,createArchiveIndex()),[]);
+  assert.deepEqual(manifest.marine.map(m=>m.id),['eagle_ray']);
+  const rayEvidence=resolveCaptureEvidence(['eagle-ray'],WILDLENS_CAPTURE_CATALOG,createArchiveIndex())[0];
+  assert.equal(rayEvidence.marine?.id,'eagle_ray');
+  assert.equal(rayEvidence.relationship,'group');
+  assert.equal(rayEvidence.archive,null);
 });
 
 /** Inspect real habitat-owned geometry in a controlled scene, not a full island playtest.
@@ -109,4 +117,46 @@ test('existing sea-lion instances have real visible geometry and respect occlusi
   }finally{
     ecology.dispose();blocker.geometry.dispose();(blocker.material as THREE.Material).dispose();blocker.removeFromParent();
   }
+});
+
+test('southern ray registration follows authored bodies and cohort slots, not tails or other rays',()=>{
+  const scene=new THREE.Scene(), parent=new THREE.Group();scene.add(parent);
+  const rays=createRayPassage(parent);
+  try{
+    const expected=[...RAY_PASSAGE_CAST.filter(s=>s.kind==='eagle').map(s=>s.id),
+      ...Array.from({length:EAGLE_FEVER_COUNT},(_,i)=>'passage-fever-'+i)];
+    assert.deepEqual(rays.captureTargets.map(t=>t.instanceId).sort(),expected.sort());
+    const prior=rays.captureTargets.map(t=>({id:t.instanceId,mesh:t.mesh,index:t.index}));
+    for(const target of rays.captureTargets){
+      assert.equal(target.animalId,'eagle-ray');
+      if(target.mesh instanceof THREE.InstancedMesh){
+        assert.ok(target.index!==undefined&&target.index<target.mesh.count);
+        const cohort=Number(target.mesh.name.split('-').at(-1));
+        assert.equal(target.instanceId,'passage-fever-'+(target.index!*EAGLE_FEVER_COHORTS+cohort));
+      }else{
+        assert.ok(target.mesh.parent?.name.startsWith('passage-eagle-'));
+        assert.equal(target.index,undefined);
+      }
+    }
+    rays.update(2,false);
+    assert.deepEqual(rays.captureTargets.map(t=>({id:t.instanceId,mesh:t.mesh,index:t.index})),prior);
+    // Controlled real geometry, not island navigation or actual JPEG acceptance.
+    const target=rays.captureTargets.find(t=>t.instanceId==='passage-fever-0')!;
+    assert.ok(target.mesh instanceof THREE.InstancedMesh);
+    parent.traverse(o=>{if(o instanceof THREE.Mesh)o.visible=o===target.mesh;});
+    scene.updateMatrixWorld(true);
+    const matrix=new THREE.Matrix4();target.mesh.getMatrixAt(target.index!,matrix);
+    matrix.premultiply(target.mesh.matrixWorld);
+    const center=target.mesh.geometry.boundingSphere!.center.clone().applyMatrix4(matrix);
+    const camera=new THREE.PerspectiveCamera(47,1,.05,100);
+    camera.position.copy(center).add(new THREE.Vector3(0,5,0.1));camera.lookAt(center);
+    assert.ok(visibleCaptureObservations(scene,camera,[target]).some(o=>o.instanceId===target.instanceId));
+    parent.visible=false;
+    assert.deepEqual(visibleCaptureObservations(scene,camera,rays.captureTargets),[]);
+    parent.visible=true;
+    // Show only a real manta's geometry: no eagle-ray credit.
+    parent.traverse(o=>{if(o instanceof THREE.Mesh)o.visible=o.parent?.name==='passage-manta';});
+    assert.deepEqual(visibleCaptureObservations(scene,camera,rays.captureTargets),[]);
+  }finally{rays.dispose();}
+  assert.equal(parent.children.length,0);
 });

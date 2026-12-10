@@ -3,7 +3,7 @@
  * an evidence mapping (or explicit none), and qualification tests.
  * Installed is not the same as actual-island or visual acceptance.
  */
-export const WILDLENS_INSTALLED_IDS = ['american-pika', 'snowshoe-hare', 'sea-lion'] as const;
+export const WILDLENS_INSTALLED_IDS = ['american-pika', 'snowshoe-hare', 'sea-lion', 'eagle-ray'] as const;
 export function isWildLensInstalled(id: string): boolean {
   return WILDLENS_INSTALLED_IDS.some(installed => installed === id);
 }

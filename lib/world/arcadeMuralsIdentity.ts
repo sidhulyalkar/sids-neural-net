@@ -1,11 +1,8 @@
 import type {CavernMural} from "./arcadeCavernSurface";
-/** The panoramic original entertainment fresco and photo-backed Shasta vignette remain clear of
- * the three interactive game panels on the rear wall. */
+/** Shasta's real trail photograph on the left wall near the entrance. The rear wall
+ * beside the centre game now carries uniRico's description boards. */
 export const ARCADE_IDENTITY_MURALS:readonly CavernMural[]=[
- {id:"fandom-feature-panorama",theme:"fandom-panorama",surface:"back",
-  z0:-63.32,z1:-63.32,u0:.22,u1:.78,v0:.625,v1:.892,
-  title:"Underground entertainment fresco",tags:["ANIME","SPORTS ANIME","SCI-FI COMEDY","MEDIA"]},
- {id:"shasta-rear-portrait",theme:"shasta",surface:"back",
-  z0:-63.32,z1:-63.32,u0:0,u1:.31,v0:.12,v1:.60,
+ {id:"shasta-portrait",theme:"shasta",surface:"left",
+  z0:-80.9,z1:-75.4,v0:.2,v1:.66,
   title:"SHASTA / THE ADVENTURE CONTINUES",tags:["SHASTA","TRAILS"]},
 ];

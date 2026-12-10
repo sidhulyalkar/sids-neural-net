@@ -4,6 +4,13 @@ on:
     paths:
       - "components/world/**"
       - "lib/world/arcade*"
+      - "lib/world/cliffBunkers.ts"
+      - "lib/world/lockerRoom.ts"
+      - "lib/world/lineupPosters.ts"
+      - "public/world/listening-room/**"
+      - "public/world/locker-room/**"
+      - "scripts/playtest-cliff-bunkers.mjs"
+      - "tests/cliff-bunkers.test.ts"
       - "public/world/arcade-cavern/**"
       - "scripts/playtest-arcade-interior.mjs"
       - "tests/world-arcade-cavern-art.test.ts"
@@ -13,7 +20,7 @@ on:
 jobs:
   cavern-mural-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 30
     env:
       NEXT_PUBLIC_SKI_V3: "0"
       WORLD_BASE_URL: http://127.0.0.1:3000/world
@@ -30,7 +37,7 @@ jobs:
       - name: Install website dependencies
         run: npm ci
       - name: Validate exact art manifests, local files and wall geometry
-        run: node --import tsx --test tests/world-arcade-cavern-art.test.ts
+        run: node --import tsx --test tests/world-arcade-cavern-art.test.ts tests/cliff-bunkers.test.ts tests/arcade-game-showcase.test.ts tests/lineup-posters.test.ts
       - name: Install supported Chromium
         run: |
           npm install --prefix /tmp/cavern-art-playwright --no-package-lock playwright@1.56.1
@@ -46,6 +53,10 @@ jobs:
           exit 1
       - name: Walk cavern, verify mural decode and capture screenshots
         run: node scripts/playtest-arcade-interior.mjs
+      - name: Walk both cliff bunkers and verify camera lockout
+        env:
+          WORLD_AUDIT_DIR: artifacts/world/cliff-bunkers
+        run: node --import tsx scripts/playtest-cliff-bunkers.mjs
       - name: Save exact-head record even if browser fails
         if: always()
         run: |
@@ -56,5 +67,7 @@ jobs:
         if: always()
         with:
           name: arcade-cavern-artwork-${{ github.sha }}
-          path: artifacts/world/arcade-entertainment/
+          path: |
+            artifacts/world/arcade-entertainment/
+            artifacts/world/cliff-bunkers/
           if-no-files-found: warn

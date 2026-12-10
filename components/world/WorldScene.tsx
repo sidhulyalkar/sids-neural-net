@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { createWorld, type WorldRuntime } from "./worldRenderer";
+import { createWorld, type BunkerState, type WorldRuntime } from "./worldRenderer";
 import type { WildLensPort } from "@/lib/world/wildlens/contracts";
 import type { RegionId, WorldCommand } from "@/lib/world/model";
 import styles from "./world.module.css";
@@ -41,6 +41,9 @@ type Props = {
   skimBoardIndex:number;
   waterAction: "dive" | "deeper" | "shallower" | "surface";
   waterActionSerial: number;
+  bunkerAction?: {kind:"descend"|"ascend";id:string}|null;
+  bunkerActionSerial?: number;
+  onBunker?: (state: BunkerState|null) => void;
   gameTitles: string[];
   publicationCards: WorldContent["publications"];
   entered: boolean;
@@ -81,6 +84,7 @@ export default function WorldScene(props: Props) {
           onError: () => callbacks.current.onError(),
           onAquatic: (mode) => callbacks.current.onAquatic(mode),
           onGalleryPhase: (phase) => callbacks.current.onGalleryPhase(phase),
+          onBunker: (state) => callbacks.current.onBunker?.(state),
           onLocation: (r, d) => callbacks.current.onLocation(r, d),
           onInteract: (d) => callbacks.current.onInteract(d),
           onChallenge: (trial) => callbacks.current.onChallenge(trial),
