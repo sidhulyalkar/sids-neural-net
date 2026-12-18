@@ -1,0 +1,355 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-06",
+  "environments": [
+    {
+      "id": "ucsd-v1",
+      "status": "historical-estimated",
+      "geometryMeasured": false,
+      "publicMediaApproved": false,
+      "evidence": "Historical owner video, ~44 seconds. External arrangement only.",
+      "devices": [
+        "historical-pc",
+        "monitor-main",
+        "monitor-portrait",
+        "pebble-pair",
+        "perimeter-led",
+        "nanoleaf-wall",
+        "galaxy-light",
+        "keyboard"
+      ]
+    },
+    {
+      "id": "home-v2",
+      "status": "current-unmeasured",
+      "geometryMeasured": false,
+      "publicMediaApproved": false,
+      "evidence": "Owner description; room measurements and current photos pending.",
+      "devices": [
+        "pc-01",
+        "pebble-pair",
+        "perimeter-led",
+        "nanoleaf-wall",
+        "galaxy-light",
+        "light-bar",
+        "keyboard",
+        "headphone-holder",
+        "raspberry-pi"
+      ]
+    }
+  ],
+  "pc": {
+    "id": "pc-01",
+    "name": "Sid's desktop PC",
+    "status": "owner-reported",
+    "historicalConfigurationVerified": false,
+    "parts": [
+      {
+        "id": "case",
+        "parentId": "pc-01",
+        "name": "Corsair iCUE 5000X RGB",
+        "role": "Enclosure",
+        "status": "owner-reported",
+        "exactSku": null,
+        "referenceUrls": [
+          "https://www.corsair.com/ww/en/p/pc-cases/cc-9011213-ww/icue-5000x-rgb-tempered-glass-mid-tower-atx-pc-smart-case-white-cc-9011213-ww"
+        ],
+        "verificationNeeded": [
+          "installed SKU",
+          "color confirmation",
+          "desk-relative placement"
+        ],
+        "notes": "White tower visible historically; manufacturer envelope 520 × 245 × 520 mm, not measured."
+      },
+      {
+        "id": "gpu",
+        "parentId": "pc-01",
+        "name": "NVIDIA GeForce RTX 3070 Ti",
+        "role": "GPU",
+        "status": "owner-reported",
+        "exactSku": null,
+        "referenceUrls": [
+          "https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3070-3070ti/"
+        ],
+        "verificationNeeded": [
+          "board partner",
+          "exact SKU",
+          "dimensions",
+          "power connector",
+          "mount orientation"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "board",
+        "parentId": "pc-01",
+        "name": "ASUS ROG STRIX B450-F",
+        "role": "Motherboard",
+        "status": "owner-reported",
+        "exactSku": null,
+        "referenceUrls": [
+          "https://rog.asus.com/us/motherboards/rog-strix/rog-strix-b450-f-gaming-model/helpdesk_manual/",
+          "https://rog.asus.com/us/motherboards/rog-strix/rog-strix-b450-f-gaming-model/spec/"
+        ],
+        "verificationNeeded": [
+          "GAMING or GAMING II",
+          "revision",
+          "BIOS",
+          "installed CPU compatibility"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "cpu",
+        "parentId": "pc-01",
+        "name": "AMD Ryzen 5 5600XT",
+        "role": "CPU",
+        "status": "owner-reported",
+        "exactSku": null,
+        "referenceUrls": [
+          "https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-5-5600xt.html"
+        ],
+        "verificationNeeded": [
+          "exact Windows-reported name",
+          "installation date"
+        ],
+        "notes": "5600XT is real; launch October 31 2024; not verified in historical footage."
+      },
+      {
+        "id": "ram",
+        "parentId": "pc-01",
+        "name": "96 GB Corsair Vengeance",
+        "role": "Memory",
+        "status": "owner-reported",
+        "exactSku": null,
+        "referenceUrls": [
+          "https://www.corsair.com/uk/en/explorer/diy-builder/memory/dram/"
+        ],
+        "verificationNeeded": [
+          "module count",
+          "per-module capacity",
+          "part numbers",
+          "speed",
+          "slot population",
+          "RGB presence"
+        ],
+        "notes": "Capacity owner-reported."
+      },
+      {
+        "id": "ssd",
+        "parentId": "pc-01",
+        "name": "2 TB SSD",
+        "role": "Storage",
+        "status": "owner-reported",
+        "exactSku": null,
+        "referenceUrls": [],
+        "verificationNeeded": [
+          "manufacturer",
+          "model",
+          "interface",
+          "mount location"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "hdd",
+        "parentId": "pc-01",
+        "name": "500 GB HDD",
+        "role": "Storage",
+        "status": "owner-reported",
+        "exactSku": null,
+        "referenceUrls": [],
+        "verificationNeeded": [
+          "manufacturer",
+          "model",
+          "interface",
+          "mount location"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "wifi",
+        "parentId": "pc-01",
+        "name": "TP-Link Wi-Fi / Bluetooth PCIe card",
+        "role": "Connectivity",
+        "status": "owner-reported",
+        "exactSku": null,
+        "referenceUrls": [
+          "https://www.tp-link.com/us/support/download/"
+        ],
+        "verificationNeeded": [
+          "model",
+          "hardware revision",
+          "slot"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "rgb-cables",
+        "parentId": "pc-01",
+        "name": "Lian Li RGB power cables",
+        "role": "Power and lighting",
+        "status": "owner-reported",
+        "exactSku": null,
+        "referenceUrls": [
+          "https://lian-li.com/product/strimer-2-24pin/",
+          "https://lian-li.com/product/strimer-plus-v2/"
+        ],
+        "verificationNeeded": [
+          "generation",
+          "connector",
+          "controller",
+          "actual routing"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "lucas",
+        "parentId": "pc-01",
+        "name": "Lucas figurine",
+        "role": "Personal artifact",
+        "status": "owner-reported",
+        "exactSku": null,
+        "referenceUrls": [
+          "https://www.smashbros.com/en_US/fighter/37.html"
+        ],
+        "verificationNeeded": [
+          "figure manufacturer",
+          "placement photo",
+          "asset rights"
+        ],
+        "notes": "Sid's Super Smash Bros. main."
+      },
+      {
+        "id": "front-fans",
+        "parentId": "pc-01",
+        "name": "Three illuminated front fan rings",
+        "role": "Cooling and lighting",
+        "status": "historical-observed",
+        "exactSku": null,
+        "referenceUrls": [],
+        "verificationNeeded": [
+          "actual fan SKU",
+          "current configuration",
+          "orientation"
+        ],
+        "notes": "Three stacked illuminated rings visible at 24s; current installed configuration unknown."
+      },
+      {
+        "id": "psu",
+        "parentId": "pc-01",
+        "name": "Power supply",
+        "role": "Power",
+        "status": "unknown",
+        "exactSku": null,
+        "referenceUrls": [],
+        "verificationNeeded": [
+          "brand",
+          "model",
+          "rated wattage"
+        ],
+        "notes": ""
+      },
+      {
+        "id": "cooler",
+        "parentId": "pc-01",
+        "name": "CPU cooler",
+        "role": "Cooling",
+        "status": "unknown",
+        "exactSku": null,
+        "referenceUrls": [],
+        "verificationNeeded": [
+          "model",
+          "cooling type"
+        ],
+        "notes": ""
+      }
+    ]
+  },
+  "devices": [
+    {
+      "id": "historical-pc",
+      "name": "Historical tower",
+      "control": "unknown",
+      "status": "historical-observed"
+    },
+    {
+      "id": "pc-01",
+      "name": "Current desktop PC",
+      "control": "potential-unverified",
+      "status": "owner-reported"
+    },
+    {
+      "id": "monitor-main",
+      "name": "Main landscape display",
+      "control": "unknown",
+      "status": "historical-observed"
+    },
+    {
+      "id": "monitor-portrait",
+      "name": "Portrait display",
+      "control": "unknown",
+      "status": "historical-observed"
+    },
+    {
+      "id": "pebble-pair",
+      "name": "Creative Pebble V2 or V3",
+      "control": "passive",
+      "status": "owner-reported"
+    },
+    {
+      "id": "perimeter-led",
+      "name": "Addressable LED strip",
+      "control": "direct-programmable-historical",
+      "status": "owner-reported"
+    },
+    {
+      "id": "raspberry-pi",
+      "name": "Original Raspberry Pi",
+      "control": "direct-programmable-historical",
+      "status": "owner-reported"
+    },
+    {
+      "id": "nanoleaf-wall",
+      "name": "Nanoleaf wall panels",
+      "control": "potential-unverified",
+      "status": "owner-reported"
+    },
+    {
+      "id": "galaxy-light",
+      "name": "Galaxy light",
+      "control": "autonomous-native",
+      "status": "owner-reported"
+    },
+    {
+      "id": "light-bar",
+      "name": "Desktop light bar",
+      "control": "autonomous-native",
+      "status": "owner-reported"
+    },
+    {
+      "id": "keyboard",
+      "name": "Audio-reactive keyboard",
+      "control": "potential-unverified",
+      "status": "owner-reported"
+    },
+    {
+      "id": "headphone-holder",
+      "name": "Nanoleaf headphone/controller holder",
+      "control": "potential-unverified",
+      "status": "incoming"
+    },
+    {
+      "id": "neurosky",
+      "name": "NeuroSky EEG",
+      "control": "input-sensor",
+      "status": "historical-owner-reported"
+    },
+    {
+      "id": "subwoofer",
+      "name": "Future powered subwoofer",
+      "control": "passive",
+      "status": "proposed"
+    }
+  ]
+}
