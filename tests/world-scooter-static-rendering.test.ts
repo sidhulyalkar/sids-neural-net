@@ -1,0 +1,20 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import * as THREE from "three/src/Three.Core.js";
+import {createJetSkiDock} from "../components/world/worldJetSkiDock";
+import {JET_SKI_PIER,jetSkiPierHeight} from "../lib/world/jetSkiPier";
+test("pier planks and pilings share one draw with original support heights",()=>{
+ const scene=new THREE.Scene(),dock=createJetSkiDock(scene);
+ const pooled=dock.root.getObjectByName("pier-planks-and-pilings");
+ assert.ok(pooled instanceof THREE.InstancedMesh);
+ const matrix=new THREE.Matrix4(),pos=new THREE.Vector3(),rotation=new THREE.Quaternion(),scale=new THREE.Vector3();
+ let index=0;
+ for(let x=JET_SKI_PIER.landX+.48;x<JET_SKI_PIER.endX;x+=.94){
+  const top=jetSkiPierHeight({x,z:JET_SKI_PIER.centerZ});if(top===null)continue;
+  pooled.getMatrixAt(index++,matrix);matrix.decompose(pos,rotation,scale);
+  assert.ok(Math.abs(pos.x-x)<1e-5&&Math.abs(pos.y+scale.y/2-top)<1e-5);
+  assert.ok(Math.abs(scale.x-.88)<1e-5&&Math.abs(scale.z-5.35)<1e-5);
+ }
+ assert.equal(pooled.count,index+6);
+ dock.root.traverse(o=>{if(o instanceof THREE.Mesh){if(o instanceof THREE.InstancedMesh)o.dispose();o.geometry.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());}});
+});

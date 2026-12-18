@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Bring the best snorkeling clips of each animal from an Adventure-Klip showcase into the
+marine encounters page.
+
+Klip's `showcase --sport snorkeling --by-animal` writes highlights.json and media/ (web
+H.264 at most 1080p, camera metadata already removed). This copies the top clips of each
+animal into public/marine/ and records them in src/data/marineMedia.json. Hand-made entries
+(the blue whale) are left alone; entries this script made before are replaced.
+
+    python3 scripts/import-klip-marine.py \\
+      --showcase ~/AdventureAI-clean.QJnopt/reports/highlight-library-v1/showcase --per-species 3
+
+Nothing is uploaded: commit the files (or host them elsewhere) when you are happy with them.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+MEDIA_JSON = ROOT / "src" / "data" / "marineMedia.json"
+PUBLIC = ROOT / "public" / "marine"
+# Klip animal id -> species id on the page (the page has text for these).
+SPECIES = {"manta_ray": "manta_ray", "eagle_ray": "eagle_ray", "stingray": "stingray",
+           "shark": "shark", "sea_turtle": "sea_turtle", "fish": "fish"}
+
+
+def sha(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def tags_of(path: Path) -> dict:
+    job = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags", "-of", "json",
+                          str(path)], capture_output=True, text=True, check=False)
+    try:
+        return json.loads(job.stdout or "{}").get("format", {}).get("tags", {})
+    except ValueError:
+        return {}
+
+
+def copy(src: Path, dest: Path) -> None:
+    if not (dest.is_file() and sha(dest) == sha(src)):
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dest)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--showcase", type=Path, required=True, help="Klip showcase folder")
+    ap.add_argument("--per-species", type=int, default=3)
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+
+    folder = args.showcase.expanduser()
+    doc = json.loads((folder / "highlights.json").read_text(encoding="utf-8"))
+    picked: dict[str, list[dict]] = {}
+    skipped = {}
+    for h in doc.get("highlights", []):
+        species = SPECIES.get(h.get("animal") or "")
+        if not species:
+            skipped[h.get("animal") or "no animal"] = skipped.get(h.get("animal") or "no animal", 0) + 1
+            continue
+        rows = picked.setdefault(species, [])
+        if len(rows) >= args.per_species or any(r["id"] == h["id"] for r in rows):
+            continue
+        video, poster = folder / "media" / f'{h["id"]}.mp4', folder / "media" / f'{h["id"]}.jpg'
+        if not video.is_file() or not poster.is_file():
+            print(f"missing media for {h['id']}: run Klip showcase again", file=sys.stderr)
+            continue
+        if any("location" in k.lower() for k in tags_of(video)):
+            print(f"refusing {video.name}: it still carries location metadata", file=sys.stderr)
+            return 2
+        rows.append({**h, "_video": video, "_poster": poster})
+
+    media = json.loads(MEDIA_JSON.read_text(encoding="utf-8"))
+    out = {k: [m for m in v if m.get("source") != "klip"] for k, v in media["species"].items()}
+    for species, rows in picked.items():
+        for rank, h in enumerate(rows, 1):
+            name = f"{species.replace('_', '-')}-{rank}"
+            if not args.dry_run:
+                copy(h["_video"], PUBLIC / f"{name}.mp4")
+                copy(h["_poster"], PUBLIC / f"{name}.jpg")
+            w, ht = h.get("width") or 16, h.get("height") or 9
+            caption = " · ".join(t for t in (h.get("tags") or [])[:3]) or None
+            out.setdefault(species, []).append({
+                "video": f"/marine/{name}.mp4", "poster": f"/marine/{name}.jpg",
+                "durationSeconds": h.get("durationS") or 0, "aspectRatio": f"{w} / {ht}",
+                **({"date": h["date"]} if h.get("date") else {}),
+                **({"caption": caption} if caption else {}),
+                "rank": rank, "source": "klip", "klipId": h["id"], "stars": h.get("stars")})
+    media["species"] = out
+    summary = {s: len(r) for s, r in picked.items()}
+    if not args.dry_run:
+        MEDIA_JSON.write_text(json.dumps(media, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps({"imported": summary, "skippedAnimals": skipped, "dryRun": args.dry_run,
+                      "next": "npm run dev, open /photography/marine, then commit public/marine "
+                              "and src/data/marineMedia.json"}, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
