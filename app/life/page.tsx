@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
 import { Mountain, Gamepad2, Utensils, Tv, Waves, Dog, Heart, Flame } from 'lucide-react';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
 
@@ -31,6 +32,11 @@ export default function LifePage() {
       title="life"
     >
       <div className="max-w-3xl space-y-8">
+        <Link href="/twin" className="block rounded-xl border border-cyan/30 bg-cyan/[.035] p-5 hover:border-cyan/60">
+          <span className="font-mono text-xs uppercase tracking-wider text-cyan">Personal research / Living Twin</span>
+          <h2 className="mt-2 text-xl text-text-primary">Brain, body and shared adventures</h2>
+          <p className="mt-2 text-sm text-text-secondary">Explore the neural observatory and the research behind movement, behavior and life with Shasta.</p>
+        </Link>
         {/* Shasta Section */}
         <section className="node-shell p-5">
           <div className="flex flex-col sm:flex-row gap-5">

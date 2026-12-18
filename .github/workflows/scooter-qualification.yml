@@ -1,0 +1,85 @@
+name: Scooter experimental qualification
+on:
+  pull_request:
+    paths:
+      - 'lib/world/scooter/**'
+      - 'components/world/scooter/**'
+      - 'app/world/scooter-lab/**'
+      - 'tests/world-scooter-*.test.ts'
+      - 'scripts/playtest-world-scooter.mjs'
+      - '.github/workflows/scooter-qualification.yml'
+      - 'package-lock.json'
+permissions:
+  contents: read
+concurrency:
+  group: scooter-qualification-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  scooter-focused:
+    # Independent diagnostic, never substitutes for the full production security gate.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: node --import tsx --test tests/world-scooter-*.test.ts
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://example.invalid
+          NEXT_PUBLIC_WORLD_LOOM_XR: disabled
+      - run: |
+          npm install --prefix /tmp/scooter-playwright --no-package-lock --no-save playwright@1.55.0
+          /tmp/scooter-playwright/node_modules/.bin/playwright install --with-deps chromium
+          npm run start -- -p 3000 > /tmp/scooter-server.log 2>&1 &
+          for attempt in {1..40}; do
+            if curl -fsS http://127.0.0.1:3000/world/scooter-lab >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/scooter-server.log
+          exit 1
+      - run: node scripts/playtest-world-scooter.mjs
+        env:
+          PLAYWRIGHT_MODULE_ROOT: /tmp/scooter-playwright/node_modules/playwright
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: scooter-qualification
+          path: |
+            artifacts/scooter
+            /tmp/scooter-server.log
+          if-no-files-found: warn
+          retention-days: 14
+  security-lock-candidate:
+    # Generate reviewable lockfile evidence on a network-enabled runner; do not push.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Resolve cross-spawn remediation without changing the branch
+        run: |
+          mkdir -p /tmp/scooter-security
+          npm update cross-spawn --package-lock-only --ignore-scripts --no-audit --no-fund
+          node -e 'const p=require("./package-lock.json").packages;const a=Object.entries(p).filter(([k])=>k.endsWith("/cross-spawn"));console.log(a.map(([k,v])=>[k,v.version]));if(!a.length||a.some(([,v])=>{const [major,minor,patch]=v.version.split(".").map(Number);return major<6||(major===6&&patch<7)||(major===7&&minor<1)}))process.exit(1)'
+          git diff -- package.json package-lock.json > /tmp/scooter-security/cross-spawn.patch
+          cp package-lock.json /tmp/scooter-security/package-lock.json
+          npm audit --omit=dev --audit-level=high --json > /tmp/scooter-security/audit.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: scooter-security-lock-candidate
+          path: /tmp/scooter-security
+          if-no-files-found: warn
+          retention-days: 14

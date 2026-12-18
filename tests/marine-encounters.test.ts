@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { encountered, marineSpecies } from '../src/data/marineEncounters';
+
+test('every species has a unique id and the notes the page renders', () => {
+  const ids = marineSpecies.map((s) => s.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const s of marineSpecies) {
+    assert.ok(s.commonName && s.recognize && s.lifeStage && s.behaviour, s.id);
+    assert.ok(s.remarkable.length > 0, s.id);
+  }
+});
+
+test('only species with footage are shown, and every file they name exists', () => {
+  const shown = encountered();
+  assert.ok(shown.some((s) => s.id === 'blue_whale'));
+  for (const s of shown) {
+    assert.ok(s.media.length > 0);
+    for (const m of s.media) {
+      for (const file of [m.video, m.poster]) {
+        assert.ok(file.startsWith('/marine/'), file);
+        assert.ok(existsSync(join(process.cwd(), 'public', file)), `${file} is missing from public/`);
+      }
+      assert.match(m.aspectRatio, /^\d+ \/ \d+$/);
+    }
+  }
+});
+
+test('pinned notes stay short enough to read at a glance', () => {
+  for (const s of marineSpecies) {
+    for (const note of s.stickies ?? []) assert.ok(note.text.length <= 60, `${s.id}: ${note.text}`);
+  }
+});
