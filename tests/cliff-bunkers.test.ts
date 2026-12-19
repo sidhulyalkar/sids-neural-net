@@ -1,0 +1,250 @@
+import assert from "node:assert/strict";
+import {existsSync} from "node:fs";
+import test from "node:test";
+import {
+  BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_ROCK, cliffRockBlocks, cliffRockSample, rockBlockOffset, CLIFF_FALLS, LOCKER, bunkerMouth, cliffFaceBaseX, cliffLip,
+  cliffRockOffset, inBunkerMouth, bunkerAtDoor, bunkerAtMouth, bunkerById, bunkerClimbPose, bunkerConstrain,
+  bunkerHatchNear, bunkerObstacles, bunkerStepWalk, cliffCell, listeningRoomFurniture, listeningRoomPosterSlots,
+  lockerRoomLayout,
+} from "../lib/world/cliffBunkers";
+import {LOCKER_ROOM_TEAMS, LOCKER_SPORTS, SPORTS_ACHIEVEMENTS} from "../lib/world/lockerRoom";
+import {
+  ARCADE_CAVE, PAPER_CAVE, SEA_SURFACE, coastlineX, isWater, paperCaveHalfWidth, terrainHeight, worldFloorHeight,
+} from "../lib/world/model";
+import {DOWNSTREAM_PATH} from "../lib/world/hydrology";
+
+test("two bunkers sit in the west-coast cliffs, south of where the creek meets the sea", () => {
+  assert.deepEqual(CLIFF_BUNKERS.map((b) => b.id), ["listening-room", "locker-room"]);
+  const creekMouthZ = DOWNSTREAM_PATH[DOWNSTREAM_PATH.length - 1].z;
+  for (const b of CLIFF_BUNKERS) {
+    assert.ok(b.z < creekMouthZ - 40, `${b.id} is down the coast from the creek mouth`);
+    // A real cliff: the lip stands well above the sea, the water at its foot is deep.
+    assert.ok(b.buttress.top - SEA_SURFACE > 8, `${b.id} cliff height ${b.buttress.top}`);
+    assert.ok(worldFloorHeight(b.faceX - .5, b.z) < SEA_SURFACE - 1.5, `${b.id} drops into water`);
+    assert.ok(isWater({x: b.faceX - .4, z: b.z}), `${b.id} face meets the sea`);
+    assert.ok(!isWater(b.top) && !isWater(b.anchor), `${b.id} anchor is on land`);
+    assert.ok(Math.abs(b.top.y - terrainHeight(b.top.x, b.top.z)) < 1e-9);
+    // The mouth is a sea cave: dry, a few metres above the water.
+    assert.ok(b.floorY - SEA_SURFACE > 2 && b.floorY - SEA_SURFACE < 4);
+    assert.ok(Math.abs(b.faceX - cliffFaceBaseX(b.z)) < 1e-9, `${b.id} mouth sits on the rock face`);
+  }
+  assert.ok(Math.abs(CLIFF_BUNKERS[0].z - CLIFF_BUNKERS[1].z) > 2 * BUNKER_ROOM.halfWidth + 3, "rooms do not touch");
+});
+
+test("each room is buried inside the mountain, clear of the other caves", () => {
+  for (const b of CLIFF_BUNKERS) {
+    const r = b.room;
+    for (let x = r.x0 - .25; x <= r.x1 + .25; x += .25)
+      for (let z = r.z0 - .25; z <= r.z1 + .25; z += .25)
+        assert.ok(terrainHeight(x, z) > r.roofY + 1.5, `${b.id} rock over (${x.toFixed(2)}, ${z.toFixed(2)})`);
+    // Tunnel stays under rock too, except at the mouth itself.
+    for (let x = b.buttress.x1; x <= b.tunnel.x1; x += .2)
+      assert.ok(terrainHeight(x, b.z) > b.tunnel.roofY + 1, `${b.id} tunnel cover at ${x}`);
+    assert.ok(b.buttress.top > b.tunnel.roofY + 2, `${b.id} lintel above the mouth`);
+    // Paper archive under Fern Falls, and the arcade cavern under the ridge.
+    for (let z = r.z0; z <= r.z1; z += .5) {
+      if (z > PAPER_CAVE.backZ - 1 && z < PAPER_CAVE.z) assert.ok(r.x1 < PAPER_CAVE.x - paperCaveHalfWidth(z) - 1);
+    }
+    assert.ok(r.z1 < PAPER_CAVE.backZ - 1 || r.x1 < PAPER_CAVE.x - 5, `${b.id} clear of the paper archive`);
+    assert.ok(r.x1 < ARCADE_CAVE.entrance.x - 20, `${b.id} far from the arcade cavern`);
+  }
+});
+
+test("the downclimb walks to the edge, goes down the face and steps into the mouth", () => {
+  for (const b of CLIFF_BUNKERS) {
+    const start = {x: b.top.x + 1.1, z: b.z + .4, y: terrainHeight(b.top.x + 1.1, b.z + .4)};
+    const first = bunkerClimbPose(b, 0, start);
+    assert.ok(Math.hypot(first.point.x - start.x, first.point.z - start.z) < 1e-9 && first.y === start.y);
+    let prev = first, lowest = Infinity;
+    for (let i = 1; i <= 400; i++) {
+      const t = i / 400, p = bunkerClimbPose(b, t, start);
+      const step = Math.hypot(p.point.x - prev.point.x, p.y - prev.y, p.point.z - prev.point.z);
+      assert.ok(step < .12, `${b.id} pose jumps ${step.toFixed(3)} at t=${t}`);
+      if (t > .3 && t < .84) {
+        assert.ok(p.climbing, "on the face");
+        assert.ok(p.point.x < b.faceX - .2, `${b.id} body stays off the rock at t=${t}`);
+        assert.ok(p.y <= lowest + 1e-9, "only ever going down the face");
+        assert.ok(p.y > SEA_SURFACE + 1.5, "never into the water");
+        lowest = p.y;
+      }
+      if (t < .87) assert.equal(p.veil, 0);
+      prev = p;
+    }
+    const end = bunkerClimbPose(b, 1, start);
+    assert.equal(end.veil, 1);
+    assert.ok(end.point.x > b.faceX && end.point.x < b.tunnel.x1, "ends inside the tunnel");
+    assert.equal(end.y, b.floorY);
+  }
+});
+
+test("the anchor offers the climb only when you stand beside it", () => {
+  for (const b of CLIFF_BUNKERS) {
+    assert.equal(bunkerHatchNear(b.top)?.id, b.id);
+    assert.equal(bunkerHatchNear({x: b.top.x + 1.2, z: b.z})?.id, b.id, "deep-link arrival point");
+    assert.equal(bunkerHatchNear({x: b.top.x + 4, z: b.z}), null);
+    assert.equal(bunkerHatchNear({x: b.top.x, z: b.z + 6}), null);
+  }
+});
+
+test("walking stays inside the room and leaves only through the doorway", () => {
+  for (const b of CLIFF_BUNKERS) {
+    const obstacles = bunkerObstacles(b.id);
+    const r = BUNKER_ROOM.bodyRadius;
+    // Walls.
+    for (const target of [{x: b.room.x1 + 3, z: b.z}, {x: b.room.x0 + 3, z: b.room.z0 - 3}, {x: b.room.x0 + 3, z: b.room.z1 + 3}]) {
+      const p = bunkerConstrain(b, b.entry, target, obstacles);
+      assert.ok(p.x <= b.room.x1 - r + 1e-9 && p.z >= b.room.z0 + r - 1e-9 && p.z <= b.room.z1 - r + 1e-9);
+    }
+    // West wall beside the doorway is solid.
+    const blocked = bunkerConstrain(b, {x: b.room.x0 + 1, z: b.room.z0 + .6}, {x: b.room.x0 - 2, z: b.room.z0 + .6});
+    assert.ok(blocked.x >= b.room.x0 + r - 1e-9, `${b.id} cannot walk through the west wall`);
+    // Through the doorway and down the tunnel to the light.
+    let walk = {point: {...b.entry}, heading: {x: 1, z: 0}, speed: 0};
+    for (let i = 0; i < 200 && !bunkerAtMouth(b, walk.point); i++) {
+      walk = bunkerStepWalk(b, walk, {x: -1, z: 0}, .05, null, obstacles);
+      assert.ok(walk.point.z > b.tunnel.z0 && walk.point.z < b.tunnel.z1 || walk.point.x > b.room.x0);
+      if (walk.point.x < b.room.x0 + .4) assert.ok(bunkerAtDoor(b, walk.point));
+    }
+    assert.ok(bunkerAtMouth(b, walk.point), `${b.id} tunnel leads back to the mouth`);
+    assert.ok(walk.point.x > b.faceX, "never out of the mouth on foot");
+    // Every reading spot is reachable floor: not inside furniture or walls.
+    const views = b.id === "listening-room" ? listeningRoomPosterSlots(b).map((s) => s.view)
+      : [...lockerRoomLayout(b).lockers, ...lockerRoomLayout(b).banners].map((s) => s.view);
+    for (const v of views) {
+      const settled = bunkerConstrain(b, v, v, obstacles);
+      assert.ok(Math.hypot(settled.x - v.x, settled.z - v.z) < .6, `${b.id} view (${v.x.toFixed(2)},${v.z.toFixed(2)}) reachable`);
+    }
+    assert.ok(!bunkerAtDoor(b, b.entry) || b.entry.x < b.room.x0 + 1.0);
+  }
+});
+
+test("Listening Room furniture stands on the floor, clear of the flyers and the doorway", () => {
+  const b = bunkerById("listening-room")!;
+  const f = listeningRoomFurniture(b);
+  for (const box of [f.plinth, ...f.speakers]) {
+    assert.ok(box.x - box.halfX > b.room.x0 + 1.5 && box.x + box.halfX < b.room.x1 + 1e-9);
+    assert.ok(box.z - box.halfZ > b.room.z0 && box.z + box.halfZ < b.room.z1);
+    assert.ok(box.height < BUNKER_ROOM.height - .5);
+  }
+  for (const s of listeningRoomPosterSlots(b))
+    for (const sp of f.speakers)
+      assert.ok(Math.abs(s.centre.z - sp.z) > sp.halfZ + .39 || Math.abs(s.centre.x - sp.x) > .4, `${s.id} not behind a speaker`);
+});
+
+test("Locker Room holds a locker per sport and a banner per team", () => {
+  const b = bunkerById("locker-room")!;
+  const {lockers, banners, bench} = lockerRoomLayout(b);
+  assert.equal(lockers.length, LOCKER_SPORTS.length);
+  assert.equal(banners.length, LOCKER_ROOM_TEAMS.length);
+  for (const l of lockers) {
+    assert.ok(l.centre.x - LOCKER.width / 2 > b.room.x0 + 1.2 && l.centre.x + LOCKER.width / 2 < b.room.x1 - .5);
+    const wallGap = Math.min(Math.abs(l.centre.z - b.room.z0), Math.abs(l.centre.z - b.room.z1));
+    assert.ok(Math.abs(wallGap - (LOCKER.depth / 2 + .02)) < 1e-9, "locker backs onto a wall");
+  }
+  for (let i = 0; i < lockers.length; i++) for (let j = i + 1; j < lockers.length; j++) {
+    const a = lockers[i].centre, c = lockers[j].centre;
+    assert.ok(Math.abs(a.z - c.z) > 1 || Math.abs(a.x - c.x) >= LOCKER.width, "lockers do not overlap");
+  }
+  for (const banner of banners) assert.ok(Math.abs(banner.centre.x - b.room.x1) < .1 && banner.centre.y < b.room.roofY - .9);
+  assert.ok(bench.z - bench.halfZ > b.room.z0 + LOCKER.depth + .8 && bench.z + bench.halfZ < b.room.z1 - LOCKER.depth - .8);
+});
+
+test("Locker Room content is local, linked to real pages, and invents nothing", () => {
+  for (const team of LOCKER_ROOM_TEAMS) {
+    assert.ok(existsSync("public" + team.crest), team.crest);
+    assert.match(team.href, /^https:\/\/www\./);
+  }
+  assert.deepEqual(LOCKER_ROOM_TEAMS.map((t) => t.id), ["chelsea", "patriots", "warriors"]);
+  for (const sport of LOCKER_SPORTS) {
+    for (const link of sport.links ?? []) {
+      const route = "app" + link.href + "/page.tsx";
+      assert.ok(existsSync(route), `${sport.id} links to an existing page: ${route}`);
+    }
+  }
+  assert.equal(SPORTS_ACHIEVEMENTS.length, 0, "achievements stay empty until Sid supplies them");
+});
+
+test("a fall pours off the cliff into the sea between the two bunkers", () => {
+  const [a, b] = CLIFF_BUNKERS;
+  assert.ok(CLIFF_FALLS.z < Math.max(a.z, b.z) - BUNKER_ROOM.buttressHalfWidth - 1);
+  assert.ok(CLIFF_FALLS.z > Math.min(a.z, b.z) + BUNKER_ROOM.buttressHalfWidth + 1);
+  assert.ok(CLIFF_FALLS.top - SEA_SURFACE > 8, "falls from the cliff top");
+  assert.ok(isWater({x: CLIFF_FALLS.x, z: CLIFF_FALLS.z}), "lands in the sea, not on rock");
+  assert.ok(!isWater({x: CLIFF_FALLS.lipX + .1, z: CLIFF_FALLS.z}), "leaves from dry land");
+  // It drops down a gully: no rock stands out in front of the water.
+  for (let dz = -CLIFF_FALLS.width / 2; dz <= CLIFF_FALLS.width / 2; dz += .1)
+    for (let y = SEA_SURFACE; y < CLIFF_FALLS.top; y += .3)
+      assert.ok(cliffFaceBaseX(CLIFF_FALLS.z + dz) - cliffRockOffset(CLIFF_FALLS.z + dz, y) > CLIFF_FALLS.x + .05);
+});
+
+test("the rock face runs the whole west cliff and always covers the island's slope", () => {
+  for (let z = CLIFF_FACE_RANGE.z0; z <= CLIFF_FACE_RANGE.z1; z += .1) {
+    const cell = cliffCell(z), lip = cliffLip(z);
+    assert.ok(cell.seaward < coastlineX(z) - .35 && cell.landward >= coastlineX(z) - .35);
+    assert.ok(cliffFaceBaseX(z) <= cell.seaward + 1e-9, `face is seaward of the slope at ${z.toFixed(1)}`);
+    assert.ok(lip.x >= cell.landward - 1e-9, `cap reaches the land at ${z.toFixed(1)}`);
+    assert.ok(lip.x - cliffFaceBaseX(z) < 6, `no long overhang at ${z.toFixed(1)}`);
+    // Big Sur-tall where the bunkers are, still a cliff at the ends.
+    assert.ok(lip.y - SEA_SURFACE > 2, `cliff height at ${z.toFixed(1)}`);
+  }
+  // Jointed blocks everywhere else, never more than CLIFF_ROCK.maxOffset proud of the face.
+  let blocked = 0, deep = 0, joints = 0, samples = 0;
+  for (let z = CLIFF_FACE_RANGE.z0 + 1; z <= CLIFF_FACE_RANGE.z1 - 1; z += .23)
+    for (let y = SEA_SURFACE - 3; y < 8; y += .29) {
+      const s = cliffRockSample(z, y);
+      assert.ok(s.offset >= 0 && s.offset <= CLIFF_ROCK.maxOffset);
+      if (s.block) blocked++; else joints++;
+      if (s.offset > 1) deep++;
+      samples++;
+    }
+  assert.ok(blocked / samples > .6, `the face is mostly granite blocks (${(blocked / samples).toFixed(2)})`);
+  assert.ok(deep > 300, `blocks stand a metre or more proud in places (${deep})`);
+  assert.ok(joints / samples > .05 && joints / samples < .4, `joints and grooves cut between them (${(joints / samples).toFixed(2)})`);
+});
+
+test("granite blocks are clean convex solids that never overlap", () => {
+  const blocks = cliffRockBlocks();
+  assert.ok(blocks.length > 120 && blocks.length < 500, `${blocks.length} blocks`);
+  for (const b of blocks) {
+    assert.ok(b.poly.length >= 3);
+    for (let i = 0; i < b.poly.length; i++) {
+      const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length], r = b.poly[(i + 2) % b.poly.length];
+      const cross = (q.z - p.z) * (r.y - q.y) - (q.y - p.y) * (r.z - q.z);
+      assert.ok(cross >= -1e-9, `block ${b.id} is convex and counter-clockwise`);
+      assert.ok(p.y < cliffLip(p.z).y - .1, `block ${b.id} stays under the lip`);
+      assert.ok(p.z >= CLIFF_FACE_RANGE.z0 && p.z <= CLIFF_FACE_RANGE.z1);
+      const off = rockBlockOffset(b, p.z, p.y);
+      assert.ok(off > 0 && off <= CLIFF_ROCK.maxOffset);
+    }
+  }
+  // Any point is in at most one block, so faces never z-fight.
+  for (let z = -80; z <= -50; z += .31) for (let y = 0; y < 8; y += .37) {
+    let inside = 0;
+    for (const b of blocks) {
+      let ok = true;
+      for (let i = 0; i < b.poly.length && ok; i++) {
+        const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length];
+        if ((q.z - p.z) * (y - p.y) - (q.y - p.y) * (z - p.z) < 0) ok = false;
+      }
+      if (ok) inside++;
+    }
+    assert.ok(inside <= 1, `(${z.toFixed(2)}, ${y.toFixed(2)}) is in ${inside} blocks`);
+  }
+});
+
+test("the climbing line is clean rock and each mouth is a round opening", () => {
+  for (const b of CLIFF_BUNKERS) {
+    for (let y = b.floorY; y < b.buttress.top - .3; y += .2) {
+      assert.ok(cliffRockOffset(b.z, y) < .12, `${b.id} climb line clear at y=${y.toFixed(1)}`);
+      assert.ok(cliffRockOffset(b.z + .3, y) < .12, `${b.id} beside the climb line at y=${y.toFixed(1)}`);
+      assert.ok(cliffRockOffset(b.z - .8, y) < .12, `${b.id} chimney is wide enough at y=${y.toFixed(1)}`);
+    }
+    const m = bunkerMouth(b);
+    assert.ok(m.y - m.ry <= b.floorY + .05 && m.y + m.ry >= b.floorY + 2.1, `${b.id} mouth is tall enough to walk in`);
+    assert.ok(m.rz < BUNKER_ROOM.tunnelHalfWidth, `${b.id} mouth fits the tunnel`);
+    assert.ok(inBunkerMouth(b, b.z, b.floorY + 1) && !inBunkerMouth(b, b.z + 1.2, b.floorY + 1));
+    // The climber steps through the opening, not through rock.
+    const step = bunkerClimbPose(b, .92);
+    assert.ok(inBunkerMouth(b, step.point.z, step.y + .9), `${b.id} body passes through the mouth`);
+  }
+});
