@@ -610,6 +610,7 @@ export function createWorld(
   );
   const pos = terrain.attributes.position;
   const colors: number[] = [];
+  const naturalColors: number[] = [];
   const groundColor = new THREE.Color();
   function lineDistance(x: number, z: number, a: Point, b: Point) {
     const dx = b.x - a.x,
@@ -644,10 +645,26 @@ export function createWorld(
       const caveApproachColor = new THREE.Color("#626766");
       groundColor.lerp(caveApproachColor, Math.min(0.62, caveApproachMask * 0.62));
     }
-    groundColor.multiplyScalar(0.94 + random() * 0.12);
+    const shade = 0.94 + random() * 0.12;
+    groundColor.multiplyScalar(shade);
     colors.push(groundColor.r, groundColor.g, groundColor.b);
+    // Default mode reads as natural rock/sage; the pale alpine pigment is the
+    // ski-mode snowfield and only fades in when skis are equipped.
+    const natural = groundColor.clone();
+    const alpineW = biome.weights.alpine;
+    if (alpineW > 0) {
+      const rock = new THREE.Color("#7c8271")
+        .lerp(new THREE.Color("#5d6658"), Math.min(1, biome.slope));
+      natural.add(rock.multiplyScalar(alpineW * shade))
+        .sub(new THREE.Color(BIOME_COLORS.alpine).multiplyScalar(alpineW * shade));
+    }
+    naturalColors.push(natural.r, natural.g, natural.b);
   }
-  terrain.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  terrain.setAttribute("color", new THREE.Float32BufferAttribute(naturalColors, 3));
+  const terrainColorAttr = terrain.getAttribute("color") as THREE.BufferAttribute;
+  const terrainSnowColors = new Float32Array(colors);
+  const terrainNaturalColors = new Float32Array(naturalColors);
+  let terrainSnowBlend = 0;
   // A real seabed aperture sits beneath the wooden shrine. Remove only the
   // intersecting indexed triangles; elsewhere the original sea floor is intact.
   const seabedIndices=terrain.getIndex();
@@ -1151,6 +1168,7 @@ export function createWorld(
   timberMaterial.vertexColors = true;
   instances(timberGeometry, timberMaterial, rideableTimbers);
 
+  const snowbankMounds: THREE.Mesh[] = [];
   // Timber kickers use the same positions/headings as the launch mechanic.
   // Individual planks plus two stringers read as a built feature instead of a
   // floating brown slab, while remaining only two instanced draw calls.
@@ -1159,17 +1177,26 @@ export function createWorld(
     // Joshua basin uses a molded earthen lip; no timber planks above the tread.
     if (ramp.id.startsWith("desert-")) continue;
     if(isSnowBank(ramp)){
-      const positions:number[]=[],indices:number[]=[],n=36;
+      const positions:number[]=[],bankColors:number[]=[],indices:number[]=[],n=36;
       const len=Math.hypot(ramp.heading.x,ramp.heading.z),fx=ramp.heading.x/len,fz=ramp.heading.z/len;
+      const edgeTone=new THREE.Color("#dbe2df"),crestTone=new THREE.Color("#f6faf8"),bankColor=new THREE.Color();
       for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
         const a=-5+9*j/n,b=-2.5+5*i/n;
         const p={x:ramp.point.x+fx*a+fz*b,z:ramp.point.z+fz*a-fx*b};
-        positions.push(p.x,(snowBankSurface(ramp,p)??terrainHeight(p.x,p.z))+.012,p.z);
+        const surface=snowBankSurface(ramp,p),base=terrainHeight(p.x,p.z);
+        positions.push(p.x,(surface??base)+.012,p.z);
+        // Feather to the surrounding snowfield tone at the rim so the mound
+        // never reads as a white rectangular sheet laid over the mountain.
+        const lift=THREE.MathUtils.clamp(((surface??base)-base)/1.05,0,1);
+        bankColor.copy(edgeTone).lerp(crestTone,Math.pow(lift,.6));
+        bankColors.push(bankColor.r,bankColor.g,bankColor.b);
         if(i<n&&j<n){const k=j*(n+1)+i;indices.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);}
       }
-      const bank=geo(new THREE.BufferGeometry());bank.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));bank.setIndex(indices);bank.computeVertexNormals();
-      const mound=mesh(bank,mat("#edf3f3",{roughness:.98,side:THREE.DoubleSide}),[0,0,0],[1,1,1]);
-      mound.name=`snowbank-${ramp.id}`;mound.receiveShadow=true;
+      const bank=geo(new THREE.BufferGeometry());bank.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+      bank.setAttribute("color",new THREE.Float32BufferAttribute(bankColors,3));bank.setIndex(indices);bank.computeVertexNormals();
+      const mound=mesh(bank,mat("#ffffff",{vertexColors:true,roughness:.98,side:THREE.DoubleSide,transparent:true,opacity:0}),[0,0,0],[1,1,1]);
+      mound.name=`snowbank-${ramp.id}`;mound.receiveShadow=true;mound.visible=false;
+      snowbankMounds.push(mound);
       continue;
     }
     const headingLength = Math.hypot(ramp.heading.x, ramp.heading.z);
@@ -5622,6 +5649,22 @@ export function createWorld(
       board.position.y=mode==="skate"&&skateTrick.phase==="air"?Math.sin(Math.PI*trickPose.progress)*.19:0;
       bike.visible = !skimEquipped && !swimming && mode === "bike";
       skis.visible = !skimEquipped && !swimming && mode === "ski";
+      // Mountain snow is a ski-mode surface: natural terrain by default, the
+      // snowfield and snowbank kickers fade in only with skis equipped.
+      const snowTarget = mode === "ski" ? 1 : 0;
+      if (terrainSnowBlend !== snowTarget) {
+        terrainSnowBlend = THREE.MathUtils.clamp(
+          terrainSnowBlend + Math.sign(snowTarget - terrainSnowBlend) * Math.min(rawDelta, .1) / .9, 0, 1);
+        const attr = terrainColorAttr.array as Float32Array;
+        for (let i = 0; i < attr.length; i++)
+          attr[i] = terrainNaturalColors[i] + (terrainSnowColors[i] - terrainNaturalColors[i]) * terrainSnowBlend;
+        terrainColorAttr.needsUpdate = true;
+        for (const mound of snowbankMounds) {
+          mound.visible = terrainSnowBlend > .02;
+          (mound.material as THREE.MeshStandardMaterial).opacity = terrainSnowBlend;
+        }
+        canvas.dataset.mountainSnow = terrainSnowBlend.toFixed(2);
+      }
       chalk.visible = !skimEquipped && !swimming && mode === "boulder";
       skimEquipment.visible=skimEquipped;
       skimProps.forEach((prop,i)=>{
@@ -6434,6 +6477,7 @@ export function createWorld(
         if(hatch)bunkerDiscovery="bunker:"+hatch.id;
       }
       canvas.dataset.bunkerDiscovery=bunkerDiscovery??"";
+      cliffBunkers.setHighlight(bunkerDiscovery?.startsWith("lineup-poster:")?bunkerDiscovery:null);
       // Reading a game board offers that game's card.
       let panelGame:string|null=null;
       if(caveInside){

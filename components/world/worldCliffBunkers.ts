@@ -171,6 +171,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
   let postersLoaded = 0, bannersLoaded = 0, posterCount = 0, faceTriangles = 0;
   const posterWalls: ReturnType<typeof createLineupPosterWall>[] = [];
   let turntable: THREE.Object3D | null = null;
+  const speakerDrivers: {mesh: THREE.Mesh; r: number; phase: number}[] = [];
 
   const rockMat = keep(applyRockDetail(new THREE.MeshStandardMaterial({color: "#ffffff", vertexColors: true, roughness: .9, flatShading: true})));
   const stoneMat = keep(applyRockDetail(new THREE.MeshStandardMaterial({color: "#8f8577", roughness: .88, flatShading: true}), {scale: 3, bump: .45}));
@@ -208,8 +209,8 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     for (let i = 0; i < 16; i++) {
       const a = i / 16 * Math.PI * 2 + seed() * .2;
       if (Math.sin(a) < -.75) continue; // leave the sill clear to step over
-      addStone(b.faceX - .06 - seed() * .08, mouth.y + Math.sin(a) * (mouth.ry + .12), b.z + Math.cos(a) * (mouth.rz + .14),
-        .17 + seed() * .13);
+      addStone(b.faceX - .14 - seed() * .08, mouth.y + Math.sin(a) * (mouth.ry + .24), b.z + Math.cos(a) * (mouth.rz + .26),
+        .13 + seed() * .09);
     }
     const stoneMesh = new THREE.InstancedMesh(boulder, stoneMat, stones.length);
     stones.forEach((m, i) => stoneMesh.setMatrixAt(i, m));
@@ -219,10 +220,10 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     exterior.add(stoneMesh);
     // Tunnel: concrete liner from the mouth back to the room.
     const tunnelGeo = merge([
-      slab(tn.x0, tn.x1 + .02, tn.floorY - .12, tn.floorY, tn.z0, tn.z1),
-      slab(tn.x0, tn.x1 + .02, tn.roofY, tn.roofY + .14, tn.z0, tn.z1),
-      slab(tn.x0, tn.x1 + .02, tn.floorY, tn.roofY, tn.z0 - .14, tn.z0),
-      slab(tn.x0, tn.x1 + .02, tn.floorY, tn.roofY, tn.z1, tn.z1 + .14),
+      slab(tn.x0, tn.x1 - .02, tn.floorY - .12, tn.floorY, tn.z0, tn.z1),
+      slab(tn.x0, tn.x1 - .02, tn.roofY, tn.roofY + .14, tn.z0, tn.z1),
+      slab(tn.x0, tn.x1 - .02, tn.floorY, tn.roofY, tn.z0 - .14, tn.z0),
+      slab(tn.x0, tn.x1 - .02, tn.floorY, tn.roofY, tn.z1, tn.z1 + .14),
     ].map((g) => worldUVs(g)));
     const tunnel = new THREE.Mesh(tunnelGeo, tunnelMat);
     tunnel.name = "bunker-tunnel-" + b.id; tunnel.receiveShadow = true;
@@ -287,6 +288,27 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     ].map((g) => worldUVs(g)));
     const shell = new THREE.Mesh(shellGeo, concrete); shell.name = "bunker-shell-" + b.id; shell.receiveShadow = true;
     room.add(shell); keep(shellGeo);
+    // Doorway frame: steel jambs, lintel and threshold square the opening against
+    // the west wall and cover every liner/wall seam, so the passage reads as a
+    // framed blast doorway rather than a raw cut with sky leaking at the edges.
+    const frameGeo = merge([
+      slab(rm.x0 - .06, rm.x0 + .08, rm.floorY, tn.roofY + .06, tn.z0 - .13, tn.z0 + .02),
+      slab(rm.x0 - .06, rm.x0 + .08, rm.floorY, tn.roofY + .06, tn.z1 - .02, tn.z1 + .13),
+      slab(rm.x0 - .06, rm.x0 + .08, tn.roofY - .02, tn.roofY + .13, tn.z0 - .13, tn.z1 + .13),
+    ]);
+    const frame = new THREE.Mesh(frameGeo, steel); frame.name = "bunker-door-frame-" + b.id;
+    frame.castShadow = frame.receiveShadow = true; room.add(frame); keep(frameGeo);
+    const thresholdGeo = keep(slab(rm.x0 - .34, rm.x0 + .2, rm.floorY - .015, rm.floorY + .012, tn.z0 + .01, tn.z1 - .01));
+    const threshold = new THREE.Mesh(thresholdGeo, rust); threshold.name = "bunker-threshold-" + b.id;
+    threshold.receiveShadow = true; room.add(threshold);
+    // A bulkhead lamp in the tunnel: the passage has depth and a lit floor
+    // instead of a black void with the sea glaring through it.
+    const tunnelLampGeo = keep(new THREE.BoxGeometry(.2, .07, .07));
+    const tunnelLamp = new THREE.Mesh(tunnelLampGeo, lampMat);
+    tunnelLamp.position.set(tn.x1 - .55, tn.roofY - .12, b.z); room.add(tunnelLamp);
+    const tunnelLight = new THREE.PointLight("#ffd9a3", 3.2, 5.5, 1.7);
+    tunnelLight.position.set(tn.x1 - .55, tn.roofY - .3, b.z);
+    tunnelLight.visible = false; room.add(tunnelLight); lights.push(tunnelLight);
     const floorGeo = worldUVs(slab(rm.x0 - t, rm.x1 + t, rm.floorY - .15, rm.floorY, rm.z0 - t, rm.z1 + t), .35);
     const floor = new THREE.Mesh(floorGeo, floorMat); floor.name = "bunker-floor-" + b.id; floor.receiveShadow = true;
     room.add(floor); keep(floorGeo);
@@ -336,16 +358,27 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     const plinthGeo = keep(slab(p.x - p.halfX, p.x + p.halfX, b.floorY, b.floorY + p.height, p.z - p.halfZ, p.z + p.halfZ));
     room.add(new THREE.Mesh(plinthGeo, wood));
     const deck = new THREE.Group(); deck.position.set(p.x, b.floorY + p.height, p.z);
-    const baseGeo = keep(new THREE.BoxGeometry(.5, .06, .62));
-    const base = new THREE.Mesh(baseGeo, cabinet); base.position.y = .03; deck.add(base);
-    const platterGeo = keep(new THREE.CylinderGeometry(.2, .2, .02, 40));
-    const platter = new THREE.Mesh(platterGeo, vinyl); platter.position.set(0, .07, -.06); deck.add(platter);
-    const labelGeo = keep(new THREE.CylinderGeometry(.06, .06, .022, 24));
-    const lab = new THREE.Mesh(labelGeo, label); lab.position.set(0, .072, -.06); deck.add(lab);
-    const armGeo = keep(new THREE.BoxGeometry(.018, .018, .3));
-    const arm = new THREE.Mesh(armGeo, steel); arm.position.set(.17, .1, .02); arm.rotation.y = .35; deck.add(arm);
+    const baseGeo = keep(new THREE.BoxGeometry(.74, .07, .92));
+    const base = new THREE.Mesh(baseGeo, cabinet); base.position.y = .035; deck.add(base);
+    // Platter, label and groove rings are one rotating group, so the spin reads.
+    const platterGroup = new THREE.Group(); platterGroup.position.set(0, .085, -.09); deck.add(platterGroup);
+    const platterGeo = keep(new THREE.CylinderGeometry(.3, .3, .025, 48));
+    platterGroup.add(new THREE.Mesh(platterGeo, vinyl));
+    const labelGeo = keep(new THREE.CylinderGeometry(.095, .095, .027, 28));
+    platterGroup.add(new THREE.Mesh(labelGeo, label));
+    for (const r of [.16, .21, .26]) {
+      const grooveGeo = keep(new THREE.TorusGeometry(r, .0035, 5, 48));
+      const groove = new THREE.Mesh(grooveGeo, cone);
+      groove.rotation.x = Math.PI / 2; groove.position.y = .014; platterGroup.add(groove);
+    }
+    const spindleGeo = keep(new THREE.CylinderGeometry(.012, .012, .05, 10));
+    const spindle = new THREE.Mesh(spindleGeo, steel); spindle.position.y = .02; platterGroup.add(spindle);
+    const armBaseGeo = keep(new THREE.CylinderGeometry(.05, .06, .07, 16));
+    const armBase = new THREE.Mesh(armBaseGeo, steel); armBase.position.set(.27, .1, .3); deck.add(armBase);
+    const armGeo = keep(new THREE.BoxGeometry(.02, .02, .44));
+    const arm = new THREE.Mesh(armGeo, steel); arm.position.set(.19, .135, .1); arm.rotation.y = .42; deck.add(arm);
     room.add(deck);
-    turntable = platter;
+    turntable = platterGroup;
     // Speaker stacks either side of the back wall flyers.
     const boxGeo = keep(new THREE.BoxGeometry(1, 1, 1));
     const driverGeo = keep(new THREE.CylinderGeometry(1, 1, .04, 28));
@@ -353,10 +386,11 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       const body = new THREE.Mesh(boxGeo, cabinet);
       body.scale.set(s.halfX * 2, s.height, s.halfZ * 2);
       body.position.set(s.x, b.floorY + s.height / 2, s.z); room.add(body);
-      for (const [h, r] of [[s.height * .72, .2], [s.height * .32, .2], [s.height * .92, .07]] as const) {
+      for (const [h, r] of [[s.height * .7, .27], [s.height * .3, .27], [s.height * .92, .1]] as const) {
         const d = new THREE.Mesh(driverGeo, cone);
         d.scale.set(r, 1, r); d.rotation.z = Math.PI / 2;
-        d.position.set(s.x - s.halfX - .01, b.floorY + h, s.z); room.add(d);
+        d.position.set(s.x - s.halfX - .015, b.floorY + h, s.z); room.add(d);
+        if (r > .2) speakerDrivers.push({mesh: d, r, phase: s.z});
       }
     }
     // Round rug under the deck.
@@ -367,7 +401,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       }
     }));
     const rugMat = keep(new THREE.MeshStandardMaterial({map: rugTex, roughness: .95, transparent: true}));
-    const rugGeo = keep(new THREE.CircleGeometry(1.45, 48));
+    const rugGeo = keep(new THREE.CircleGeometry(1.8, 48));
     const rug = new THREE.Mesh(rugGeo, rugMat);
     rug.rotation.x = -Math.PI / 2; rug.position.set(p.x, b.floorY + .006, p.z); room.add(rug);
   }
@@ -561,10 +595,18 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       for (const light of lights) light.visible = !!id && light.parent === interiors.get(id);
       for (const [key, door] of doors) door.visible = key !== id;
     },
+    setHighlight(id: string | null) {
+      for (const wall of posterWalls) wall.setHighlight(id);
+    },
     update(elapsed: number) {
       fallTex.offset.y = elapsed * .9;
       foam.scale.setScalar(1 + Math.sin(elapsed * 2.3) * .06);
       if (active === "listening-room" && turntable) turntable.rotation.y = -elapsed * 3.49;
+      if (active === "listening-room")
+        for (const d of speakerDrivers) {
+          const pulse = d.r * (1 + Math.sin(elapsed * 7.3 + d.phase) * .045);
+          d.mesh.scale.set(pulse, 1, pulse);
+        }
     },
     diagnostics: {
       bunkers: CLIFF_BUNKERS.length,

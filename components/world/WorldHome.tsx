@@ -829,7 +829,7 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
           </div>
           {nearby && ready && !worldGameActive && skim.phase==="off" && (
             <button className={styles.discovery} onClick={() => open(nearby)}>
-              <span>{discoveryTitle}</span>
+              <span>{discoveryTitle}{nearbyPoster ? " · tap to focus" : ""}</span>
               <span className={styles.key}>Enter</span>
             </button>
           )}
@@ -1249,6 +1249,7 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
                 sizes="(max-width: 760px) 80vw, 420px"
                 style={{background:lineupPoster.bg}}
               />
+              <p className={styles.photoCaption}>{lineupPoster.headliners.join(" · ")}</p>
               <div className={styles.museumPhotoActions}>
                 <button type="button" onClick={close}>Back to the room</button>
                 <Link href={`/lineups#y${lineupPoster.year}`} prefetch={false}>Open the flyer</Link>

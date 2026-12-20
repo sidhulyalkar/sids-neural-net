@@ -30,6 +30,7 @@ test('posters hang clockwise round the Listening Room, on the walls, without ove
   const b = bunkerById('listening-room')!;
   const slots = listeningRoomPosterSlots(b);
   const P = LISTENING_POSTER;
+  assert.ok(P.width >= 1 && P.height >= 1.3, 'flyers are large-format and readable');
   assert.deepEqual(slots.map((s) => s.id), LINEUP_POSTERS.map((p) => 'lineup-poster:' + p.year));
   for (const s of slots) {
     assert.ok(s.centre.y - P.height / 2 > b.floorY + 0.5 && s.centre.y + P.height / 2 < b.room.roofY - 0.4, `${s.id} height`);

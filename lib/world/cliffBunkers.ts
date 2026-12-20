@@ -508,7 +508,7 @@ export type WallSlot = {
 const slotYaw = (n: Point) => Math.atan2(n.x, n.z);
 
 /** Poster geometry for the Listening Room (3:4 flyers). */
-export const LISTENING_POSTER = {width: .78, height: 1.04, pitch: .98, centreHeight: 1.55, standoff: .045, viewDistance: 1.6} as const;
+export const LISTENING_POSTER = {width: 1.02, height: 1.36, pitch: 1.22, centreHeight: 1.62, standoff: .045, viewDistance: 1.9} as const;
 
 /**
  * Thirteen Auditory Cortex flyers, read clockwise from the doorway:
@@ -532,8 +532,8 @@ export function listeningRoomPosterSlots(b: CliffBunker = bunkerById("listening-
 /** Listening Room furniture footprint: turntable plinth and the two speaker stacks. */
 export function listeningRoomFurniture(b: CliffBunker = bunkerById("listening-room")!) {
   return {
-    plinth: {x: b.room.x0 + 4.9, z: b.z, halfX: .4, halfZ: .62, height: .84},
-    speakers: [-1, 1].map((s) => ({x: b.room.x1 - .55, z: b.z + s * 2.55, halfX: .32, halfZ: .36, height: 1.65})),
+    plinth: {x: b.room.x0 + 4.9, z: b.z, halfX: .55, halfZ: .8, height: .92},
+    speakers: [-1, 1].map((s) => ({x: b.room.x1 - .62, z: b.z + s * 2.72, halfX: .4, halfZ: .42, height: 1.95})),
   };
 }
 
@@ -577,8 +577,8 @@ export function bunkerObstacles(id: BunkerId): Obstacle[] {
   if (id === "listening-room") {
     const f = listeningRoomFurniture(b);
     return [
-      {x: f.plinth.x, z: f.plinth.z - .3, radius: .5}, {x: f.plinth.x, z: f.plinth.z + .3, radius: .5},
-      ...f.speakers.map((s) => ({x: s.x, z: s.z, radius: .5})),
+      {x: f.plinth.x, z: f.plinth.z - .38, radius: .62}, {x: f.plinth.x, z: f.plinth.z + .38, radius: .62},
+      ...f.speakers.map((s) => ({x: s.x, z: s.z, radius: .58})),
     ];
   }
   const {bench, lockers} = lockerRoomLayout(b);

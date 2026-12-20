@@ -126,6 +126,8 @@ test("Listening Room furniture stands on the floor, clear of the flyers and the 
     assert.ok(box.z - box.halfZ > b.room.z0 && box.z + box.halfZ < b.room.z1);
     assert.ok(box.height < BUNKER_ROOM.height - .5);
   }
+  assert.ok(f.speakers.every((sp) => sp.height >= 1.9), 'speaker stacks stand tall');
+  assert.ok(f.plinth.height >= .9 && f.plinth.halfZ >= .8, 'turntable plinth is substantial');
   for (const s of listeningRoomPosterSlots(b))
     for (const sp of f.speakers)
       assert.ok(Math.abs(s.centre.z - sp.z) > sp.halfZ + .39 || Math.abs(s.centre.x - sp.x) > .4, `${s.id} not behind a speaker`);

@@ -15,13 +15,15 @@ export function createLineupPosterWall(parent:THREE.Object3D,slots:readonly Wall
  const root=new THREE.Group();root.name="listening-room-auditory-cortex-posters";
  const geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],textures:THREE.Texture[]=[];
  const targets:THREE.Mesh[]=[];
+ const entries:{slot:WallSlot;roll:number;material:THREE.MeshStandardMaterial;mesh:THREE.Mesh}[]=[];
+ let highlighted:string|null=null;
  const loader=new THREE.TextureLoader();
  let alive=true,loaded=0;
 
  const posterGeo=new THREE.PlaneGeometry(W.width,W.height);
  const boardGeo=new THREE.BoxGeometry(W.width+.05,W.height+.05,.022);
- const shadowGeo=new THREE.PlaneGeometry(W.width+.34,W.height+.34);
- const tapeGeo=new THREE.PlaneGeometry(.13,.045);
+ const shadowGeo=new THREE.PlaneGeometry(W.width+.4,W.height+.4);
+ const tapeGeo=new THREE.PlaneGeometry(.16,.055);
  geometries.push(posterGeo,boardGeo,shadowGeo,tapeGeo);
 
  const board=new THREE.MeshStandardMaterial({color:"#141419",roughness:.92,metalness:0});
@@ -66,7 +68,7 @@ export function createLineupPosterWall(parent:THREE.Object3D,slots:readonly Wall
   poster.name="lineup-poster-"+year;
   poster.userData.discovery=slot.id;
   poster.renderOrder=4;
-  root.add(poster);targets.push(poster);
+  root.add(poster);targets.push(poster);entries.push({slot,roll,material,mesh:poster});
 
   const texture=loader.load(lineupPosterSrc(year,mobile),t=>{
    if(!alive){t.dispose();return;}
@@ -75,7 +77,7 @@ export function createLineupPosterWall(parent:THREE.Object3D,slots:readonly Wall
    t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;
    material.map=t;material.color.set("#ffffff");
    // Low bunker light: let the paper carry a little of its own.
-   material.emissiveMap=t;material.emissiveIntensity=.32;
+   material.emissiveMap=t;material.emissiveIntensity=highlighted===slot.id?.85:.38;
    material.needsUpdate=true;
    loaded++;root.userData.postersLoaded=loaded;
    onReady?.(loaded);
@@ -103,6 +105,17 @@ export function createLineupPosterWall(parent:THREE.Object3D,slots:readonly Wall
  parent.add(root);
  return {
   root,targets,slots,
+  /** Gaze/proximity focus: the poster lifts off the wall a touch and glows. */
+  setHighlight(id:string|null){
+   if(id===highlighted)return;
+   highlighted=id;
+   for(const e of entries){
+    const on=e.slot.id===id;
+    e.material.emissiveIntensity=on?.85:.38;
+    place(e.slot,.021+(on?.014:0),0,0,e.roll,on?1.045:1)
+     .decompose(e.mesh.position,e.mesh.quaternion,e.mesh.scale);
+   }
+  },
   diagnostics:{posters:slots.length,drawCalls:slots.length+3},
   dispose(){
    alive=false;parent.remove(root);
