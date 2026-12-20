@@ -1812,3 +1812,49 @@
  .discGolfSling{height:88px}
  .discGolfAimControl span{width:auto}
 }
+
+/* Informative panels: one fact system across posters, lockers, teams,
+   plaque, turntable and carved games. */
+.panelFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 22px;
+  margin: 4px 0 18px;
+  padding: 16px 18px;
+  background: #f2efe4;
+  border: 1px solid #1a382c1f;
+  border-radius: 10px;
+}
+.panelFact dt {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #6f7f74;
+  margin-bottom: 3px;
+}
+.panelFact dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #263c35;
+}
+.panelHint {
+  margin: 12px 0 0;
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: #7b8a80;
+}
+.dialog a:focus-visible,
+.dialog button:focus-visible {
+  outline: 2px solid #315e57;
+  outline-offset: 3px;
+}
+.museumPhotoActions a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 760px) {
+  .panelFacts { grid-template-columns: 1fr 1fr; padding: 13px 14px; }
+}

@@ -30,6 +30,10 @@ export const LOCKER_ROOM_TEAMS: readonly LockerTeam[] = [
 
 export type LockerSport = Readonly<{
   id: string; name: string; color: string;
+  /** Sport family on the athlete profile. */
+  family: string;
+  /** Sid's relationship to the sport, from the athlete profile's proof lines. */
+  context: string;
   /** Jump straight into this sport somewhere on the island. */
   play?: Readonly<{activity: Activity; region: RegionId}>;
   /** Pages on this site about it. */
@@ -45,22 +49,31 @@ export type LockerSport = Readonly<{
 const coming = (id: string) =>
   ({status: "coming", label: "Highlights coming", href: `/athlete#sport-${id}`}) as const;
 export const LOCKER_SPORTS: readonly LockerSport[] = [
-  {id: "soccer", name: "Soccer", color: "#2e7a4e", highlights: coming("soccer")},
-  {id: "basketball", name: "Basketball", color: "#c8682c", highlights: coming("basketball")},
-  {id: "ultimate", name: "Ultimate frisbee", color: "#3a6db3", highlights: coming("ultimate")},
+  {id: "soccer", name: "Soccer", color: "#2e7a4e",
+    family: "Court & Field", context: "Central mid, all positions — reading space and anticipating play is the core skill.", highlights: coming("soccer")},
+  {id: "basketball", name: "Basketball", color: "#c8682c",
+    family: "Court & Field", context: "Court sport in the rotation — agility and reading play alongside soccer and racket sports.", highlights: coming("basketball")},
+  {id: "ultimate", name: "Ultimate frisbee", color: "#3a6db3",
+    family: "Court & Field", context: "Field sport in the locker row; highlights are still to be published.", highlights: coming("ultimate")},
   {id: "skiing", name: "Skiing", color: "#5f9fd3",
+    family: "Board & Glide", context: "Tahoe Dec 2026 on film — tracked days, clips and 3D terrain are the current record.",
     play: {activity: "ski", region: "mountain"},
     links: [{label: "Ski highlights", href: "/photography/ski"}],
     highlights: {status: "live", label: "Ski highlights", href: "/photography/ski"}},
   {id: "mountain-biking", name: "Mountain biking", color: "#9a6a3c",
+    family: "Vertical & Trail", context: "Trail riding on the island is playable in the desert basin.",
     play: {activity: "bike", region: "desert"}, highlights: coming("mountain-biking")},
   {id: "trail-running", name: "Trail running", color: "#6f8a3a",
+    family: "Vertical & Trail", context: "Trail run and hike build the engine — endurance and repeatability.",
     play: {activity: "run", region: "grove"}, highlights: coming("trail-running")},
   {id: "skateboarding", name: "Skateboarding", color: "#7d4fa6",
+    family: "Board & Glide", context: "Board control with ripstick, longboard surf and longboard.",
     play: {activity: "skate", region: "grove"}, highlights: coming("skateboarding")},
   {id: "bouldering", name: "Bouldering", color: "#a8553f",
+    family: "Vertical & Trail", context: "Rock climbing and route-reading — precision under motion.",
     play: {activity: "boulder", region: "mountain"}, highlights: coming("bouldering")},
   {id: "snorkeling", name: "Snorkeling", color: "#1f8a92",
+    family: "Board & Glide", context: "Marine encounters are published — reef and open-water photography.",
     play: {activity: "run", region: "lagoon"},
     links: [{label: "Marine encounters", href: "/photography/marine"}],
     highlights: {status: "live", label: "Marine encounters", href: "/photography/marine"}},

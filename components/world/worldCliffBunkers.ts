@@ -183,6 +183,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
   };
   const vines = new Map<BunkerId, VineState>();
   const swayGroups: {group: THREE.Group; phase: number}[] = [];
+  const butterflies: {group: THREE.Group; centre: THREE.Vector3; phase: number; wings: THREE.Mesh[]}[] = [];
   const VINE_SEGMENTS = 18, VINE_LEAVES = 14;
 
   const rockMat = keep(applyRockDetail(new THREE.MeshStandardMaterial({color: "#ffffff", vertexColors: true, roughness: .9, flatShading: true})));
@@ -212,7 +213,8 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
   // vine (shared geometry/material, matrices rewritten per frame) with
   // instanced leaves along its length.
   const barkMat = keep(new THREE.MeshStandardMaterial({color: "#6d4c36", roughness: .9, flatShading: true}));
-  const canopyMats = ["#5d7a4a", "#6d8a52", "#4e6b42"].map((c) =>
+  // White base: per-instance colours carry the canopy tones.
+  const canopyMats = ["#ffffff", "#6d8a52", "#4e6b42"].map((c) =>
     keep(new THREE.MeshStandardMaterial({color: c, roughness: .95, flatShading: true})));
   const vineMat = keep(new THREE.MeshStandardMaterial({color: "#4c6b3a", roughness: .85, flatShading: true}));
   const leafMat = keep(new THREE.MeshStandardMaterial({color: "#6f9a4e", roughness: .9, flatShading: true, side: THREE.DoubleSide}));
@@ -237,6 +239,18 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
   const mossGeo = keep(new THREE.IcosahedronGeometry(1, 0));
   const poppyGeo = keep(new THREE.ConeGeometry(.09, .12, 5, 1, true));
   const litterGeo = keep(new THREE.CircleGeometry(1, 20));
+  // Ecosystem pass 2: hanging moss, mushrooms, talus, worn path, dapple.
+  const hangMossMat = keep(new THREE.MeshStandardMaterial({color: "#7d9471", roughness: 1, flatShading: true}));
+  const mushroomCapMat = keep(new THREE.MeshStandardMaterial({color: "#b56545", roughness: .8, flatShading: true}));
+  const mushroomStemMat = keep(new THREE.MeshStandardMaterial({color: "#e8dcc4", roughness: .9, flatShading: true}));
+  const pathMat = keep(new THREE.MeshStandardMaterial({color: "#9a8560", roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));
+  const dappleMat = keep(new THREE.MeshBasicMaterial({color: "#ffe9b0", transparent: true, opacity: .16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3}));
+  const wingMat = keep(new THREE.MeshStandardMaterial({color: "#f2a541", roughness: .7, side: THREE.DoubleSide, emissive: new THREE.Color("#5a3205"), emissiveIntensity: .35}));
+  const hangMossGeo = keep(new THREE.ConeGeometry(.07, 1, 5));
+  const mushroomCapGeo = keep(new THREE.ConeGeometry(.09, .07, 8));
+  const mushroomStemGeo = keep(new THREE.CylinderGeometry(.025, .035, .09, 6));
+  const talusGeo = keep(new THREE.DodecahedronGeometry(1, 0));
+  const wingGeo = keep(new THREE.CircleGeometry(.09, 6));
   const limb = (from: THREE.Vector3, to: THREE.Vector3, geo: THREE.BufferGeometry, mat: THREE.Material) => {
     const mesh = new THREE.Mesh(geo, mat);
     const dir = to.clone().sub(from), len = dir.length();
@@ -366,6 +380,11 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
         new THREE.Vector3(r * 1.25, r * .72, r)));
     }
     canopy.instanceMatrix.needsUpdate = true;
+    // Per-cluster colour variation so the crown reads sunlit, not uniform.
+    const canopyTones = ["#5d7a4a", "#75955a", "#4e6b42", "#87a05e", "#67854f"];
+    for (let i = 0; i < 11; i++)
+      canopy.setColorAt(i, new THREE.Color(canopyTones[i % canopyTones.length]));
+    if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true;
     canopy.computeBoundingSphere();
     tree.add(canopy);
     // A second, thinner decorative vine hangs from a side branch, offset
@@ -481,6 +500,117 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       logA.y = terrainHeight(logA.x, logA.z) + .16;
       logB.y = terrainHeight(logB.x, logB.z) + .16;
       exterior.add(limb(logA, logB, trunkGeo, barkMat));
+      // --- Pass 2: layered understory, hanging moss, mushrooms, talus,
+      // a worn path to the grab point, dappled light, butterflies. ---
+      // Back row of taller understory shrubs, inland of the trunk.
+      const backRow: {x: number; z: number}[] = [];
+      for (let i = 0; i < 26 && backRow.length < 9; i++) {
+        const x = rig.treeBase.x + .9 + eco() * 2.2;
+        const z = rig.treeBase.z + (eco() - .5) * 5.2;
+        if (clear(x, z)) backRow.push({x, z});
+      }
+      place(shrubGeo, coyoteMat, "bunker-understory", backRow,
+        () => {const sc = .65 + eco() * .55; return [sc, sc * .95, sc * .9];}, .16);
+      place(fernGeo, fernMat, "bunker-understory-ferns", backRow.filter((_, i) => i % 2 === 0),
+        () => {const sc = .5 + eco() * .3; return [sc, sc * .8, sc];}, .06);
+      // Hanging moss strands from the side branches, clear of the swing plane.
+      const mossSpots: THREE.Matrix4[] = [];
+      for (let i = 0; i < 14; i++) {
+        const side = i % 2 ? 1 : -1;
+        const hx = crown.x + (eco() - .5) * 2.4;
+        const hz = crown.z + side * (1.05 + eco() * .9);
+        const hy = crown.y + .1 + eco() * .7;
+        const len = .5 + eco() * .8;
+        mossSpots.push(new THREE.Matrix4().compose(
+          new THREE.Vector3(hx, hy - len / 2, hz),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI + (eco() - .5) * .25, eco() * 3, (eco() - .5) * .25)),
+          new THREE.Vector3(1, len, 1)));
+      }
+      const hangMoss = new THREE.InstancedMesh(hangMossGeo, hangMossMat, mossSpots.length);
+      hangMoss.name = "bunker-hanging-moss-" + b.id;
+      mossSpots.forEach((m, i) => hangMoss.setMatrixAt(i, m));
+      hangMoss.instanceMatrix.needsUpdate = true;
+      hangMoss.computeBoundingSphere();
+      exterior.add(hangMoss);
+      // Mushrooms clustered at the fallen log and root flares.
+      const shroomPts: {x: number; z: number}[] = [];
+      for (let i = 0; i < 8; i++) {
+        const t = eco();
+        shroomPts.push({x: logA.x + (logB.x - logA.x) * t + (eco() - .5) * .3,
+          z: logA.z + (logB.z - logA.z) * t + (eco() - .5) * .3});
+      }
+      for (let i = 0; i < 5; i++) {
+        const a = eco() * Math.PI * 2;
+        shroomPts.push({x: rig.treeBase.x + Math.cos(a) * (.55 + eco() * .4),
+          z: rig.treeBase.z + Math.sin(a) * (.55 + eco() * .4)});
+      }
+      const caps = new THREE.InstancedMesh(mushroomCapGeo, mushroomCapMat, shroomPts.length);
+      const stems = new THREE.InstancedMesh(mushroomStemGeo, mushroomStemMat, shroomPts.length);
+      caps.name = "bunker-mushrooms-" + b.id; stems.name = "bunker-mushroom-stems-" + b.id;
+      shroomPts.forEach((pt, i) => {
+        const gy = terrainHeight(pt.x, pt.z);
+        const sc = .7 + eco() * .9;
+        stems.setMatrixAt(i, new THREE.Matrix4().compose(
+          new THREE.Vector3(pt.x, gy + .045 * sc, pt.z),
+          new THREE.Quaternion(), new THREE.Vector3(sc, sc, sc)));
+        caps.setMatrixAt(i, new THREE.Matrix4().compose(
+          new THREE.Vector3(pt.x, gy + .1 * sc, pt.z),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler((eco() - .5) * .3, eco() * 3, (eco() - .5) * .3)),
+          new THREE.Vector3(sc, sc, sc)));
+      });
+      caps.instanceMatrix.needsUpdate = stems.instanceMatrix.needsUpdate = true;
+      caps.computeBoundingSphere(); stems.computeBoundingSphere();
+      exterior.add(caps, stems);
+      // Talus stones scattered downslope of the trunk.
+      const talus: {x: number; z: number}[] = [];
+      for (let i = 0; i < 24 && talus.length < 10; i++) {
+        const x = rig.treeBase.x - .4 - eco() * 1.8;
+        const z = rig.treeBase.z + (eco() > .5 ? 1 : -1) * (1.3 + eco() * 1.6);
+        if (clear(x, z)) talus.push({x, z});
+      }
+      place(talusGeo, stoneMat, "bunker-talus", talus,
+        () => {const sc = .1 + eco() * .2; return [sc * 1.3, sc * .7, sc];}, .04);
+      // A worn dirt path from inland to the grab point: flattened discs
+      // following the terrain, ending at the stand point, not through it.
+      for (let i = 0; i < 7; i++) {
+        const t = i / 7;
+        const px = rig.treeBase.x + 2.6 + (b.top.x - rig.treeBase.x - 2.6) * t + Math.sin(t * 5 + b.z) * .22;
+        const pz = rig.treeBase.z + (b.top.z - rig.treeBase.z) * t + Math.cos(t * 4) * .18;
+        const disc = new THREE.Mesh(litterGeo, pathMat);
+        disc.rotation.x = -Math.PI / 2;
+        disc.scale.set(.52, .34, 1);
+        disc.position.set(px, terrainHeight(px, pz) + .028, pz);
+        disc.name = "bunker-worn-path-" + b.id;
+        disc.receiveShadow = true;
+        exterior.add(disc);
+      }
+      // Dappled light pools under the canopy (cheap translucent discs).
+      for (let i = 0; i < 6; i++) {
+        const dx = (eco() - .5) * 3.2, dz = (eco() - .5) * 3.4;
+        const px = rig.treeBase.x + dx, pz = rig.treeBase.z + dz;
+        const pool = new THREE.Mesh(litterGeo, dappleMat);
+        pool.rotation.x = -Math.PI / 2;
+        pool.scale.set(.5 + eco() * .7, .35 + eco() * .5, 1);
+        pool.position.set(px, terrainHeight(px, pz) + .045, pz);
+        pool.name = "bunker-dapple-" + b.id;
+        exterior.add(pool);
+      }
+      // Two butterflies working the poppies, clear of the swing corridor.
+      for (let i = 0; i < 2; i++) {
+        const group = new THREE.Group();
+        group.name = "bunker-butterfly-" + b.id;
+        const wings: THREE.Mesh[] = [];
+        for (const side of [-1, 1]) {
+          const wing = new THREE.Mesh(wingGeo, wingMat);
+          wing.position.x = side * .07;
+          wing.rotation.x = -Math.PI / 2.6;
+          group.add(wing); wings.push(wing);
+        }
+        exterior.add(group);
+        butterflies.push({group, wings, phase: b.z + i * 2.4,
+          centre: new THREE.Vector3(rig.treeBase.x + .8, rig.treeBase.y + 1.15,
+            rig.treeBase.z + (i ? 1.9 : -1.9))});
+      }
     }
     const segments = new THREE.InstancedMesh(vineSegGeo, vineMat, VINE_SEGMENTS);
     segments.name = "bunker-vine-" + b.id;
@@ -618,6 +748,14 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     const arm = new THREE.Mesh(armGeo, steel); arm.position.set(.19, .135, .1); arm.rotation.y = .42; deck.add(arm);
     room.add(deck);
     turntable = platterGroup;
+    // The deck itself is clickable: its panel says what is spinning.
+    base.name = "listening-turntable";
+    addTarget(base, "turntable", b.id, {
+      id: "turntable",
+      centre: {x: p.x, y: b.floorY + p.height + .1, z: p.z},
+      normal: {x: -1, z: 0}, yaw: -Math.PI / 2,
+      view: {x: p.x - 1.7, z: p.z},
+    });
     // Speaker stacks either side of the back wall flyers.
     const boxGeo = keep(new THREE.BoxGeometry(1, 1, 1));
     const driverGeo = keep(new THREE.CylinderGeometry(1, 1, .04, 28));
@@ -982,6 +1120,17 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     },
     update(elapsed: number) {
       for (const v of vines.values()) layoutVine(v, elapsed);
+      for (const bf of butterflies) {
+        const t = elapsed * .45 + bf.phase;
+        bf.group.position.set(
+          bf.centre.x + Math.sin(t * 1.7) * 1.15,
+          bf.centre.y + Math.sin(elapsed * 2.1 + bf.phase) * .28,
+          bf.centre.z + Math.cos(t * 1.3) * .85);
+        bf.group.rotation.y = -t * 1.7;
+        const flap = Math.sin(elapsed * 16 + bf.phase) * .85;
+        bf.wings[0].rotation.z = flap;
+        bf.wings[1].rotation.z = -flap;
+      }
       for (const sw of swayGroups) {
         sw.group.rotation.x = Math.sin(elapsed * .7 + sw.phase) * .035;
         sw.group.rotation.z = Math.cos(elapsed * .55 + sw.phase) * .03;

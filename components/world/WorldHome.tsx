@@ -18,7 +18,9 @@ import {parseGalleryDestination,photoArchiveHref} from "@/lib/world/galleryLinks
 import {visualArchive} from "@/src/data/visualArchive";
 import {LINEUP_POSTERS,lineupPosterByYear,lineupPosterSrc} from "@/lib/world/lineupPosters";
 import {bunkerById,isBunkerId} from "@/lib/world/cliffBunkers";
-import {CREST_ATTRIBUTION,LOCKER_ROOM_TEAMS,SPORTS_ACHIEVEMENTS,lockerSport,lockerTeam} from "@/lib/world/lockerRoom";
+import {LOCKER_ROOM_TEAMS,LOCKER_SPORTS,SPORTS_ACHIEVEMENTS,lockerSport,lockerTeam} from "@/lib/world/lockerRoom";
+import {athletePanel,gamePanel,posterPanel,sportPanel,teamPanel,turntablePanel,type PanelInfo} from "@/lib/world/panelInfo";
+import {arcadeGames} from "@/src/data/arcadeGames";
 import type {BunkerState} from "./worldRenderer";
 import type {GalleryPhase} from "@/lib/world/hiddenShrineGallery";
 import {
@@ -83,6 +85,9 @@ const LINKS = [
   ["Research", "/ideas"],
   ["Photography", "/photography"],
   ["Games", "/arcade"],
+  ["Athlete", "/athlete"],
+  ["Lineups", "/lineups"],
+  ["Life", "/life"],
   ["Frontier", "/frontier"],
   ["Publications", "/publications"],
   ["Resume", "/resume"],
@@ -117,6 +122,31 @@ const serverReady = () => false;
 // Keep an explicit URL kill switch for flag-off regression and safe fallback.
 const scooterOptIn = () => new URLSearchParams(window.location.search).get("scooter")!=="0";
 const wildLensOptIn = () => new URLSearchParams(window.location.search).get("wildlens")==="1";
+
+function PanelFacts({info}: {info: PanelInfo}) {
+  return (
+    <>
+      <p className={styles.panelIntro}>{info.context}</p>
+      <dl className={styles.panelFacts}>
+        {info.facts.map((f) => (
+          <div key={f.label} className={styles.panelFact}>
+            <dt>{f.label}</dt><dd>{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+}
+function PanelActions({info, close, backLabel}: {info: PanelInfo; close: () => void; backLabel: string}) {
+  return (
+    <div className={styles.museumPhotoActions}>
+      <button type="button" onClick={close}>{backLabel}</button>
+      {info.actions.map((a) => a.external
+        ? <a key={a.href + a.label} href={a.href} target="_blank" rel="noreferrer">{a.label}</a>
+        : <Link key={a.href + a.label} href={a.href} prefetch={false}>{a.label}</Link>)}
+    </div>
+  );
+}
 
 export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIFEST }: { content: WorldContent; comparisonManifest?: PublicComparisonManifest }) {
   const router=useRouter();
@@ -366,13 +396,8 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
     setNearby(discovery);
   }, []);
   const open = useCallback((value: string) => {
-    // Team banners go straight to the club's official homepage.
-    if (value.startsWith("team:")) {
-      const team = lockerTeam(value.slice(5));
-      if (team) window.open(team.href, "_blank", "noopener,noreferrer");
-      return;
-    }
-    if (value === "athlete-profile") { router.push("/athlete"); return; }
+    // Team banners and the athlete plaque open an informative panel first;
+    // the official homepage / profile is the panel's primary action.
     // Cliff bunker vine trees and doorways start the swing instead of opening a dialog.
     if (value.startsWith("bunker:") || value.startsWith("bunker-exit:")) {
       const descend = value.startsWith("bunker:");
@@ -447,6 +472,19 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
     },galleryEntry?45000:15000);
     return () => window.clearTimeout(timeout);
   }, [enabled, ready, failed, onError]);
+  // Panel state lives in the URL (?panel=locker:skiing) so a panel can be
+  // shared and survives reload; ?bunker= deep links are preserved.
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("panel");
+    if (initial) { setEnabled(true); setEntered(true); setPanel(initial); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (panel) url.searchParams.set("panel", panel);
+    else url.searchParams.delete("panel");
+    window.history.replaceState(null, "", url);
+  }, [panel]);
   useEffect(() => {
     if (panel && !dialog.current?.open) dialog.current?.showModal();
     if (!panel && dialog.current?.open) dialog.current?.close();
@@ -603,8 +641,9 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
   const discoveryTitle =
     nearby?.startsWith("bunker:") ? "Grab vine · swing down" :
     nearby?.startsWith("bunker-exit:") ? "Grab vine · swing up" :
-    nearby === "athlete-profile" ? "Athlete profile" :
-    nearbyTeam ? `${nearbyTeam.name} · official site ↗` : nearbySport ? nearbySport.name : nearbyTrophy ? nearbyTrophy.title :
+    nearby === "athlete-profile" ? "Athlete profile · by the numbers" :
+    nearby === "turntable" ? "Turntable · now spinning" :
+    nearbyTeam ? `${nearbyTeam.name} · ${nearbyTeam.league}` : nearbySport ? `${nearbySport.name} · ${nearbySport.family}` : nearbyTrophy ? nearbyTrophy.title :
     nearbyPoster ? `${nearbyPoster.name} · ${nearbyPoster.year}` :
     nearby === "paper-archive" ? "Paper Archive" : nearby === "secret"
       ? "Shasta"
@@ -1020,6 +1059,19 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
         }}
         aria-labelledby="world-panel-title"
         onKeyDown={(event) => {
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            const step = event.key === "ArrowRight" ? 1 : -1;
+            const series: string[] | null =
+              lineupPoster ? LINEUP_POSTERS.map((p) => "lineup-poster:" + p.year) :
+              panelTeam ? LOCKER_ROOM_TEAMS.map((t) => "team:" + t.id) :
+              panelSport ? LOCKER_SPORTS.map((sp) => "locker:" + sp.id) :
+              carvedGame ? content.games.map((_, i) => "game:" + i) : null;
+            if (series && panel) {
+              const next = series[series.indexOf(panel) + step];
+              if (next) { event.preventDefault(); open(next); }
+            }
+            return;
+          }
           if (event.key !== "Tab") return;
           const items = Array.from(
             event.currentTarget.querySelectorAll<HTMLElement>(
@@ -1115,24 +1167,35 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
               </div>
             </>
           )}
-          {carvedGame && (
+          {carvedGame && (() => {
+            const rich = arcadeGames.find((g) =>
+              carvedGame.href.endsWith("/" + g.slug) || g.title === carvedGame.title);
+            const info = gamePanel(rich
+              ? {...rich, href: carvedGame.href}
+              : carvedGame, carvedGameIndex, content.games.length);
+            return (
             <>
-              <p className={styles.eyebrow}>ARCADE CAVERN · CARVED GAME</p>
-              <h2 id="world-panel-title">{carvedGame.title}</h2>
-              <p className={styles.panelIntro}>{carvedGame.subtitle}</p>
-              <div className={styles.panelLinks}>
-                <Link href={carvedGame.href} prefetch={false}>
-                  Play {carvedGame.title}
-                </Link>
-                <button onClick={() => setPanel("cavern")}>All games</button>
-              </div>
+              <p className={styles.eyebrow}>{info.eyebrow}</p>
+              <h2 id="world-panel-title">{info.title}</h2>
+              <PanelFacts info={info} />
+              <PanelActions info={info} close={() => setPanel("cavern")} backLabel="All games" />
+              <p className={styles.panelHint}>← → step between games · Esc closes</p>
             </>
-          )}
+            );
+          })()}
           {selected && (
             <>
               <p className={styles.eyebrow}>{selected.name}</p>
               <h2 id="world-panel-title">{INTRO[selected.id].title}</h2>
               {INTRO[selected.id].text && <p className={styles.panelIntro}>{INTRO[selected.id].text}</p>}
+              <dl className={styles.panelFacts}>
+                <div className={styles.panelFact}><dt>Meaning</dt><dd>{selected.meaning}</dd></div>
+                <div className={styles.panelFact}><dt>Projects here</dt>
+                  <dd>{content.projects.filter((p) => p.region === selected.id).length || "—"}</dd></div>
+                <div className={styles.panelFact}><dt>Photographs</dt>
+                  <dd>{cairnGalleryPhotos.length || "—"}</dd></div>
+                <div className={styles.panelFact}><dt>Site section</dt><dd>{selected.href}</dd></div>
+              </dl>
               {cairnStory && (
                 <section className={styles.cairnStory} aria-label={`${selected.name} field story`}>
                   <div className={styles.cairnStoryLayout}>
@@ -1257,7 +1320,7 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
                 sizes="(max-width: 760px) 80vw, 420px"
                 style={{background:lineupPoster.bg}}
               />
-              <p className={styles.photoCaption}>{lineupPoster.headliners.join(" · ")}</p>
+              <PanelFacts info={posterPanel(lineupPoster, lineupPosterIndex, LINEUP_POSTERS.length)} />
               <div className={styles.museumPhotoActions}>
                 <button type="button" onClick={close}>Back to the room</button>
                 <Link href={`/lineups#y${lineupPoster.year}`} prefetch={false}>Open the flyer</Link>
@@ -1271,17 +1334,45 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
                     onClick={()=>open("lineup-poster:"+LINEUP_POSTERS[lineupPosterIndex+1].year)}>→</button>
                 </span>
               </div>
+              <p className={styles.panelHint}>← → step through the years · Esc closes</p>
             </section>
           )}
+          {panel === "turntable" && (() => {
+            const info = turntablePanel(LINEUP_POSTERS[LINEUP_POSTERS.length - 1], LINEUP_POSTERS.length);
+            return (
+            <section className={styles.lockerPanel} aria-label="Turntable">
+              <p className={styles.eyebrow}>{info.eyebrow}</p>
+              <h2 id="world-panel-title">{info.title}</h2>
+              <PanelFacts info={info} />
+              <PanelActions info={info} close={close} backLabel="Back to the room" />
+              <button type="button" className={styles.cairnReturn}
+                onClick={() => open("lineup-poster:" + LINEUP_POSTERS[LINEUP_POSTERS.length - 1].year)}>
+                See the flyer on the wall
+              </button>
+            </section>
+            );
+          })()}
+          {panel === "athlete-profile" && (() => {
+            const info = athletePanel();
+            return (
+            <section className={styles.lockerPanel} aria-label="Athlete profile">
+              <p className={styles.eyebrow}>{info.eyebrow}</p>
+              <h2 id="world-panel-title">{info.title}</h2>
+              <PanelFacts info={info} />
+              <PanelActions info={info} close={close} backLabel="Back to the room" />
+            </section>
+            );
+          })()}
           {panelTeam && (
             <section className={styles.lockerPanel} aria-label="Team">
               <p className={styles.eyebrow}>LOCKER ROOM · {panelTeam.league.toUpperCase()}</p>
               <h2 id="world-panel-title">{panelTeam.name}</h2>
               <Image className={styles.lockerCrest} src={panelTeam.crest} alt={`${panelTeam.name} crest`}
                 width={160} height={160} style={{background:panelTeam.colors[0]}} />
+              <PanelFacts info={teamPanel(panelTeam)} />
               <div className={styles.museumPhotoActions}>
                 <button type="button" onClick={close}>Back to the room</button>
-                <a href={panelTeam.href} target="_blank" rel="noreferrer">{panelTeam.name} ↗</a>
+                <a href={panelTeam.href} target="_blank" rel="noreferrer">{panelTeam.name} official site ↗</a>
                 <span className={styles.lineupPosterStep}>
                   {LOCKER_ROOM_TEAMS.map(t=>(
                     <button key={t.id} type="button" aria-label={t.name} aria-pressed={t.id===panelTeam.id}
@@ -1291,18 +1382,15 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
                   ))}
                 </span>
               </div>
-              <p className={styles.lockerCredit}>{CREST_ATTRIBUTION}</p>
+              <p className={styles.lockerCredit}>{teamPanel(panelTeam).credit}</p>
+              <p className={styles.panelHint}>← → step between teams · Esc closes</p>
             </section>
           )}
           {panelSport && (
             <section className={styles.lockerPanel} aria-label="Sport">
               <p className={styles.eyebrow}>LOCKER ROOM</p>
               <h2 id="world-panel-title" style={{color:panelSport.color}}>{panelSport.name}</h2>
-              <p className={styles.photoCaption}>
-                {panelSport.highlights.status === "live"
-                  ? "Highlights are published — watch them."
-                  : "Highlights coming — the athlete profile is the record so far."}
-              </p>
+              <PanelFacts info={sportPanel(panelSport)} />
               <div className={styles.museumPhotoActions}>
                 <button type="button" onClick={close}>Back to the room</button>
                 {panelSport.play && (
@@ -1315,8 +1403,17 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
                   }}>Play it on the island</button>
                 )}
                 <Link href={panelSport.highlights.href} prefetch={false}>{panelSport.highlights.label}</Link>
-                <Link href="/athlete" prefetch={false}>Athlete profile</Link>
+                <Link href={`/athlete#sport-${panelSport.id}`} prefetch={false}>Athlete profile</Link>
+                <span className={styles.lineupPosterStep}>
+                  <button type="button" aria-label="Previous sport"
+                    disabled={LOCKER_SPORTS.indexOf(panelSport) <= 0}
+                    onClick={() => open("locker:" + LOCKER_SPORTS[LOCKER_SPORTS.indexOf(panelSport) - 1].id)}>←</button>
+                  <button type="button" aria-label="Next sport"
+                    disabled={LOCKER_SPORTS.indexOf(panelSport) >= LOCKER_SPORTS.length - 1}
+                    onClick={() => open("locker:" + LOCKER_SPORTS[LOCKER_SPORTS.indexOf(panelSport) + 1].id)}>→</button>
+                </span>
               </div>
+              <p className={styles.panelHint}>← → step between lockers · Esc closes</p>
             </section>
           )}
           {panelTrophy && (
