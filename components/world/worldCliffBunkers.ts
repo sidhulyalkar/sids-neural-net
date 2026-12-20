@@ -1,7 +1,7 @@
 import * as THREE from "three/src/Three.Core.js";
 import {SEA_SURFACE} from "@/lib/world/model";
 import {
-  BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_FALLS, LOCKER, bunkerMouth, cliffFaceBaseX,
+  BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_FALLS, LOCKER, bunkerMouth, bunkerVineRig, cliffFaceBaseX,
   cliffLip, cliffRockOffset, inBunkerMouth, listeningRoomFurniture, listeningRoomPosterSlots, lockerRoomLayout,
   type BunkerId, type CliffBunker, type WallSlot,
 } from "@/lib/world/cliffBunkers";
@@ -10,8 +10,9 @@ import {createLineupPosterWall} from "./worldLineupPosterWall";
 import {applyRockDetail, buildCliffBackFace, buildCliffBlocks} from "./worldCliffRock";
 
 /**
- * Cliff bunkers: the outside (a rock buttress with a sea-cave mouth, a fixed line
- * from an iron anchor, the closed blast door at the end of the tunnel) is always
+ * Cliff bunkers: the outside (a rock buttress with a sea-cave mouth, a leaning
+ * tree whose branch hangs a vine past the mouth, the closed blast door at the
+ * end of the tunnel) is always
  * drawn; each room's interior is drawn only while the visitor is in or entering it.
  * Interiors are board-formed concrete with steel beams and bulkhead lamps, then
  * furnished per interest: the Listening Room holds the Auditory Cortex flyers, the
@@ -174,6 +175,14 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
   const speakerDrivers: {mesh: THREE.Mesh; r: number; phase: number}[] = [];
   const bannerMats = new Map<string, THREE.MeshStandardMaterial>();
   const lockerMats = new Map<string, THREE.MeshStandardMaterial>();
+  type VineState = {
+    rig: ReturnType<typeof bunkerVineRig>;
+    segments: THREE.Mesh[]; leaves: THREE.InstancedMesh;
+    hand: THREE.Vector3 | null; tail: THREE.Vector3 | null;
+    releasedAt: number; releaseFrom: THREE.Vector3 | null; phase: number;
+  };
+  const vines = new Map<BunkerId, VineState>();
+  const VINE_SEGMENTS = 18, VINE_LEAVES = 14;
 
   const rockMat = keep(applyRockDetail(new THREE.MeshStandardMaterial({color: "#ffffff", vertexColors: true, roughness: .9, flatShading: true})));
   const stoneMat = keep(applyRockDetail(new THREE.MeshStandardMaterial({color: "#8f8577", roughness: .88, flatShading: true}), {scale: 3, bump: .45}));
@@ -198,6 +207,28 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
   const lampMat = keep(new THREE.MeshStandardMaterial({color: "#fff3d6", emissive: new THREE.Color("#ffcf86"), emissiveIntensity: 1.1}));
   const throatMat = keep(new THREE.MeshStandardMaterial({color: "#2a2622", roughness: 1, side: THREE.DoubleSide, flatShading: true}));
   const dark = keep(new THREE.MeshBasicMaterial({color: "#0b0c0d"}));
+  // Vine tree: wind-leaned trunk and branch, canopy blobs, and a segmented
+  // vine (shared geometry/material, matrices rewritten per frame) with
+  // instanced leaves along its length.
+  const barkMat = keep(new THREE.MeshStandardMaterial({color: "#6d4c36", roughness: .9, flatShading: true}));
+  const canopyMats = ["#5d7a4a", "#6d8a52", "#4e6b42"].map((c) =>
+    keep(new THREE.MeshStandardMaterial({color: c, roughness: .95, flatShading: true})));
+  const vineMat = keep(new THREE.MeshStandardMaterial({color: "#4c6b3a", roughness: .85, flatShading: true}));
+  const leafMat = keep(new THREE.MeshStandardMaterial({color: "#6f9a4e", roughness: .9, flatShading: true, side: THREE.DoubleSide}));
+  const trunkGeo = keep(new THREE.CylinderGeometry(.16, .3, 1, 7));
+  const branchGeo = keep(new THREE.CylinderGeometry(.07, .15, 1, 7));
+  const canopyGeo = keep(new THREE.IcosahedronGeometry(1, 1));
+  const vineSegGeo = keep(new THREE.CylinderGeometry(1, 1, 1, 6));
+  const leafGeo = keep(new THREE.IcosahedronGeometry(.16, 0));
+  const limb = (from: THREE.Vector3, to: THREE.Vector3, geo: THREE.BufferGeometry, mat: THREE.Material) => {
+    const mesh = new THREE.Mesh(geo, mat);
+    const dir = to.clone().sub(from), len = dir.length();
+    mesh.position.copy(from).addScaledVector(dir, .5);
+    mesh.scale.set(1, len, 1);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    mesh.castShadow = true;
+    return mesh;
+  };
 
   for (const b of CLIFF_BUNKERS) {
     const R = BUNKER_ROOM, bt = b.buttress, tn = b.tunnel, rm = b.room;
@@ -227,7 +258,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     exterior.add(stoneMesh);
     // Tunnel: concrete liner from the mouth back to the room.
     const tunnelGeo = merge([
-      slab(tn.x0, tn.x1 - .02, tn.floorY - .12, tn.floorY, tn.z0, tn.z1),
+      slab(tn.x0, tn.x1 - .02, tn.floorY - .12, tn.floorY + .02, tn.z0, tn.z1),
       slab(tn.x0, tn.x1 - .02, tn.roofY, tn.roofY + .14, tn.z0, tn.z1),
       slab(tn.x0, tn.x1 - .02, tn.floorY, tn.roofY, tn.z0 - .14, tn.z0),
       slab(tn.x0, tn.x1 - .02, tn.floorY, tn.roofY, tn.z1, tn.z1 + .14),
@@ -237,11 +268,11 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     exterior.add(tunnel); keep(tunnelGeo);
     // Blast door at the room end of the tunnel: closed from outside, open (hidden) when inside.
     const doorGroup = new THREE.Group(); doorGroup.name = "bunker-door-" + b.id;
-    const doorGeo = slab(tn.x1 - .12, tn.x1 - .02, tn.floorY, tn.roofY - .02, tn.z0 + .02, tn.z1 - .02);
+    const doorGeo = slab(tn.x1 - .15, tn.x1 - .05, tn.floorY, tn.roofY - .02, tn.z0 + .02, tn.z1 - .02);
     const door = new THREE.Mesh(doorGeo, steel); doorGroup.add(door); keep(doorGeo);
     const wheelGeo = keep(new THREE.TorusGeometry(.22, .035, 6, 18));
     const wheel = new THREE.Mesh(wheelGeo, rust);
-    wheel.position.set(tn.x1 - .14, tn.floorY + 1.15, b.z); wheel.rotation.y = Math.PI / 2;
+    wheel.position.set(tn.x1 - .17, tn.floorY + 1.15, b.z); wheel.rotation.y = Math.PI / 2;
     doorGroup.add(wheel);
     // The island's cliff slope passes through the tunnel a little way in. From outside, a short
     // round rock throat ending in darkness makes the mouth read as a natural sea cave; inside, both hide.
@@ -260,7 +291,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     backing.name = "bunker-mouth-dark-" + b.id;
     doorGroup.add(backing);
     exterior.add(doorGroup); doors.set(b.id, doorGroup);
-    // A small cairn marks the way down. No rope: the climb is free.
+    // A small cairn marks the vine tree at the cliff edge.
     const cairnGeo = keep(new THREE.DodecahedronGeometry(1, 0));
     const cairnSizes = [.28, .22, .17, .12, .08];
     const cairn = keep(new THREE.InstancedMesh(cairnGeo, stoneMat, cairnSizes.length));
@@ -279,6 +310,44 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     cairn.computeBoundingSphere();
     cairn.name = "bunker-cairn-" + b.id;
     exterior.add(cairn);
+    // The vine tree: trunk rooted inland, leaning seaward; one long branch
+    // reaches over the face to the pivot the vine hangs from.
+    const rig = bunkerVineRig(b);
+    const tree = new THREE.Group(); tree.name = "bunker-vine-tree-" + b.id;
+    const base = new THREE.Vector3(rig.treeBase.x, rig.treeBase.y - .25, rig.treeBase.z);
+    const crown = new THREE.Vector3(b.top.x + .55, b.buttress.top + 3.15, b.z + 1.25);
+    const pivot = new THREE.Vector3(rig.pivot.x, rig.pivot.y, rig.pivot.z);
+    tree.add(limb(base, crown, trunkGeo, barkMat));
+    tree.add(limb(crown, pivot, branchGeo, barkMat));
+    tree.add(limb(crown, new THREE.Vector3(crown.x + 1.15, crown.y + .75, crown.z + .9), branchGeo, barkMat));
+    const canopySeed = rng(b.z * -31);
+    for (let i = 0; i < 6; i++) {
+      const blob = new THREE.Mesh(canopyGeo, canopyMats[i % canopyMats.length]);
+      const along = i / 5;
+      blob.position.set(
+        crown.x + (pivot.x - crown.x) * along * .55 + (canopySeed() - .5) * 1.1,
+        crown.y + .45 + canopySeed() * .8 - along * .35,
+        crown.z + (pivot.z - crown.z) * along * .55 + (canopySeed() - .5) * 1.2);
+      const r = 1.05 - along * .4 + canopySeed() * .3;
+      blob.scale.set(r * 1.25, r * .72, r);
+      blob.rotation.set(canopySeed() * 3, canopySeed() * 3, canopySeed() * 3);
+      blob.castShadow = true;
+      tree.add(blob);
+    }
+    exterior.add(tree);
+    const segments: THREE.Mesh[] = [];
+    for (let i = 0; i < VINE_SEGMENTS; i++) {
+      const seg = new THREE.Mesh(vineSegGeo, vineMat);
+      seg.name = "bunker-vine-" + b.id;
+      seg.frustumCulled = false;
+      exterior.add(seg); segments.push(seg);
+    }
+    const leaves = new THREE.InstancedMesh(leafGeo, leafMat, VINE_LEAVES);
+    leaves.name = "bunker-vine-leaves-" + b.id;
+    leaves.frustumCulled = false;
+    exterior.add(leaves);
+    vines.set(b.id, {rig, segments, leaves, hand: null, tail: null,
+      releasedAt: -Infinity, releaseFrom: null, phase: b.z});
 
     // --- Inside: the room shell. ---
     const room = new THREE.Group(); room.name = "bunker-interior-" + b.id; room.visible = false;
@@ -306,7 +375,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     ]);
     const frame = new THREE.Mesh(frameGeo, steel); frame.name = "bunker-door-frame-" + b.id;
     frame.castShadow = frame.receiveShadow = true; room.add(frame); keep(frameGeo);
-    const thresholdGeo = keep(slab(rm.x0 - .34, rm.x0 + .2, rm.floorY - .015, rm.floorY + .012, tn.z0 + .01, tn.z1 - .01));
+    const thresholdGeo = keep(slab(rm.x0 - .34, rm.x0 + .2, rm.floorY - .015, rm.floorY + .03, tn.z0 + .01, tn.z1 - .01));
     const threshold = new THREE.Mesh(thresholdGeo, rust); threshold.name = "bunker-threshold-" + b.id;
     threshold.receiveShadow = true; room.add(threshold);
     // A bulkhead lamp in the tunnel: the passage has depth and a lit floor
@@ -344,9 +413,9 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       emissive: new THREE.Color(b.id === "listening-room" ? "#2e1c0d" : "#0a2e33"), emissiveIntensity: .35,
     }));
     const bandGeo = merge([
-      slab(rm.x0 + .01, rm.x1 - .01, rm.floorY + 2.56, rm.floorY + 2.74, rm.z0 + .005, rm.z0 + .045),
-      slab(rm.x0 + .01, rm.x1 - .01, rm.floorY + 2.56, rm.floorY + 2.74, rm.z1 - .045, rm.z1 - .005),
-      slab(rm.x1 - .045, rm.x1 - .005, rm.floorY + 2.56, rm.floorY + 2.74, rm.z0, rm.z1),
+      slab(rm.x0 + .01, rm.x1 - .01, rm.floorY + 2.56, rm.floorY + 2.74, rm.z0 + .014, rm.z0 + .058),
+      slab(rm.x0 + .01, rm.x1 - .01, rm.floorY + 2.56, rm.floorY + 2.74, rm.z1 - .058, rm.z1 - .014),
+      slab(rm.x1 - .058, rm.x1 - .014, rm.floorY + 2.56, rm.floorY + 2.74, rm.z0, rm.z1),
     ]);
     const band = new THREE.Mesh(bandGeo, bandMat); band.name = "bunker-band-" + b.id;
     room.add(band); keep(bandGeo);
@@ -426,10 +495,10 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
         g.beginPath(); g.arc(128, 128, i * 16, 0, Math.PI * 2); g.fill();
       }
     }));
-    const rugMat = keep(new THREE.MeshStandardMaterial({map: rugTex, roughness: .95, transparent: true}));
+    const rugMat = keep(new THREE.MeshStandardMaterial({map: rugTex, roughness: .95, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));
     const rugGeo = keep(new THREE.CircleGeometry(1.8, 48));
     const rug = new THREE.Mesh(rugGeo, rugMat);
-    rug.rotation.x = -Math.PI / 2; rug.position.set(p.x, b.floorY + .006, p.z); room.add(rug);
+    rug.rotation.x = -Math.PI / 2; rug.position.set(p.x, b.floorY + .02, p.z); room.add(rug);
   }
 
   function furnishLocker(b: CliffBunker, room: THREE.Group) {
@@ -448,8 +517,8 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       }));
       lockerMats.set("locker:" + sport.id, mat);
       const face = new THREE.Mesh(faceGeo, mat);
-      face.position.set(slot.centre.x + slot.normal.x * (LOCKER.depth / 2 + .004), slot.centre.y,
-        slot.centre.z + slot.normal.z * (LOCKER.depth / 2 + .004));
+      face.position.set(slot.centre.x + slot.normal.x * (LOCKER.depth / 2 + .016), slot.centre.y,
+        slot.centre.z + slot.normal.z * (LOCKER.depth / 2 + .016));
       face.rotation.y = slot.yaw; face.name = "locker-" + sport.id;
       room.add(face);
       if (lockerSportInteractive(sport)) addTarget(face, "locker:" + sport.id, b.id, slot);
@@ -511,11 +580,11 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       g.strokeStyle = "rgba(31,138,146,.9)"; g.lineWidth = 10;
       g.beginPath(); g.arc(256, 224, 74, 0, Math.PI * 2); g.stroke();
     }));
-    const courtMat = keep(new THREE.MeshStandardMaterial({map: courtTex, roughness: .65}));
+    const courtMat = keep(new THREE.MeshStandardMaterial({map: courtTex, roughness: .65, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));
     const courtGeo = keep(new THREE.PlaneGeometry(b.room.x1 - b.room.x0 - .1, b.room.z1 - b.room.z0 - .1));
     const court = new THREE.Mesh(courtGeo, courtMat);
     court.rotation.x = -Math.PI / 2;
-    court.position.set((b.room.x0 + b.room.x1) / 2, b.floorY + .008, b.z);
+    court.position.set((b.room.x0 + b.room.x1) / 2, b.floorY + .022, b.z);
     court.name = "locker-court-floor"; court.receiveShadow = true; room.add(court);
     // Athlete profile plaque under the banners: the way through to /athlete.
     const plaqueTex = keep(labelCanvas(1024, 320, (g) => {
@@ -536,7 +605,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     bannerMats.set("athlete-profile", plaqueMat);
     const plaqueGeo = keep(new THREE.PlaneGeometry(2.5, .78));
     const plaque = new THREE.Mesh(plaqueGeo, plaqueMat);
-    plaque.position.set(b.room.x1 - .06, b.floorY + .62, b.z);
+    plaque.position.set(b.room.x1 - .08, b.floorY + .62, b.z);
     plaque.rotation.y = -Math.PI / 2; plaque.name = "athlete-profile-plaque";
     room.add(plaque);
     addTarget(plaque, "athlete-profile", b.id, {
@@ -659,6 +728,76 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
 
   scene.add(root);
   let active: BunkerId | null = null;
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(),
+    vD = new THREE.Vector3(), vQ = new THREE.Quaternion(), vM = new THREE.Matrix4(),
+    vS = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  /**
+   * Lay the vine out as a gentle curve pivot -> grip -> free tail. Idle it
+   * hangs past the mouth with a slow sway; held, the curve sags a little
+   * under load; just released, the free end keeps swinging with damped
+   * oscillation before settling back to the idle hang.
+   */
+  function layoutVine(v: VineState, elapsed: number) {
+    const {pivot, sill} = v.rig;
+    const idleEnd = vD.set(sill.x - .15 + Math.sin(elapsed * .65 + v.phase) * .16,
+      sill.y + 1.92, sill.z + Math.cos(elapsed * .5 + v.phase) * .12);
+    let grip: THREE.Vector3, tail: THREE.Vector3, sag: number;
+    if (v.hand) {
+      grip = v.hand; tail = v.tail ?? v.hand; sag = .1;
+    } else if (v.releaseFrom && elapsed - v.releasedAt < 4) {
+      const dt = elapsed - v.releasedAt;
+      const amp = Math.exp(-dt * 1.15);
+      grip = vA.copy(idleEnd).lerp(v.releaseFrom, amp * .55)
+        .add(vB.set(Math.sin(dt * 3.1) * 1.15 * amp, Math.abs(Math.sin(dt * 3.1)) * .35 * amp,
+          Math.cos(dt * 2.6) * .4 * amp));
+      tail = grip; sag = .22;
+    } else {
+      grip = idleEnd; tail = idleEnd; sag = .18;
+    }
+    const points: THREE.Vector3[] = [];
+    const heldShare = .72;
+    for (let i = 0; i <= VINE_SEGMENTS; i++) {
+      const t = i / VINE_SEGMENTS;
+      const pt = new THREE.Vector3();
+      if (t <= heldShare) {
+        const w = t / heldShare;
+        // Quadratic bow: control point pulled seaward/down by the sag.
+        vB.set((pivot.x + grip.x) / 2 - sag, (pivot.y + grip.y) / 2 - sag * .4,
+          (pivot.z + grip.z) / 2 + Math.sin(elapsed * .8 + v.phase) * .05);
+        pt.set(
+          (1 - w) * (1 - w) * pivot.x + 2 * (1 - w) * w * vB.x + w * w * grip.x,
+          (1 - w) * (1 - w) * pivot.y + 2 * (1 - w) * w * vB.y + w * w * grip.y,
+          (1 - w) * (1 - w) * pivot.z + 2 * (1 - w) * w * vB.z + w * w * grip.z);
+      } else {
+        const w = (t - heldShare) / (1 - heldShare);
+        pt.copy(grip).lerp(tail, w);
+        pt.x -= Math.sin(w * Math.PI) * .12;
+        pt.z += Math.sin(w * Math.PI + elapsed * 1.4 + v.phase) * .07;
+      }
+      points.push(pt);
+    }
+    for (let i = 0; i < VINE_SEGMENTS; i++) {
+      const a = points[i], b2 = points[i + 1], seg = v.segments[i];
+      vC.copy(b2).sub(a);
+      const len = Math.max(.001, vC.length());
+      const radius = .045 - .02 * (i / VINE_SEGMENTS);
+      seg.position.copy(a).addScaledVector(vC, .5);
+      seg.scale.set(radius, len * 1.04, radius);
+      seg.quaternion.setFromUnitVectors(UP, vC.normalize());
+    }
+    for (let i = 0; i < VINE_LEAVES; i++) {
+      const t = (i + .5) / VINE_LEAVES;
+      const idx = Math.min(VINE_SEGMENTS, Math.floor(t * VINE_SEGMENTS));
+      const pt = points[idx];
+      const side = i % 2 ? 1 : -1;
+      vM.compose(
+        vA.set(pt.x + side * .13, pt.y + .04, pt.z + Math.cos(i * 2.4) * .12),
+        vQ.setFromEuler(new THREE.Euler(i * 1.7, i * 2.3, side * .7)),
+        vS.set(1.15, .45, .8));
+      v.leaves.setMatrixAt(i, vM);
+    }
+    v.leaves.instanceMatrix.needsUpdate = true;
+  }
   return {
     root, targets,
     slotFor: (id: string) => targetSlots.get(id) ?? null,
@@ -677,7 +816,25 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       for (const [key, mat] of bannerMats) mat.emissiveIntensity = key === id ? .55 : .16;
       for (const [key, mat] of lockerMats) mat.emissiveIntensity = key === id ? .45 : .12;
     },
+    /** Feed the held grip/tail while swinging; null returns the vine to its idle hang. */
+    setVineSwing(id: BunkerId, hand: {x: number; y: number; z: number} | null,
+      tail?: {x: number; y: number; z: number} | null) {
+      const v = vines.get(id);
+      if (!v) return;
+      v.hand = hand ? new THREE.Vector3(hand.x, hand.y, hand.z) : null;
+      v.tail = tail ? new THREE.Vector3(tail.x, tail.y, tail.z) : null;
+      if (hand) v.releaseFrom = null;
+    },
+    /** Let go: the free end keeps swinging, damped, back to its idle hang. */
+    releaseVine(id: BunkerId, elapsed: number) {
+      const v = vines.get(id);
+      if (!v || !v.hand) return;
+      v.releaseFrom = (v.tail ?? v.hand).clone();
+      v.releasedAt = elapsed;
+      v.hand = null; v.tail = null;
+    },
     update(elapsed: number) {
+      for (const v of vines.values()) layoutVine(v, elapsed);
       fallTex.offset.y = elapsed * .9;
       foam.scale.setScalar(1 + Math.sin(elapsed * 2.3) * .06);
       if (active === "listening-room" && turntable) turntable.rotation.y = -elapsed * 3.49;

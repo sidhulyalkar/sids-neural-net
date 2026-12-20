@@ -373,7 +373,7 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
       return;
     }
     if (value === "athlete-profile") { router.push("/athlete"); return; }
-    // Cliff bunker anchors and doorways start the climb instead of opening a dialog.
+    // Cliff bunker vine trees and doorways start the swing instead of opening a dialog.
     if (value.startsWith("bunker:") || value.startsWith("bunker-exit:")) {
       const descend = value.startsWith("bunker:");
       setBunkerAction({kind: descend ? "descend" : "ascend", id: value.slice(value.indexOf(":") + 1)});
@@ -601,8 +601,8 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
   const nearbySport=nearby?.startsWith("locker:")?lockerSport(nearby.slice(7)):undefined;
   const nearbyTrophy=nearby?.startsWith("trophy:")?SPORTS_ACHIEVEMENTS[Number(nearby.slice(7))]:undefined;
   const discoveryTitle =
-    nearby?.startsWith("bunker:") ? "Downclimb" :
-    nearby?.startsWith("bunker-exit:") ? "Climb out" :
+    nearby?.startsWith("bunker:") ? "Grab vine · swing down" :
+    nearby?.startsWith("bunker-exit:") ? "Grab vine · swing up" :
     nearby === "athlete-profile" ? "Athlete profile" :
     nearbyTeam ? `${nearbyTeam.name} · official site ↗` : nearbySport ? nearbySport.name : nearbyTrophy ? nearbyTrophy.title :
     nearbyPoster ? `${nearbyPoster.name} · ${nearbyPoster.year}` :

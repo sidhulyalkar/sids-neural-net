@@ -3,7 +3,8 @@ import {existsSync} from "node:fs";
 import test from "node:test";
 import {
   BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_ROCK, cliffRockBlocks, cliffRockSample, rockBlockOffset, CLIFF_FALLS, LOCKER, bunkerMouth, cliffFaceBaseX, cliffLip,
-  cliffRockOffset, inBunkerMouth, bunkerAtDoor, bunkerAtMouth, bunkerById, bunkerClimbCycle, bunkerClimbPose, bunkerConstrain,
+  cliffRockOffset, inBunkerMouth, bunkerAtDoor, bunkerAtMouth, bunkerById, bunkerVinePose, bunkerVineRig,
+  createDiscoveryStabilizer, bunkerConstrain,
   bunkerHatchNear, bunkerObstacles, bunkerStepWalk, cliffCell, listeningRoomFurniture, listeningRoomPosterSlots,
   lockerRoomLayout,
 } from "../lib/world/cliffBunkers";
@@ -50,40 +51,76 @@ test("each room is buried inside the mountain, clear of the other caves", () => 
   }
 });
 
-test("the downclimb walks to the edge, goes down the face and steps into the mouth", () => {
+test("the vine swing walks to the edge, swings out over the water and lands in the mouth", () => {
   for (const b of CLIFF_BUNKERS) {
     const start = {x: b.top.x + 1.1, z: b.z + .4, y: terrainHeight(b.top.x + 1.1, b.z + .4)};
-    const first = bunkerClimbPose(b, 0, start);
+    const first = bunkerVinePose(b, 0, start);
     assert.ok(Math.hypot(first.point.x - start.x, first.point.z - start.z) < 1e-9 && first.y === start.y);
-    let prev = first, lowest = Infinity;
+    let prev = first, minX = Infinity, peakSpeed = 0, peakAt = 0;
     for (let i = 1; i <= 400; i++) {
-      const t = i / 400, p = bunkerClimbPose(b, t, start);
+      const t = i / 400, p = bunkerVinePose(b, t, start);
       const step = Math.hypot(p.point.x - prev.point.x, p.y - prev.y, p.point.z - prev.point.z);
-      assert.ok(step < .12, `${b.id} pose jumps ${step.toFixed(3)} at t=${t}`);
-      if (t > .3 && t < .84) {
-        assert.ok(p.climbing, "on the face");
-        assert.ok(p.point.x < b.faceX - .2, `${b.id} body stays off the rock at t=${t}`);
-        assert.ok(p.y <= lowest + 1e-9, "only ever going down the face");
-        assert.ok(p.y > SEA_SURFACE + 1.5, "never into the water");
-        lowest = p.y;
+      assert.ok(step < .16, `${b.id} pose jumps ${step.toFixed(3)} at t=${t}`);
+      if (t > .24 && t < .80) {
+        assert.ok(p.swinging && p.grabbing, "hands on the vine");
+        // Leaving the lip the body is still over the cliff top; once it
+        // drops below lip height it is clear seaward of the rock face.
+        if (t > .38) assert.ok(p.point.x < b.faceX - .2, `${b.id} body stays off the rock at t=${t}`);
+        else assert.ok(p.y > b.buttress.top - 1, `${b.id} clears the lip at t=${t}`);
+        assert.ok(p.y > SEA_SURFACE + 1.2, "never into the water");
+        minX = Math.min(minX, p.point.x);
+        if (p.speed > peakSpeed) {peakSpeed = p.speed; peakAt = t;}
       }
-      if (t < .87) assert.equal(p.veil, 0);
+      if (t < .93) assert.equal(p.veil, 0);
       prev = p;
     }
-    const end = bunkerClimbPose(b, 1, start);
+    // The arc bows well out over the kelp, and speed peaks through the
+    // bottom of the swing, not at the grab or the landing.
+    assert.ok(minX < b.faceX - 2.2, `${b.id} swings out over the water (${minX.toFixed(2)})`);
+    assert.ok(peakAt > .38 && peakAt < .72, `${b.id} peak speed mid-swing at t=${peakAt}`);
+    assert.ok(peakSpeed > bunkerVinePose(b, .26, start).speed * 1.5, "slow grab, fast bottom");
+    assert.ok(peakSpeed > bunkerVinePose(b, .78, start).speed * 1.5, "fast bottom, gentle landing");
+    const end = bunkerVinePose(b, 1, start);
     assert.equal(end.veil, 1);
     assert.ok(end.point.x > b.faceX && end.point.x < b.tunnel.x1, "ends inside the tunnel");
     assert.equal(end.y, b.floorY);
   }
 });
 
-test("the anchor offers the climb only when you stand beside it", () => {
+test("the vine tree offers the swing only when you stand beside it, without boundary flicker", () => {
   for (const b of CLIFF_BUNKERS) {
     assert.equal(bunkerHatchNear(b.top)?.id, b.id);
     assert.equal(bunkerHatchNear({x: b.top.x + 1.2, z: b.z})?.id, b.id, "deep-link arrival point");
     assert.equal(bunkerHatchNear({x: b.top.x + 4, z: b.z}), null);
     assert.equal(bunkerHatchNear({x: b.top.x, z: b.z + 6}), null);
+    // Hysteresis: just outside the enter radius the prompt does not appear,
+    // but once showing it survives out to the wider exit radius.
+    const edge = {x: b.top.x + 2.1, z: b.z};
+    assert.equal(bunkerHatchNear(edge), null, "outside enter radius");
+    assert.equal(bunkerHatchNear(edge, b.id)?.id, b.id, "held by hysteresis");
+    assert.equal(bunkerHatchNear({x: b.top.x + 2.6, z: b.z}, b.id), null, "released past exit radius");
+    // Same for the doorway exit prompt.
+    const doorEdge = {x: b.room.x0 + 1.3, z: b.z};
+    assert.equal(bunkerAtDoor(b, doorEdge), false);
+    assert.equal(bunkerAtDoor(b, doorEdge, true), true, "exit prompt held by hysteresis");
   }
+});
+
+test("the discovery stabilizer absorbs per-frame flicker at a boundary", () => {
+  const stable = createDiscoveryStabilizer(130, 420);
+  // Raw value alternating every frame never reaches the panel.
+  for (let i = 0; i < 40; i++)
+    assert.equal(stable.update(i % 2 ? "bunker:locker-room" : null, i * 16), null);
+  // A value that persists is shown, then held through brief dropouts.
+  assert.equal(stable.update("bunker:locker-room", 700), null);
+  assert.equal(stable.update("bunker:locker-room", 760), "bunker:locker-room");
+  assert.equal(stable.update(null, 820), "bunker:locker-room", "held through a dropout");
+  assert.equal(stable.update("bunker:locker-room", 900), "bunker:locker-room");
+  assert.equal(stable.update(null, 1400), null, "released after the hold window");
+  // Alternating between two targets keeps the shown one instead of strobing.
+  stable.update("team:chelsea", 2000); stable.update("team:chelsea", 2140);
+  for (let i = 0; i < 20; i++)
+    assert.equal(stable.update(i % 2 ? "team:warriors" : "team:chelsea", 2200 + i * 16), "team:chelsea");
 });
 
 test("walking stays inside the room and leaves only through the doorway", () => {
@@ -238,29 +275,47 @@ test("granite blocks are clean convex solids that never overlap", () => {
   }
 });
 
-test("the climbing line is clean rock and each mouth is a round opening", () => {
+test("the swing chimney is clean rock and each mouth is a round opening", () => {
   for (const b of CLIFF_BUNKERS) {
     for (let y = b.floorY; y < b.buttress.top - .3; y += .2) {
-      assert.ok(cliffRockOffset(b.z, y) < .12, `${b.id} climb line clear at y=${y.toFixed(1)}`);
-      assert.ok(cliffRockOffset(b.z + .3, y) < .12, `${b.id} beside the climb line at y=${y.toFixed(1)}`);
+      assert.ok(cliffRockOffset(b.z, y) < .12, `${b.id} swing line clear at y=${y.toFixed(1)}`);
+      assert.ok(cliffRockOffset(b.z + .3, y) < .12, `${b.id} beside the swing line at y=${y.toFixed(1)}`);
       assert.ok(cliffRockOffset(b.z - .8, y) < .12, `${b.id} chimney is wide enough at y=${y.toFixed(1)}`);
     }
     const m = bunkerMouth(b);
     assert.ok(m.y - m.ry <= b.floorY + .05 && m.y + m.ry >= b.floorY + 2.1, `${b.id} mouth is tall enough to walk in`);
     assert.ok(m.rz < BUNKER_ROOM.tunnelHalfWidth, `${b.id} mouth fits the tunnel`);
     assert.ok(inBunkerMouth(b, b.z, b.floorY + 1) && !inBunkerMouth(b, b.z + 1.2, b.floorY + 1));
-    // The climber steps through the opening, not through rock.
-    const step = bunkerClimbPose(b, .92);
+    // The visitor steps through the opening, not through rock.
+    const step = bunkerVinePose(b, .95);
     assert.ok(inBunkerMouth(b, step.point.z, step.y + .9), `${b.id} body passes through the mouth`);
   }
 });
 
-test("climb cycle keeps three points of contact: one limb moves at a time", () => {
-  for (let i = 0; i <= 400; i++) {
-    const c = bunkerClimbCycle(.3 + .54 * i / 400);
-    const moving = [c.armL, c.armR, c.legL, c.legR].filter((v) => v > .01);
-    assert.ok(moving.length <= 1, `at most one limb moving, got ${moving.length}`);
-    for (const v of [c.armL, c.armR, c.legL, c.legR]) assert.ok(v >= 0 && v <= 1);
-    assert.ok(Math.abs(c.hipShift) <= .5);
+test("the vine rig hangs past the mouth and the tail shortens as the grip slides down", () => {
+  for (const b of CLIFF_BUNKERS) {
+    const rig = bunkerVineRig(b);
+    assert.ok(rig.pivot.x < b.faceX && rig.pivot.y > b.buttress.top + 2.5, "branch tip overhangs the face");
+    assert.ok(rig.treeBase.x > b.top.x && !isWater(rig.treeBase), "tree rooted on land");
+    // Grip at the top holds the vine part-way along: a long tail hangs below.
+    const grab = bunkerVinePose(b, .24);
+    const tailAtGrab = Math.hypot(grab.tail.x - grab.hand.x, grab.tail.y - grab.hand.y);
+    assert.ok(tailAtGrab > 2, `${b.id} tail below the grip at the top (${tailAtGrab.toFixed(2)} m)`);
+    // At the mouth the hands hold the very end.
+    const land = bunkerVinePose(b, .80);
+    const tailAtLand = Math.hypot(land.tail.x - land.hand.x, land.tail.y - land.hand.y);
+    assert.ok(tailAtLand < .35, `${b.id} hands at the vine end on landing (${tailAtLand.toFixed(2)} m)`);
+    // Legs tuck mid-swing and extend for the landing; lean stays believable.
+    assert.ok(bunkerVinePose(b, .52).legTuck > .7, "tucked through the bottom");
+    assert.ok(bunkerVinePose(b, .79).legTuck < .35, "extended for the landing");
+    for (let i = 0; i <= 100; i++) {
+      const p = bunkerVinePose(b, i / 100);
+      assert.ok(Math.abs(p.lean) < .6 && p.legTuck >= 0 && p.legTuck <= 1);
+    }
+    // Endpoints exact: start where told, finish inside the tunnel.
+    const start = {x: b.top.x + 1.1, z: b.z + .4, y: terrainHeight(b.top.x + 1.1, b.z + .4)};
+    const first = bunkerVinePose(b, 0, start), end = bunkerVinePose(b, 1, start);
+    assert.equal(first.point.x, start.x); assert.equal(first.y, start.y);
+    assert.ok(end.point.x > b.faceX && end.y === b.floorY && end.veil === 1);
   }
 });

@@ -5,9 +5,10 @@ import {createRequire} from "node:module";
 
 /**
  * Walks both cliff bunkers the way a visitor would: arrive on the cliff top
- * (?bunker=<id>), take the "Downclimb" prompt, ride the climb into the room,
- * walk to an exhibit with ordinary keys, open it, then walk back out of the
- * tunnel and climb up. Screenshots land in WORLD_AUDIT_DIR.
+ * (?bunker=<id>), take the "Grab vine · swing down" prompt, ride the vine
+ * swing into the room, walk to an exhibit with ordinary keys, open it, then
+ * walk back out of the tunnel and swing up. Screenshots land in
+ * WORLD_AUDIT_DIR.
  */
 const root=process.env.PLAYWRIGHT_MODULE_ROOT;
 if(!root)throw Error("PLAYWRIGHT_MODULE_ROOT required");
@@ -65,10 +66,10 @@ async function prompt(page,text){
   await button.click();
 }
 
-// The 4.6-second climb uses a capped simulation delta (<=.1 s/frame).
+// The 4.2-second vine swing uses a capped simulation delta (<=.1 s/frame).
 // On software WebGL, wall time can therefore be much longer. Allow progress,
 // not a silent stall: record monotonic phase movement and a hard deadline.
-async function waitForClimb(page,phase,terminal){
+async function waitForSwing(page,phase,terminal){
   const start=Date.now(), deadline=start+120000;
   let previous=phase==="down"?0:1,lastAdvance=start;
   const samples=[];
@@ -78,15 +79,15 @@ async function waitForClimb(page,phase,terminal){
       fps:c.dataset.fps, player:c.dataset.player,
     }));
     if(state.phase===terminal)return {wallMs:Date.now()-start,samples};
-    assert.equal(state.phase,phase,"Unexpected climb transition: "+JSON.stringify(state));
+    assert.equal(state.phase,phase,"Unexpected swing transition: "+JSON.stringify(state));
     assert.ok(Number.isFinite(state.progress)&&state.progress>=0&&state.progress<=1);
     const advance=phase==="down"?state.progress-previous:previous-state.progress;
-    assert.ok(advance>=-.002,"Climb progress reversed");
+    assert.ok(advance>=-.002,"Swing progress reversed");
     if(advance>.002){previous=state.progress;lastAdvance=Date.now();samples.push({ms:lastAdvance-start,...state});}
-    assert.ok(Date.now()-lastAdvance<15000,"Climb stalled: "+JSON.stringify({state,samples}));
+    assert.ok(Date.now()-lastAdvance<15000,"Swing stalled: "+JSON.stringify({state,samples}));
     await page.waitForTimeout(350);
   }
-  assert.fail("Climb exceeded 120s: "+JSON.stringify(samples));
+  assert.fail("Swing exceeded 120s: "+JSON.stringify(samples));
 }
 
 async function visit(page,id,exhibit){
@@ -95,11 +96,11 @@ async function visit(page,id,exhibit){
   await page.waitForFunction(k=>document.querySelector("canvas")?.dataset.bunkerDiscovery==="bunker:"+k,id,{timeout:60000});
   await page.waitForTimeout(900);
   await shot(page,`${id}-01-cliff-top.png`);
-  await prompt(page,"Downclimb");
+  await prompt(page,"swing down");
   await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="down",null,{timeout:10000});
   await page.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.bunkerProgress)>.55,null,{timeout:20000});
-  await shot(page,`${id}-02-downclimb.png`);
-  const descent=await waitForClimb(page,"down","inside");
+  await shot(page,`${id}-02-vine-swing.png`);
+  const descent=await waitForSwing(page,"down","inside");
   await page.waitForTimeout(1400);
   await shot(page,`${id}-03-inside.png`);
   const camera=page.getByRole("group",{name:"WildLens alpine pilot"}).getByRole("button",{name:"Camera",exact:true});
@@ -123,14 +124,14 @@ async function visit(page,id,exhibit){
   await page.mouse.move(700,450);await page.mouse.down();await page.mouse.move(1000,450,{steps:6});await page.mouse.up();
   await page.waitForTimeout(500);
   await shot(page,`${id}-06-room-view.png`);
-  // Out through the doorway; the prompt offers the climb. The drag turned the camera: re-measure the keys.
+  // Out through the doorway; the prompt offers the vine. The drag turned the camera: re-measure the keys.
   const turned=await calibrate(page);
   const exitTarget={x:exhibit.door.x,z:exhibit.door.z};
   const atDoor=await walkTo(page,turned,exitTarget,async()=>(await data(page,"bunkerDiscovery"))==="bunker-exit:"+id);
-  assert.ok(atDoor,`the doorway offers the climb out (at ${await data(page,"player")}, offered ${await data(page,"bunkerDiscovery")})`);
-  await prompt(page,"Climb out");
+  assert.ok(atDoor,`the doorway offers the vine swing up (at ${await data(page,"player")}, offered ${await data(page,"bunkerDiscovery")})`);
+  await prompt(page,"swing up");
   await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.bunkerPhase==="up",null,{timeout:10000});
-  evidence[id].ascent=await waitForClimb(page,"up","outside");
+  evidence[id].ascent=await waitForSwing(page,"up","outside");
   await page.waitForTimeout(700);
   assert.equal(await data(page,"caveLayer"),"surface");
   await camera.waitFor({state:"visible",timeout:15000});

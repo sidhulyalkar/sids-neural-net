@@ -9,11 +9,13 @@ import {LOCKER_ROOM_TEAMS,LOCKER_SPORTS} from "./lockerRoom";
  * Hidden bunkers in the Big Sur cliffs on the island's west coast.
  *
  * South of where Fern Falls' creek meets the sea, the west peak drops 8–12 m
- * straight into the kelp. Each bunker is found by walking to the cliff edge:
- * an iron anchor and a fixed line mark the spot. Downclimbing the line brings
- * the visitor to a cave mouth a few metres above the water, and the mouth opens
- * into a room carved into the mountain behind the face. Each room holds one of
- * Sid's interests, so the island reads as places rather than one crowded cave.
+ * straight into the kelp. Each bunker is found by walking to the cliff edge,
+ * where a wind-shaped tree leans out over the face and a long vine hangs from
+ * its branch, past the cave mouth a few metres above the water. Grabbing the
+ * vine swings the visitor out over the kelp and back in through the mouth,
+ * which opens into a room carved into the mountain behind the face. Each room
+ * holds one of Sid's interests, so the island reads as places rather than one
+ * crowded cave.
  *
  * Everything here is pure geometry shared by the renderer, movement and tests.
  */
@@ -40,18 +42,24 @@ export const BUNKER_ROOM = {
   floorAboveSea: 2.75,
   /** The buttress (rock block holding the mouth) covers this much cliff either side. */
   buttressHalfWidth: 2.5,
-  /** How far the climber's body sits off the vertical face. */
-  climbStandoff: .36,
+  /** How far the swinging body stays off the vertical face at the mouth. */
+  swingStandoff: .55,
   /** Walking radius against walls and furniture. */
   bodyRadius: .36,
 } as const;
 
-/** Total downclimb time (seconds at normal motion). */
-export const BUNKER_CLIMB_SECONDS = 4.6;
+/** Total vine-swing time (seconds at normal motion), walk-to-edge included. */
+export const BUNKER_VINE_SECONDS = 4.2;
 /** Close enough to a poster, locker or banner to open it rather than walk to it. */
 export const BUNKER_READ_DISTANCE = 2.4;
-/** How close to the anchor the visitor must stand for the prompt to appear. */
+/** How close to the vine tree the visitor must stand for the prompt to appear. */
 export const BUNKER_HATCH_RADIUS = 1.8;
+/**
+ * Once the entry prompt is showing it stays until the visitor is this far
+ * away. Separate enter/exit radii (hysteresis) stop the panel flickering
+ * when the visitor stands right on the boundary.
+ */
+export const BUNKER_HATCH_EXIT_RADIUS = 2.35;
 
 type Box = {x0: number; x1: number; z0: number; z1: number};
 export type CliffBunker = Readonly<{
@@ -63,9 +71,9 @@ export type CliffBunker = Readonly<{
   floorY: number;
   room: Box & {floorY: number; roofY: number};
   tunnel: Box & {floorY: number; roofY: number};
-  /** Where the visitor stands on the cliff top before and after the climb. */
+  /** Where the visitor stands on the cliff top before and after the swing. */
   top: Point & {y: number};
-  /** A small cairn on the cliff top marking the way down. */
+  /** A small cairn on the cliff top marking the vine tree. */
   anchor: Point & {y: number};
   /** Arrival point inside, a step past the doorway. */
   entry: Point;
@@ -187,7 +195,7 @@ const polyArea = (poly: readonly P2[]) => {
   return a / 2;
 };
 
-/** Grooves cut through the blocks: the climbing chimney above each mouth, and the falls gully. */
+/** Grooves cut through the blocks: the clear swing chimney above each mouth, and the falls gully. */
 function rockGrooves() {
   const floorY = SEA_SURFACE + BUNKER_ROOM.floorAboveSea;
   return [
@@ -354,81 +362,202 @@ export const CLIFF_BUNKERS: readonly CliffBunker[] = BUNKER_SPECS.map(buildBunke
 export const bunkerById = (id: string) => CLIFF_BUNKERS.find((b) => b.id === id);
 export const isBunkerId = (id: string): id is BunkerId => !!bunkerById(id);
 
-/** The bunker whose anchor the visitor is standing beside, if any. */
-export function bunkerHatchNear(p: Point): CliffBunker | null {
-  let best: CliffBunker | null = null, bestD = BUNKER_HATCH_RADIUS;
+/**
+ * The bunker whose vine tree the visitor is standing beside, if any.
+ * `currentId` is the bunker whose prompt is already showing: it keeps the
+ * prompt out to BUNKER_HATCH_EXIT_RADIUS so standing on the enter boundary
+ * cannot flicker the entry panel on and off.
+ */
+export function bunkerHatchNear(p: Point, currentId?: BunkerId | null): CliffBunker | null {
+  let best: CliffBunker | null = null, bestD = Infinity;
   for (const b of CLIFF_BUNKERS) {
     const d = Math.hypot(p.x - b.top.x, p.z - b.top.z);
-    if (d < bestD) {best = b; bestD = d;}
+    const radius = b.id === currentId ? BUNKER_HATCH_EXIT_RADIUS : BUNKER_HATCH_RADIUS;
+    if (d < radius && d < bestD) {best = b; bestD = d;}
   }
   return best;
+}
+
+/**
+ * Debounce for the bunker discovery prompt (entry panel, poster/locker/
+ * banner highlights). The raw value comes from a per-frame gaze raycast and
+ * proximity checks, so at a boundary it can alternate every frame; feeding
+ * that straight to the HUD is what made the entry panel flicker. A new
+ * value must persist `switchMs` before it replaces the shown one, and the
+ * shown value is held for `holdMs` after the raw value drops out — the same
+ * treatment the arcade gaze prompt already had.
+ */
+export function createDiscoveryStabilizer(switchMs = 130, holdMs = 420) {
+  let stable: string | null = null;
+  let candidate: string | null = null;
+  let candidateSince = 0;
+  let lastSeen = -Infinity;
+  return {
+    update(raw: string | null, now: number): string | null {
+      if (raw !== null && raw === stable) {lastSeen = now; candidate = null; return stable;}
+      if (raw !== candidate) {candidate = raw; candidateSince = now;}
+      if (raw !== null) {
+        if (now - candidateSince >= switchMs) {stable = raw; lastSeen = now; candidate = null;}
+      } else if (stable !== null && now - lastSeen > holdMs) {
+        stable = null; candidate = null;
+      }
+      return stable;
+    },
+    reset() {stable = null; candidate = null; lastSeen = -Infinity;},
+    get current() {return stable;},
+  };
 }
 
 export type BunkerPose = {
   point: Point; y: number;
   /** Body facing (unit, horizontal). */
   facing: Point;
-  /** Hand-over-hand on the face (drives the climbing limbs). */
-  climbing: boolean;
+  /** Hands on the vine, body hanging from it (drives the swing pose). */
+  swinging: boolean;
+  /** Reaching for / holding the vine before the feet leave the ground. */
+  grabbing: boolean;
   /** Feet moving (drives the walk cycle). */
   moving: boolean;
   /** Fade to black at the mouth: 0 clear, 1 black. */
   veil: number;
+  /** Forward body pitch while swinging, radians. */
+  lean: number;
+  /** 0 legs extended for landing, 1 tucked under the body mid-swing. */
+  legTuck: number;
+  /** Where the hands grip the vine (world space). */
+  hand: {x: number; y: number; z: number};
+  /** The vine's free end below the hands; the tail shortens as the grip slides down. */
+  tail: {x: number; y: number; z: number};
+  /** Horizontal-plus-vertical speed, m/s at normal motion (for tests/diagnostics). */
+  speed: number;
+};
+
+export type BunkerVineRig = ReturnType<typeof bunkerVineRig>;
+
+/**
+ * The vine rig for one bunker: a tree on the cliff top leans seaward, its
+ * branch tip (the pivot) hangs over the face, and one long vine drops from
+ * the pivot past the cave mouth. At the top the visitor grips the vine part
+ * way along its length — the tail hangs below them and shortens as their
+ * grip slides down during the swing; at the mouth they hold the very end.
+ */
+export function bunkerVineRig(b: CliffBunker) {
+  const pivot = {x: b.faceX - .95, y: b.buttress.top + 3.35, z: b.z};
+  const edge = {x: b.top.x - .5, y: b.top.y - .12, z: b.z};
+  const sill = {x: b.faceX - BUNKER_ROOM.swingStandoff, y: b.floorY + .02, z: b.z};
+  const inside = {x: b.faceX + .5, y: b.floorY, z: b.z};
+  const treeBase = {x: b.top.x + 1.6, y: terrainHeight(b.top.x + 1.6, b.z + 2.0), z: b.z + 2.0};
+  const handAt = (feet: {x: number; y: number}) => ({x: feet.x - .15, y: feet.y + 1.92, z: b.z});
+  const totalLength = Math.hypot(sill.x - .15 - pivot.x, sill.y + 1.92 - pivot.y);
+  return {pivot, edge, sill, inside, treeBase, handAt, totalLength};
+}
+
+const cubic = (a: number, c1: number, c2: number, d: number, s: number) => {
+  const u = 1 - s;
+  return u * u * u * a + 3 * u * u * s * c1 + 3 * u * s * s * c2 + s * s * s * d;
+};
+const cubicSlope = (a: number, c1: number, c2: number, d: number, s: number) => {
+  const u = 1 - s;
+  return 3 * u * u * (c1 - a) + 6 * u * s * (c2 - c1) + 3 * s * s * (d - c2);
 };
 
 /**
- * Downclimb choreography, t from 0 (on the cliff top) to 1 (inside the mouth).
- * The ascent plays the same path backwards. `start` is where the visitor was when
- * they took the line; the ascent starts and ends on `b.top`.
- *   0.00–0.16  walk to the edge
- *   0.16–0.30  turn to face the rock and lower over the lip
- *   0.30–0.84  downclimb the face, hand over hand
- *   0.84–1.00  step into the mouth while the view fades (from 0.87)
+ * Vine-swing choreography, t from 0 (on the cliff top) to 1 (inside the
+ * mouth). The ascent plays the same path backwards. `start` is where the
+ * visitor was when they took the vine; the ascent starts and ends on `b.top`.
+ *   0.00–0.14  walk to the cliff edge under the branch
+ *   0.14–0.24  reach up, grip the vine, crouch and step off
+ *   0.24–0.80  swing out over the kelp and back in to the mouth: slow at
+ *              both ends, fastest through the bottom of the arc, legs
+ *              tucked mid-swing and extending for the landing
+ *   0.80–0.90  release on the sill, small landing settle
+ *   0.90–1.00  step into the mouth while the view fades (from 0.93)
+ * The veil only reaches full black at t≈0.99, and the renderer swaps the
+ * interior/door visibility at that same point, so the entry panel never
+ * pops in clear view.
  */
-export function bunkerClimbPose(b: CliffBunker, t: number, start: Point & {y: number} = b.top): BunkerPose {
+export function bunkerVinePose(b: CliffBunker, t: number, start: Point & {y: number} = b.top): BunkerPose {
   const u = Math.max(0, Math.min(1, t));
-  const R = BUNKER_ROOM;
-  const lineX = b.faceX - R.climbStandoff;
-  const lip = {x: lineX, y: b.buttress.top - .55};
-  const sill = {x: lineX, y: b.floorY + .02};
-  // A short step: the rendered cliff slope crosses the tunnel ~0.4 m in, hidden by the fade.
-  const inside = {x: b.faceX + .5, y: b.floorY};
-  const toRock = {x: 1, z: 0};
-  if (u < .16) {
-    const e = smooth(u / .16);
+  const rig = bunkerVineRig(b);
+  const {pivot, edge, sill, inside} = rig;
+  const tailFor = (hand: {x: number; y: number; z: number}) => {
+    const dx = hand.x - pivot.x, dy = hand.y - pivot.y;
+    const held = Math.hypot(dx, dy) || 1;
+    const tail = Math.max(0, rig.totalLength - held);
+    return {x: hand.x + dx / held * tail, y: hand.y + dy / held * tail, z: b.z};
+  };
+  const pose = (partial: Partial<BunkerPose> & Pick<BunkerPose, "point" | "y" | "facing">): BunkerPose => {
+    const hand = partial.hand ?? rig.handAt({x: partial.point.x, y: partial.y});
+    return {
+      swinging: false, grabbing: false, moving: false, veil: 0, lean: 0, legTuck: 0, speed: 0,
+      ...partial, hand, tail: partial.tail ?? tailFor(hand),
+    };
+  };
+  if (u < .14) {
+    const e = smooth(u / .14);
     const x = lerp(start.x, b.top.x, e), z = lerp(start.z, b.top.z, e);
     const dx = b.top.x - start.x, dz = b.top.z - start.z, len = Math.hypot(dx, dz);
-    return {
-      point: {x, z}, y: lerp(start.y, b.top.y, e),
+    const y = lerp(start.y, b.top.y, e);
+    return pose({
+      point: {x, z}, y,
       facing: len > .05 ? {x: dx / len, z: dz / len} : {x: -1, z: 0},
-      climbing: false, moving: len > .05 && e < .98, veil: 0,
-    };
+      moving: len > .05 && e < .98,
+      hand: {x: x - .2, y: y + .95, z},
+    });
   }
-  if (u < .30) {
-    const e = smooth((u - .16) / .14);
-    return {
-      point: {x: lerp(b.top.x, lip.x, e), z: b.z},
-      y: lerp(b.top.y, lip.y, e) + Math.sin(Math.PI * e) * .22,
-      facing: toRock, climbing: e > .35, moving: false, veil: 0,
-    };
+  if (u < .24) {
+    const e = smooth((u - .14) / .1);
+    const x = lerp(b.top.x, edge.x, e);
+    const y = lerp(b.top.y, edge.y, e) - Math.sin(Math.PI * e) * .14;
+    const grip = rig.handAt(edge);
+    return pose({
+      point: {x, z: b.z}, y, facing: {x: -1, z: 0},
+      grabbing: true, moving: e < .5, legTuck: e * .35,
+      hand: {x: lerp(x - .2, grip.x, e), y: lerp(y + .95, grip.y, e), z: b.z},
+    });
   }
-  if (u < .84) {
-    const s = (u - .30) / .54, e = smooth(s);
-    const cycle = bunkerClimbCycle(u);
-    return {
-      // Hips stay close to the rock; the only lateral motion is the deliberate
-      // weight shift onto the planted side before each reach.
-      point: {x: lineX - .03, z: b.z + cycle.hipShift * .045},
-      y: lerp(lip.y, sill.y, e),
-      facing: toRock, climbing: true, moving: false, veil: 0,
-    };
+  if (u < .80) {
+    const w = (u - .24) / .56;
+    // Pendulum speed profile: gentle at the grab and the landing, fastest
+    // through the bottom of the arc.
+    const s = w - .5 * Math.sin(2 * Math.PI * w) / (2 * Math.PI);
+    const ds = 1 - .5 * Math.cos(2 * Math.PI * w);
+    const c1 = {x: b.faceX - 3.1, y: b.top.y - 1.6};
+    const c2 = {x: b.faceX - 3.5, y: b.floorY + 1.5};
+    const x = cubic(edge.x, c1.x, c2.x, sill.x, s);
+    const y = cubic(edge.y, c1.y, c2.y, sill.y, s);
+    const vx = cubicSlope(edge.x, c1.x, c2.x, sill.x, s) * ds / (.56 * BUNKER_VINE_SECONDS);
+    const vy = cubicSlope(edge.y, c1.y, c2.y, sill.y, s) * ds / (.56 * BUNKER_VINE_SECONDS);
+    // Body hangs from the hands and leans into the direction of travel;
+    // the lean eases out as the arc flattens into the mouth.
+    const lean = Math.max(-.15, Math.min(.55, Math.atan2(-vy, Math.abs(vx) + 1.2) * .55)) * Math.sin(Math.PI * Math.min(1, w * 1.08));
+    return pose({
+      point: {x, z: b.z}, y, facing: {x: -1, z: 0},
+      swinging: true, grabbing: true, lean,
+      legTuck: Math.sin(Math.PI * Math.min(1, s * 1.12)) ** 1.4,
+      speed: Math.hypot(vx, vy),
+    });
   }
-  const e = smooth((u - .84) / .16);
-  return {
-    point: {x: lerp(sill.x, inside.x, e), z: b.z},
+  if (u < .90) {
+    const e = smooth((u - .80) / .1);
+    const x = lerp(sill.x, sill.x + .18, e);
+    const y = sill.y - Math.sin(Math.PI * e) * .07;
+    const grip = rig.handAt(sill);
+    return pose({
+      point: {x, z: b.z}, y,
+      facing: {x: lerp(-1, 1, e), z: 0},
+      grabbing: e < .45, legTuck: (1 - e) * .3,
+      hand: {x: lerp(grip.x, x + .2, e), y: lerp(grip.y, y + .95, e), z: b.z},
+    });
+  }
+  const e = smooth((u - .90) / .1);
+  return pose({
+    point: {x: lerp(sill.x + .18, inside.x, e), z: b.z},
     y: lerp(sill.y, inside.y, e),
-    facing: toRock, climbing: false, moving: e < .98, veil: smooth((u - .87) / .1),
-  };
+    facing: {x: 1, z: 0}, moving: e < .98,
+    veil: smooth((u - .93) / .06),
+    hand: {x: lerp(sill.x + .38, inside.x + .2, e), y: b.floorY + .95, z: b.z},
+  });
 }
 
 /**
@@ -492,36 +621,16 @@ export function bunkerStepWalk(
 }
 
 /**
- * One deliberate climbing cycle, three points of contact throughout: limbs
- * move one at a time in sequence (hand, opposite foot, other hand, other
- * foot), each with a reach -> grip -> settle ease, while the other three
- * stay planted. `move` is 0 while planted, peaking mid-reach. Driven by the
- * same t as the pose, so the climb-out plays the sequence in reverse.
+ * Standing in the doorway or tunnel: offer the vine swing out. `wasShowing`
+ * widens the zone (hysteresis) so the exit prompt cannot flicker when the
+ * visitor stands right on its edge.
  */
-export function bunkerClimbCycle(u: number) {
-  const s = Math.max(0, Math.min(1, (u - .30) / .54));
-  const cycles = 3, phase = (s * cycles) % 1;
-  const limb = (slot: number) => {
-    const local = phase * 4 - slot;
-    if (local <= 0 || local >= 1) return 0;
-    // Reach (0-.45), grip (.45-.6), settle (.6-1): no overshoot, no flop.
-    return local < .45 ? smooth(local / .45)
-      : local < .6 ? 1
-      : 1 - smooth((local - .6) / .4);
-  };
-  const armL = limb(0), legR = limb(1), armR = limb(2), legL = limb(3);
-  return {
-    armL, armR, legL, legR,
-    // Weight shifts toward the planted side before the free limb reaches.
-    hipShift: (armR + legR - armL - legL) * .5,
-  };
+export function bunkerAtDoor(b: CliffBunker, p: Point, wasShowing = false) {
+  const reach = wasShowing ? 1.5 : 1.0;
+  const half = BUNKER_ROOM.tunnelHalfWidth + (wasShowing ? .45 : .25);
+  return p.x < b.room.x0 + reach && Math.abs(p.z - b.z) < half;
 }
-
-/** Standing in the doorway or tunnel: offer the climb out. */
-export function bunkerAtDoor(b: CliffBunker, p: Point) {
-  return p.x < b.room.x0 + 1.0 && Math.abs(p.z - b.z) < BUNKER_ROOM.tunnelHalfWidth + .25;
-}
-/** Walked all the way down the tunnel to the light: climb out without a prompt. */
+/** Walked all the way down the tunnel to the light: swing out without a prompt. */
 export function bunkerAtMouth(b: CliffBunker, p: Point) {
   return p.x < b.faceX + .62;
 }
