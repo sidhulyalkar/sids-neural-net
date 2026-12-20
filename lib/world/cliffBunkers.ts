@@ -738,6 +738,7 @@ export function bunkerObstacles(id: BunkerId): Obstacle[] {
 /** @deprecated Pre-vine name, kept for older imports. */
 export const bunkerClimbPose = bunkerVinePose;
 /** @deprecated The vine pose carries limb state; kept returning a neutral cycle. */
-export function bunkerClimbCycle(_u: number) {
+export function bunkerClimbCycle(u: number) {
+  void u;
   return {armL: 0, armR: 0, legL: 0, legR: 0, hipShift: 0};
 }
