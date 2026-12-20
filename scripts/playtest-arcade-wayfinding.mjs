@@ -25,7 +25,7 @@ try{
    null,{timeout:10000});
   assert.equal(await canvas.getAttribute("data-arcade-trail-markers"),"0");
   assert.equal(await canvas.getAttribute("data-arcade-wayfinding-sign"),"ARCADE");
-  assert.equal(await canvas.getAttribute("data-arcade-portal-visual"),"open-dark-arch");
+  assert.equal(await canvas.getAttribute("data-arcade-portal-visual"),"open-arch-collar");
   await page.getByRole("button",{name:"Open navigation menu"}).click();
   await page.getByRole("button",{name:/02 Granite ridge Things I build/}).click();
   await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.player?.startsWith("8.00,"),

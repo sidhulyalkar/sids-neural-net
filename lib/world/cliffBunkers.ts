@@ -44,12 +44,16 @@ export const BUNKER_ROOM = {
   buttressHalfWidth: 2.5,
   /** How far the swinging body stays off the vertical face at the mouth. */
   swingStandoff: .55,
+  /** @deprecated Pre-vine name, kept for older imports. */
+  climbStandoff: .36,
   /** Walking radius against walls and furniture. */
   bodyRadius: .36,
 } as const;
 
 /** Total vine-swing time (seconds at normal motion), walk-to-edge included. */
 export const BUNKER_VINE_SECONDS = 4.2;
+/** @deprecated Pre-vine name, kept for older imports. */
+export const BUNKER_CLIMB_SECONDS = BUNKER_VINE_SECONDS;
 /** Close enough to a poster, locker or banner to open it rather than walk to it. */
 export const BUNKER_READ_DISTANCE = 2.4;
 /** How close to the vine tree the visitor must stand for the prompt to appear. */
@@ -414,6 +418,8 @@ export type BunkerPose = {
   facing: Point;
   /** Hands on the vine, body hanging from it (drives the swing pose). */
   swinging: boolean;
+  /** @deprecated Alias of `swinging` for older consumers. */
+  climbing: boolean;
   /** Reaching for / holding the vine before the feet leave the ground. */
   grabbing: boolean;
   /** Feet moving (drives the walk cycle). */
@@ -490,7 +496,8 @@ export function bunkerVinePose(b: CliffBunker, t: number, start: Point & {y: num
     const hand = partial.hand ?? rig.handAt({x: partial.point.x, y: partial.y});
     return {
       swinging: false, grabbing: false, moving: false, veil: 0, lean: 0, legTuck: 0, speed: 0,
-      ...partial, hand, tail: partial.tail ?? tailFor(hand),
+      ...partial, climbing: partial.swinging ?? false,
+      hand, tail: partial.tail ?? tailFor(hand),
     };
   };
   if (u < .14) {
@@ -726,4 +733,11 @@ export function bunkerObstacles(id: BunkerId): Obstacle[] {
   for (let x = bench.x - bench.halfX + .2; x <= bench.x + bench.halfX - .2 + 1e-9; x += .4)
     out.push({x, z: bench.z, radius: .3});
   return out;
+}
+
+/** @deprecated Pre-vine name, kept for older imports. */
+export const bunkerClimbPose = bunkerVinePose;
+/** @deprecated The vine pose carries limb state; kept returning a neutral cycle. */
+export function bunkerClimbCycle(_u: number) {
+  return {armL: 0, armR: 0, legL: 0, legR: 0, hipShift: 0};
 }
