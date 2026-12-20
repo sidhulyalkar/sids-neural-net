@@ -3,7 +3,7 @@ import {existsSync} from "node:fs";
 import test from "node:test";
 import {
   BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_ROCK, cliffRockBlocks, cliffRockSample, rockBlockOffset, CLIFF_FALLS, LOCKER, bunkerMouth, cliffFaceBaseX, cliffLip,
-  cliffRockOffset, inBunkerMouth, bunkerAtDoor, bunkerAtMouth, bunkerById, bunkerClimbPose, bunkerConstrain,
+  cliffRockOffset, inBunkerMouth, bunkerAtDoor, bunkerAtMouth, bunkerById, bunkerClimbCycle, bunkerClimbPose, bunkerConstrain,
   bunkerHatchNear, bunkerObstacles, bunkerStepWalk, cliffCell, listeningRoomFurniture, listeningRoomPosterSlots,
   lockerRoomLayout,
 } from "../lib/world/cliffBunkers";
@@ -162,6 +162,10 @@ test("Locker Room content is local, linked to real pages, and invents nothing", 
       const route = "app" + link.href + "/page.tsx";
       assert.ok(existsSync(route), `${sport.id} links to an existing page: ${route}`);
     }
+    const route = "app" + sport.highlights.href.split("#")[0] + "/page.tsx";
+    assert.ok(existsSync(route), `${sport.id} highlights land on a real page: ${route}`);
+    if (sport.highlights.status === "coming")
+      assert.ok(sport.highlights.href.startsWith("/athlete"), `${sport.id} coming-soon lands on the profile`);
   }
   assert.equal(SPORTS_ACHIEVEMENTS.length, 0, "achievements stay empty until Sid supplies them");
 });
@@ -248,5 +252,15 @@ test("the climbing line is clean rock and each mouth is a round opening", () => 
     // The climber steps through the opening, not through rock.
     const step = bunkerClimbPose(b, .92);
     assert.ok(inBunkerMouth(b, step.point.z, step.y + .9), `${b.id} body passes through the mouth`);
+  }
+});
+
+test("climb cycle keeps three points of contact: one limb moves at a time", () => {
+  for (let i = 0; i <= 400; i++) {
+    const c = bunkerClimbCycle(.3 + .54 * i / 400);
+    const moving = [c.armL, c.armR, c.legL, c.legR].filter((v) => v > .01);
+    assert.ok(moving.length <= 1, `at most one limb moving, got ${moving.length}`);
+    for (const v of [c.armL, c.armR, c.legL, c.legR]) assert.ok(v >= 0 && v <= 1);
+    assert.ok(Math.abs(c.hipShift) <= .5);
   }
 });

@@ -34,6 +34,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/about',
     '/contact',
     '/life',
+    '/athlete',
     '/field-notes',
     '/learning-trails',
     '/arcade',

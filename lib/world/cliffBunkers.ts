@@ -414,8 +414,11 @@ export function bunkerClimbPose(b: CliffBunker, t: number, start: Point & {y: nu
   }
   if (u < .84) {
     const s = (u - .30) / .54, e = smooth(s);
+    const cycle = bunkerClimbCycle(u);
     return {
-      point: {x: lineX - Math.abs(Math.sin(s * Math.PI * 7)) * .05, z: b.z + Math.sin(s * Math.PI * 3.5) * .09},
+      // Hips stay close to the rock; the only lateral motion is the deliberate
+      // weight shift onto the planted side before each reach.
+      point: {x: lineX - .03, z: b.z + cycle.hipShift * .045},
       y: lerp(lip.y, sill.y, e),
       facing: toRock, climbing: true, moving: false, veil: 0,
     };
@@ -488,6 +491,32 @@ export function bunkerStepWalk(
   return {point, heading, speed};
 }
 
+/**
+ * One deliberate climbing cycle, three points of contact throughout: limbs
+ * move one at a time in sequence (hand, opposite foot, other hand, other
+ * foot), each with a reach -> grip -> settle ease, while the other three
+ * stay planted. `move` is 0 while planted, peaking mid-reach. Driven by the
+ * same t as the pose, so the climb-out plays the sequence in reverse.
+ */
+export function bunkerClimbCycle(u: number) {
+  const s = Math.max(0, Math.min(1, (u - .30) / .54));
+  const cycles = 3, phase = (s * cycles) % 1;
+  const limb = (slot: number) => {
+    const local = phase * 4 - slot;
+    if (local <= 0 || local >= 1) return 0;
+    // Reach (0-.45), grip (.45-.6), settle (.6-1): no overshoot, no flop.
+    return local < .45 ? smooth(local / .45)
+      : local < .6 ? 1
+      : 1 - smooth((local - .6) / .4);
+  };
+  const armL = limb(0), legR = limb(1), armR = limb(2), legL = limb(3);
+  return {
+    armL, armR, legL, legR,
+    // Weight shifts toward the planted side before the free limb reaches.
+    hipShift: (armR + legR - armL - legL) * .5,
+  };
+}
+
 /** Standing in the doorway or tunnel: offer the climb out. */
 export function bunkerAtDoor(b: CliffBunker, p: Point) {
   return p.x < b.room.x0 + 1.0 && Math.abs(p.z - b.z) < BUNKER_ROOM.tunnelHalfWidth + .25;
@@ -538,7 +567,7 @@ export function listeningRoomFurniture(b: CliffBunker = bunkerById("listening-ro
 }
 
 /** Locker Room layout: lockers along both side walls, team banners on the back wall, a bench down the middle. */
-export const LOCKER = {width: .62, height: 1.95, depth: .5, pitch: .68} as const;
+export const LOCKER = {width: .72, height: 2.1, depth: .55, pitch: .78} as const;
 export function lockerRoomLayout(b: CliffBunker = bunkerById("locker-room")!,
   lockerCount: number = LOCKER_SPORTS.length, teamCount: number = LOCKER_ROOM_TEAMS.length) {
   const left = Math.ceil(lockerCount / 2), right = lockerCount - left;
@@ -563,11 +592,11 @@ export function lockerRoomLayout(b: CliffBunker = bunkerById("locker-room")!,
     const z = b.z + (i - (teamCount - 1) / 2) * 2.05;
     const n = {x: -1, z: 0};
     banners.push({
-      id: String(i), centre: {x: b.room.x1 - .05, y: b.floorY + 2.05, z},
+      id: String(i), centre: {x: b.room.x1 - .05, y: b.floorY + 2.15, z},
       normal: n, yaw: slotYaw(n), view: {x: b.room.x1 - 2.0, z},
     });
   }
-  const bench = {x: b.room.x0 + 4.4, z: b.z, halfX: 1.6, halfZ: .22, height: .46};
+  const bench = {x: b.room.x0 + 4.4, z: b.z, halfX: 1.9, halfZ: .3, height: .5};
   return {lockers, banners, bench};
 }
 

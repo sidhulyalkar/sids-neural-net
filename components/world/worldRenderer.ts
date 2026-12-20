@@ -10,7 +10,7 @@ import {halfpipeStallPose,skateSurfaceContact,onSkateTransition,advanceHalfpipeS
 import {createGroveHalfpipe} from "./worldGroveHalfpipe";
 import {createCliffBunkers} from "./worldCliffBunkers";
 import {createArcadeGamePanels} from "./worldArcadeGamePanels";
-import {BUNKER_CLIMB_SECONDS,bunkerAtDoor,bunkerAtMouth,bunkerById,bunkerClimbPose,bunkerHatchNear,bunkerObstacles,bunkerStepWalk,BUNKER_READ_DISTANCE,type BunkerId} from "@/lib/world/cliffBunkers";
+import {BUNKER_CLIMB_SECONDS,bunkerAtDoor,bunkerAtMouth,bunkerById,bunkerClimbCycle,bunkerClimbPose,bunkerHatchNear,bunkerObstacles,bunkerStepWalk,BUNKER_READ_DISTANCE,type BunkerId} from "@/lib/world/cliffBunkers";
 import { CORAL_CAIRNS, coralCairnY, nearbyCoralCairn } from "@/lib/world/highlightCairns";
 import {worldFrameDelta,advanceApproach} from "@/lib/world/frameTiming";
 import {NativeScooter,canOwnScooter,scooterHandoff,scooterWorldPosition} from "@/lib/world/scooter/native";
@@ -5795,10 +5795,17 @@ export function createWorld(
         arms[1].rotation.x = surfing?-1.17:climb ? -1.6 : running ? walking * 0.4 : bikePose ? 0.82 :
           mode==="skate" ? trickPose.grab==="right" ? .48 : -.6+trickPose.crouch*.45 : -.75;
         if(bunker&&bunker.phase!=="inside"&&bunkerClimbing){
-          // Hand over hand on the fixed line, feet stepping on the rock.
-          const reach=Math.sin(elapsed*6.2);
-          arms[0].rotation.x=-2.55+reach*.45;arms[1].rotation.x=-2.55-reach*.45;
-          legs[0].rotation.x=.5+reach*.35;legs[1].rotation.x=.5-reach*.35;
+          // Three points of contact: one limb reaches, grips and settles
+          // while the other three stay planted. No sinusoidal flopping.
+          const cycle=bunkerClimbCycle(bunker.t);
+          arms[0].rotation.x=-2.72+cycle.armL*.5;
+          arms[1].rotation.x=-2.72+cycle.armR*.5;
+          legs[0].rotation.x=.58-cycle.legL*.42;
+          legs[1].rotation.x=.58-cycle.legR*.42;
+          // Torso counter-rotates toward the planted side, hips to the rock.
+          bodyRoot.rotation.set(.1,cycle.hipShift*.09,cycle.hipShift*.07);
+          canvas.dataset.climbCycle=[cycle.armL,cycle.legR,cycle.armR,cycle.legL]
+            .map(v=>v.toFixed(2)).join(",");
         }
         // Climbing shoes for the whole climb down (and back up), riding the bottom of each leg.
         const climbShoesOn=!!bunker&&bunker.phase!=="inside";
@@ -6477,7 +6484,7 @@ export function createWorld(
         if(hatch)bunkerDiscovery="bunker:"+hatch.id;
       }
       canvas.dataset.bunkerDiscovery=bunkerDiscovery??"";
-      cliffBunkers.setHighlight(bunkerDiscovery?.startsWith("lineup-poster:")?bunkerDiscovery:null);
+      cliffBunkers.setHighlight(bunkerDiscovery);
       // Reading a game board offers that game's card.
       let panelGame:string|null=null;
       if(caveInside){

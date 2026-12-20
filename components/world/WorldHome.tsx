@@ -366,6 +366,13 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
     setNearby(discovery);
   }, []);
   const open = useCallback((value: string) => {
+    // Team banners go straight to the club's official homepage.
+    if (value.startsWith("team:")) {
+      const team = lockerTeam(value.slice(5));
+      if (team) window.open(team.href, "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (value === "athlete-profile") { router.push("/athlete"); return; }
     // Cliff bunker anchors and doorways start the climb instead of opening a dialog.
     if (value.startsWith("bunker:") || value.startsWith("bunker-exit:")) {
       const descend = value.startsWith("bunker:");
@@ -379,7 +386,7 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
         ? document.activeElement
         : null;
     setPanel(value);
-  }, [setPanel]);
+  }, [setPanel, router]);
   const onWorldInteract=useCallback((id:string)=>{
     if(id.startsWith("gallery-paper:")){
       const index=Number(id.slice("gallery-paper:".length));
@@ -596,7 +603,8 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
   const discoveryTitle =
     nearby?.startsWith("bunker:") ? "Downclimb" :
     nearby?.startsWith("bunker-exit:") ? "Climb out" :
-    nearbyTeam ? nearbyTeam.name : nearbySport ? nearbySport.name : nearbyTrophy ? nearbyTrophy.title :
+    nearby === "athlete-profile" ? "Athlete profile" :
+    nearbyTeam ? `${nearbyTeam.name} · official site ↗` : nearbySport ? nearbySport.name : nearbyTrophy ? nearbyTrophy.title :
     nearbyPoster ? `${nearbyPoster.name} · ${nearbyPoster.year}` :
     nearby === "paper-archive" ? "Paper Archive" : nearby === "secret"
       ? "Shasta"
@@ -1290,6 +1298,11 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
             <section className={styles.lockerPanel} aria-label="Sport">
               <p className={styles.eyebrow}>LOCKER ROOM</p>
               <h2 id="world-panel-title" style={{color:panelSport.color}}>{panelSport.name}</h2>
+              <p className={styles.photoCaption}>
+                {panelSport.highlights.status === "live"
+                  ? "Highlights are published — watch them."
+                  : "Highlights coming — the athlete profile is the record so far."}
+              </p>
               <div className={styles.museumPhotoActions}>
                 <button type="button" onClick={close}>Back to the room</button>
                 {panelSport.play && (
@@ -1301,9 +1314,8 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
                     requestAnimationFrame(()=>worldRoot.current?.querySelector("canvas")?.focus({preventScroll:true}));
                   }}>Play it on the island</button>
                 )}
-                {panelSport.links?.map(link=>(
-                  <Link key={link.href} href={link.href} prefetch={false}>{link.label}</Link>
-                ))}
+                <Link href={panelSport.highlights.href} prefetch={false}>{panelSport.highlights.label}</Link>
+                <Link href="/athlete" prefetch={false}>Athlete profile</Link>
               </div>
             </section>
           )}

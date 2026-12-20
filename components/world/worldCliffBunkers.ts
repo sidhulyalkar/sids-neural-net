@@ -172,20 +172,27 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
   const posterWalls: ReturnType<typeof createLineupPosterWall>[] = [];
   let turntable: THREE.Object3D | null = null;
   const speakerDrivers: {mesh: THREE.Mesh; r: number; phase: number}[] = [];
+  const bannerMats = new Map<string, THREE.MeshStandardMaterial>();
+  const lockerMats = new Map<string, THREE.MeshStandardMaterial>();
 
   const rockMat = keep(applyRockDetail(new THREE.MeshStandardMaterial({color: "#ffffff", vertexColors: true, roughness: .9, flatShading: true})));
   const stoneMat = keep(applyRockDetail(new THREE.MeshStandardMaterial({color: "#8f8577", roughness: .88, flatShading: true}), {scale: 3, bump: .45}));
   const tunnelMat = keep(new THREE.MeshStandardMaterial({color: "#3c3934", roughness: .95, emissive: new THREE.Color("#0d0c0b"), emissiveIntensity: .4}));
-  const wallTex = keep(concreteTexture("#8b877f", 11));
-  const floorTex = keep(concreteTexture("#55534e", 23, false));
-  const concrete = keep(new THREE.MeshStandardMaterial({
-    color: "#ffffff", map: wallTex, roughness: .9,
-    emissive: new THREE.Color("#2a2622"), emissiveIntensity: .35,
-  }));
-  const floorMat = keep(new THREE.MeshStandardMaterial({
-    color: "#ffffff", map: floorTex, roughness: .55, metalness: .05,
-    emissive: new THREE.Color("#1d1b18"), emissiveIntensity: .3,
-  }));
+  // The two rooms are different places: Listening is a warm, dark,
+  // wood-and-vinyl cavern; Locker is a bright athletic room with painted
+  // block walls and a court floor. Shared shell geometry, distinct skins.
+  const roomSkin = (wall: string, floor: string, seed: number, glow: string, glowI: number) => ({
+    wall: keep(new THREE.MeshStandardMaterial({
+      color: "#ffffff", map: keep(concreteTexture(wall, seed)), roughness: .9,
+      emissive: new THREE.Color(glow), emissiveIntensity: glowI,
+    })),
+    floor: keep(new THREE.MeshStandardMaterial({
+      color: "#ffffff", map: keep(concreteTexture(floor, seed + 12, false)), roughness: .6, metalness: .04,
+      emissive: new THREE.Color(glow), emissiveIntensity: glowI * .8,
+    })),
+  });
+  const listeningSkin = roomSkin("#77624f", "#4e3d2f", 11, "#2e2015", .42);
+  const lockerSkin = roomSkin("#c3cdc9", "#66787c", 31, "#39434a", .3);
   const steel = keep(new THREE.MeshStandardMaterial({color: "#3b4248", roughness: .45, metalness: .65}));
   const rust = keep(new THREE.MeshStandardMaterial({color: "#6a4433", roughness: .8, metalness: .35}));
   const lampMat = keep(new THREE.MeshStandardMaterial({color: "#fff3d6", emissive: new THREE.Color("#ffcf86"), emissiveIntensity: 1.1}));
@@ -286,7 +293,8 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       slab(rm.x0 - t, rm.x0, rm.floorY, rm.roofY, tn.z1, rm.z1),
       slab(rm.x0 - t, rm.x0, tn.roofY, rm.roofY, tn.z0, tn.z1),
     ].map((g) => worldUVs(g)));
-    const shell = new THREE.Mesh(shellGeo, concrete); shell.name = "bunker-shell-" + b.id; shell.receiveShadow = true;
+    const skin = b.id === "listening-room" ? listeningSkin : lockerSkin;
+    const shell = new THREE.Mesh(shellGeo, skin.wall); shell.name = "bunker-shell-" + b.id; shell.receiveShadow = true;
     room.add(shell); keep(shellGeo);
     // Doorway frame: steel jambs, lintel and threshold square the opening against
     // the west wall and cover every liner/wall seam, so the passage reads as a
@@ -310,20 +318,38 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     tunnelLight.position.set(tn.x1 - .55, tn.roofY - .3, b.z);
     tunnelLight.visible = false; room.add(tunnelLight); lights.push(tunnelLight);
     const floorGeo = worldUVs(slab(rm.x0 - t, rm.x1 + t, rm.floorY - .15, rm.floorY, rm.z0 - t, rm.z1 + t), .35);
-    const floor = new THREE.Mesh(floorGeo, floorMat); floor.name = "bunker-floor-" + b.id; floor.receiveShadow = true;
+    const floor = new THREE.Mesh(floorGeo, skin.floor); floor.name = "bunker-floor-" + b.id; floor.receiveShadow = true;
     room.add(floor); keep(floorGeo);
     // Steel beams across the ceiling, and bulkhead lamps along both walls.
     const beamGeo = keep(new THREE.BoxGeometry(.16, .22, rm.z1 - rm.z0));
     const beams = new THREE.InstancedMesh(beamGeo, steel, 5);
     for (let i = 0; i < 5; i++) beams.setMatrixAt(i, new THREE.Matrix4().makeTranslation(rm.x0 + .9 + i * (rm.x1 - rm.x0 - 1.8) / 4, rm.roofY - .11, b.z));
     beams.name = "bunker-beams-" + b.id; beams.frustumCulled = false; room.add(beams);
-    const lampGeo = keep(new THREE.BoxGeometry(.24, .1, .08));
     const lampSpots: THREE.Matrix4[] = [];
-    for (const x of [rm.x0 + 1.6, rm.x0 + 4.1, rm.x0 + 6.6]) for (const z of [rm.z0 + .06, rm.z1 - .06])
-      lampSpots.push(new THREE.Matrix4().makeTranslation(x, rm.roofY - .55, z));
+    for (const x of [rm.x0 + 1.8, rm.x0 + 4.1, rm.x0 + 6.4]) for (const dz of [-1.8, 1.8])
+      lampSpots.push(new THREE.Matrix4().makeTranslation(x, rm.roofY - .05, b.z + dz));
+    const housingGeo = keep(new THREE.BoxGeometry(.95, .07, .3));
+    const housings = new THREE.InstancedMesh(housingGeo, steel, lampSpots.length);
+    lampSpots.forEach((m, i) => housings.setMatrixAt(i, m));
+    housings.name = "bunker-lamp-housings-" + b.id; housings.frustumCulled = false; room.add(housings);
+    const lampGeo = keep(new THREE.BoxGeometry(.84, .03, .21));
     const lamps = new THREE.InstancedMesh(lampGeo, lampMat, lampSpots.length);
-    lampSpots.forEach((m, i) => lamps.setMatrixAt(i, m));
+    lampSpots.forEach((m, i) => lamps.setMatrixAt(i,
+      m.clone().multiply(new THREE.Matrix4().makeTranslation(0, -.045, 0))));
     lamps.name = "bunker-lamps-" + b.id; lamps.frustumCulled = false; room.add(lamps);
+    // A painted band runs round the room at picture-rail height: warm wood
+    // tone in the Listening Room, court teal in the Locker Room.
+    const bandMat = keep(new THREE.MeshStandardMaterial({
+      color: b.id === "listening-room" ? "#8a5a34" : "#1f8a92", roughness: .7,
+      emissive: new THREE.Color(b.id === "listening-room" ? "#2e1c0d" : "#0a2e33"), emissiveIntensity: .35,
+    }));
+    const bandGeo = merge([
+      slab(rm.x0 + .01, rm.x1 - .01, rm.floorY + 2.56, rm.floorY + 2.74, rm.z0 + .005, rm.z0 + .045),
+      slab(rm.x0 + .01, rm.x1 - .01, rm.floorY + 2.56, rm.floorY + 2.74, rm.z1 - .045, rm.z1 - .005),
+      slab(rm.x1 - .045, rm.x1 - .005, rm.floorY + 2.56, rm.floorY + 2.74, rm.z0, rm.z1),
+    ]);
+    const band = new THREE.Mesh(bandGeo, bandMat); band.name = "bunker-band-" + b.id;
+    room.add(band); keep(bandGeo);
     for (const x of [rm.x0 + 2.2, rm.x0 + 6.0]) {
       const light = new THREE.PointLight("#ffd9a3", 7, 9.5, 1.6);
       light.position.set(x, rm.roofY - .45, b.z);
@@ -420,6 +446,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       const mat = keep(new THREE.MeshStandardMaterial({
         map: tex, roughness: .45, metalness: .35, emissive: new THREE.Color("#ffffff"), emissiveMap: tex, emissiveIntensity: .12,
       }));
+      lockerMats.set("locker:" + sport.id, mat);
       const face = new THREE.Mesh(faceGeo, mat);
       face.position.set(slot.centre.x + slot.normal.x * (LOCKER.depth / 2 + .004), slot.centre.y,
         slot.centre.z + slot.normal.z * (LOCKER.depth / 2 + .004));
@@ -439,8 +466,8 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       leg.position.set(bench.x + dx * (bench.halfX - .25), b.floorY + (bench.height - .06) / 2, bench.z); room.add(leg);
     }
     // Team banners hung from a rod on the back wall.
-    const bannerGeo = keep(new THREE.PlaneGeometry(1.15, 1.725));
-    const rodGeo = keep(new THREE.CylinderGeometry(.018, .018, 1.35, 8));
+    const bannerGeo = keep(new THREE.PlaneGeometry(1.45, 2.175));
+    const rodGeo = keep(new THREE.CylinderGeometry(.02, .02, 1.65, 8));
     const loader = new THREE.TextureLoader();
     layout.banners.forEach((slot, i) => {
       const team = LOCKER_ROOM_TEAMS[i];
@@ -450,13 +477,14 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
         map: texture, transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: .85,
         emissive: new THREE.Color("#ffffff"), emissiveMap: texture, emissiveIntensity: .16,
       }));
+      bannerMats.set("team:" + team.id, mat);
       const banner = new THREE.Mesh(bannerGeo, mat);
       banner.position.set(slot.centre.x, slot.centre.y, slot.centre.z); banner.rotation.y = slot.yaw;
       banner.name = "team-banner-" + team.id;
       room.add(banner);
       const rod = new THREE.Mesh(rodGeo, steel);
       rod.rotation.x = Math.PI / 2;
-      rod.position.set(slot.centre.x - .02, slot.centre.y + .9, slot.centre.z); room.add(rod);
+      rod.position.set(slot.centre.x - .02, slot.centre.y + 1.12, slot.centre.z); room.add(rod);
       addTarget(banner, "team:" + team.id, b.id, slot);
       loader.load(team.crest, (crest) => {
         if (!alive) {crest.dispose(); return;}
@@ -466,6 +494,55 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
         bannersLoaded++;
         callbacks.onBannersReady?.(bannersLoaded);
       });
+    });
+    // Court floor: painted lines and a centre circle over the rubber base,
+    // so the room reads athletic the moment you step in.
+    const courtTex = keep(labelCanvas(512, 448, (g) => {
+      g.fillStyle = "#5d7377"; g.fillRect(0, 0, 512, 448);
+      const r = rng(97);
+      for (let i = 0; i < 1600; i++) {
+        g.fillStyle = r() > .5 ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.06)";
+        g.fillRect(r() * 512, r() * 448, 2, 2);
+      }
+      g.strokeStyle = "rgba(245,248,246,.85)"; g.lineWidth = 5;
+      g.strokeRect(26, 26, 460, 396);
+      g.beginPath(); g.moveTo(256, 26); g.lineTo(256, 422); g.stroke();
+      g.beginPath(); g.arc(256, 224, 62, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = "rgba(31,138,146,.9)"; g.lineWidth = 10;
+      g.beginPath(); g.arc(256, 224, 74, 0, Math.PI * 2); g.stroke();
+    }));
+    const courtMat = keep(new THREE.MeshStandardMaterial({map: courtTex, roughness: .65}));
+    const courtGeo = keep(new THREE.PlaneGeometry(b.room.x1 - b.room.x0 - .1, b.room.z1 - b.room.z0 - .1));
+    const court = new THREE.Mesh(courtGeo, courtMat);
+    court.rotation.x = -Math.PI / 2;
+    court.position.set((b.room.x0 + b.room.x1) / 2, b.floorY + .008, b.z);
+    court.name = "locker-court-floor"; court.receiveShadow = true; room.add(court);
+    // Athlete profile plaque under the banners: the way through to /athlete.
+    const plaqueTex = keep(labelCanvas(1024, 320, (g) => {
+      g.fillStyle = "#10161c"; g.fillRect(0, 0, 1024, 320);
+      g.strokeStyle = "#67e8f9"; g.lineWidth = 4; g.strokeRect(14, 14, 996, 292);
+      g.textAlign = "center";
+      g.fillStyle = "#67e8f9"; g.font = "600 34px ui-monospace, Menlo, monospace";
+      g.fillText("A T H L E T E   P R O F I L E", 512, 92);
+      g.fillStyle = "#e8edf2"; g.font = "300 64px ui-monospace, Menlo, monospace";
+      g.fillText("Sid — by the numbers", 512, 178);
+      g.fillStyle = "#93a1b3"; g.font = "30px ui-monospace, Menlo, monospace";
+      g.fillText("capacities · ski record · sport families", 512, 248);
+    }));
+    const plaqueMat = keep(new THREE.MeshStandardMaterial({
+      map: plaqueTex, roughness: .5, emissive: new THREE.Color("#ffffff"),
+      emissiveMap: plaqueTex, emissiveIntensity: .35,
+    }));
+    bannerMats.set("athlete-profile", plaqueMat);
+    const plaqueGeo = keep(new THREE.PlaneGeometry(2.5, .78));
+    const plaque = new THREE.Mesh(plaqueGeo, plaqueMat);
+    plaque.position.set(b.room.x1 - .06, b.floorY + .62, b.z);
+    plaque.rotation.y = -Math.PI / 2; plaque.name = "athlete-profile-plaque";
+    room.add(plaque);
+    addTarget(plaque, "athlete-profile", b.id, {
+      id: "athlete-profile",
+      centre: {x: plaque.position.x, y: plaque.position.y, z: b.z},
+      normal: {x: -1, z: 0}, yaw: -Math.PI / 2, view: {x: b.room.x1 - 2.1, z: b.z},
     });
     // Trophy shelf only once Sid has listed results.
     if (SPORTS_ACHIEVEMENTS.length) {
@@ -597,6 +674,8 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     },
     setHighlight(id: string | null) {
       for (const wall of posterWalls) wall.setHighlight(id);
+      for (const [key, mat] of bannerMats) mat.emissiveIntensity = key === id ? .55 : .16;
+      for (const [key, mat] of lockerMats) mat.emissiveIntensity = key === id ? .45 : .12;
     },
     update(elapsed: number) {
       fallTex.offset.y = elapsed * .9;
