@@ -363,6 +363,55 @@ function buildBunker(spec: (typeof BUNKER_SPECS)[number]): CliffBunker {
 }
 
 export const CLIFF_BUNKERS: readonly CliffBunker[] = BUNKER_SPECS.map(buildBunker);
+
+export type Box3 = Readonly<{x0: number; x1: number; y0: number; y1: number; z0: number; z1: number}>;
+
+/**
+ * The doorway between tunnel and room as one sealed portal assembly.
+ *
+ * The old parts were exact-fit and ended on different planes: the blast
+ * door matched the opening to the centimetre, the tunnel liner stopped
+ * 2 cm short of the room wall, and the frame stood 8 cm proud of it. From
+ * any oblique angle, parallax opened a slit between door edge, jamb and
+ * liner end, showing lit wall and shadow striping through what should be
+ * solid — and the threshold plate sat 3 cm proud of the floor like a ramp.
+ *
+ * Every part here overlaps its neighbours instead of meeting them:
+ * - the blast door is larger than the opening on all four sides, its edges
+ *   embedded in the tunnel liner;
+ * - a steel reveal tube runs from inside the tunnel, through the wall
+ *   thickness, to the frame's room face, its inner opening slightly
+ *   smaller than the frame's, so no sightline at any angle slips between
+ *   liner, wall and frame;
+ * - the frame is a shallow trim (2.5 cm proud) overlapping the wall face;
+ * - the threshold is flush: 6 mm over the floor, ending at the wall face.
+ */
+export function bunkerDoorwayAssembly(b: CliffBunker) {
+  const tn = b.tunnel, rm = b.room, floor = rm.floorY, roof = tn.roofY;
+  const opening = {z0: tn.z0, z1: tn.z1, y0: floor, y1: roof};
+  const door: Box3 = {
+    x0: rm.x0 - .16, x1: rm.x0 - .06,
+    y0: floor - .06, y1: roof + .12, z0: tn.z0 - .16, z1: tn.z1 + .16,
+  };
+  const frame: Box3[] = [
+    {x0: rm.x0 - .2, x1: rm.x0 + .025, y0: floor, y1: roof + .18, z0: tn.z0 - .2, z1: tn.z0 + .03},
+    {x0: rm.x0 - .2, x1: rm.x0 + .025, y0: floor, y1: roof + .18, z0: tn.z1 - .03, z1: tn.z1 + .2},
+    {x0: rm.x0 - .2, x1: rm.x0 + .025, y0: roof - .03, y1: roof + .2, z0: tn.z0 - .2, z1: tn.z1 + .2},
+  ];
+  // Reveal tube: west end buried in the tunnel liner, east end flush with
+  // the frame's room face. Inner faces sit 15 mm inside the tunnel bore.
+  const reveal: Box3[] = [
+    {x0: rm.x0 - .55, x1: rm.x0 + .025, y0: floor - .14, y1: roof + .14, z0: tn.z0 - .14, z1: tn.z0 + .015},
+    {x0: rm.x0 - .55, x1: rm.x0 + .025, y0: floor - .14, y1: roof + .14, z0: tn.z1 - .015, z1: tn.z1 + .14},
+    {x0: rm.x0 - .55, x1: rm.x0 + .025, y0: roof - .015, y1: roof + .14, z0: tn.z0 - .14, z1: tn.z1 + .14},
+    {x0: rm.x0 - .55, x1: rm.x0 + .025, y0: floor - .14, y1: floor + .004, z0: tn.z0 - .14, z1: tn.z1 + .14},
+  ];
+  const threshold: Box3 = {
+    x0: rm.x0 - .3, x1: rm.x0 + .02, y0: floor - .02, y1: floor + .006,
+    z0: tn.z0 + .02, z1: tn.z1 - .02,
+  };
+  return {opening, door, frame, reveal, threshold};
+}
 export const bunkerById = (id: string) => CLIFF_BUNKERS.find((b) => b.id === id);
 export const isBunkerId = (id: string): id is BunkerId => !!bunkerById(id);
 

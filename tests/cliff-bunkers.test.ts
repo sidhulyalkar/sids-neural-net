@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_ROCK, cliffRockBlocks, cliffRockSample, rockBlockOffset, CLIFF_FALLS, LOCKER, bunkerMouth, cliffFaceBaseX, cliffLip,
   cliffRockOffset, inBunkerMouth, bunkerAtDoor, bunkerAtMouth, bunkerById, bunkerVinePose, bunkerVineRig,
-  createDiscoveryStabilizer, bunkerConstrain,
+  createDiscoveryStabilizer, bunkerConstrain, bunkerDoorwayAssembly,
   bunkerHatchNear, bunkerObstacles, bunkerStepWalk, cliffCell, listeningRoomFurniture, listeningRoomPosterSlots,
   lockerRoomLayout,
 } from "../lib/world/cliffBunkers";
@@ -317,5 +317,31 @@ test("the vine rig hangs past the mouth and the tail shortens as the grip slides
     const first = bunkerVinePose(b, 0, start), end = bunkerVinePose(b, 1, start);
     assert.equal(first.point.x, start.x); assert.equal(first.y, start.y);
     assert.ok(end.point.x > b.faceX && end.y === b.floorY && end.veil === 1);
+  }
+});
+
+test("the doorway portal seals by overlap, with a flush threshold", () => {
+  for (const b of CLIFF_BUNKERS) {
+    const a = bunkerDoorwayAssembly(b), tn = b.tunnel, rm = b.room;
+    // Blast door larger than the opening on all four sides, edges embedded.
+    assert.ok(a.door.z0 < a.opening.z0 - .1 && a.door.z1 > a.opening.z1 + .1, `${b.id} door side overlap`);
+    assert.ok(a.door.y0 < a.opening.y0 && a.door.y1 > a.opening.y1 + .05, `${b.id} door top/bottom overlap`);
+    // Reveal tube spans from inside the tunnel to the frame's room face,
+    // and its bore is narrower than the frame opening on every side, so no
+    // oblique sightline slips between liner, wall and frame.
+    for (const q of a.reveal) {
+      assert.ok(q.x0 < rm.x0 - .3 && q.x1 >= rm.x0 + .02, `${b.id} reveal spans wall`);
+    }
+    const bore = {
+      z0: Math.max(...a.reveal.filter((q) => q.z1 < b.z).map((q) => q.z1)),
+      z1: Math.min(...a.reveal.filter((q) => q.z0 > b.z).map((q) => q.z0)),
+      y1: Math.min(...a.reveal.filter((q) => q.y0 > b.floorY + 1).map((q) => q.y0)),
+    };
+    assert.ok(bore.z0 > tn.z0 && bore.z1 < tn.z1 && bore.y1 < tn.roofY, `${b.id} reveal bore inside tunnel`);
+    // Frame is shallow trim overlapping the wall, not a proud picture frame.
+    for (const q of a.frame) assert.ok(q.x1 - rm.x0 <= .03 && q.x0 < rm.x0 - .1, `${b.id} frame integrated`);
+    // Threshold flush with the floor and ending at the wall face.
+    assert.ok(a.threshold.y1 - rm.floorY <= .01, `${b.id} threshold flush`);
+    assert.ok(a.threshold.x1 - rm.x0 <= .03, `${b.id} threshold does not ramp into the room`);
   }
 });

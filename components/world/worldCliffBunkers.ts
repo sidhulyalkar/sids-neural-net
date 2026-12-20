@@ -1,7 +1,7 @@
 import * as THREE from "three/src/Three.Core.js";
-import {SEA_SURFACE} from "@/lib/world/model";
+import {SEA_SURFACE, terrainHeight} from "@/lib/world/model";
 import {
-  BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_FALLS, LOCKER, bunkerMouth, bunkerVineRig, cliffFaceBaseX,
+  BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_FALLS, LOCKER, bunkerDoorwayAssembly, bunkerMouth, bunkerVineRig, cliffFaceBaseX,
   cliffLip, cliffRockOffset, inBunkerMouth, listeningRoomFurniture, listeningRoomPosterSlots, lockerRoomLayout,
   type BunkerId, type CliffBunker, type WallSlot,
 } from "@/lib/world/cliffBunkers";
@@ -182,6 +182,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     releasedAt: number; releaseFrom: THREE.Vector3 | null; phase: number;
   };
   const vines = new Map<BunkerId, VineState>();
+  const swayGroups: {group: THREE.Group; phase: number}[] = [];
   const VINE_SEGMENTS = 18, VINE_LEAVES = 14;
 
   const rockMat = keep(applyRockDetail(new THREE.MeshStandardMaterial({color: "#ffffff", vertexColors: true, roughness: .9, flatShading: true})));
@@ -220,6 +221,22 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
   const canopyGeo = keep(new THREE.IcosahedronGeometry(1, 1));
   const vineSegGeo = keep(new THREE.CylinderGeometry(1, 1, 1, 6));
   const leafGeo = keep(new THREE.IcosahedronGeometry(.16, 0));
+  // Cliff-top ecosystem dressing, in the island's coastal-scrub palette
+  // (coyote brush, sage, bluff grass, poppies) so the vine tree belongs to
+  // the same bluff as the scrub around it. All instanced, shared materials.
+  const coyoteMat = keep(new THREE.MeshStandardMaterial({color: "#687b3d", roughness: .95, flatShading: true}));
+  const sageMat = keep(new THREE.MeshStandardMaterial({color: "#9da68b", roughness: .95, flatShading: true}));
+  const fernMat = keep(new THREE.MeshStandardMaterial({color: "#4e7a4a", roughness: .9, flatShading: true}));
+  const grassMat = keep(new THREE.MeshStandardMaterial({color: "#8ca474", roughness: .95, flatShading: true}));
+  const mossMat = keep(new THREE.MeshStandardMaterial({color: "#5d7a4a", roughness: 1, flatShading: true}));
+  const poppyMat = keep(new THREE.MeshStandardMaterial({color: "#ffa82e", roughness: .8, flatShading: true, side: THREE.DoubleSide}));
+  const litterMat = keep(new THREE.MeshStandardMaterial({color: "#6b5636", roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1}));
+  const shrubGeo = keep(new THREE.IcosahedronGeometry(1, 0));
+  const fernGeo = keep(new THREE.ConeGeometry(1, 1, 7));
+  const grassGeo = keep(new THREE.ConeGeometry(.09, 1, 5));
+  const mossGeo = keep(new THREE.IcosahedronGeometry(1, 0));
+  const poppyGeo = keep(new THREE.ConeGeometry(.09, .12, 5, 1, true));
+  const litterGeo = keep(new THREE.CircleGeometry(1, 20));
   const limb = (from: THREE.Vector3, to: THREE.Vector3, geo: THREE.BufferGeometry, mat: THREE.Material) => {
     const mesh = new THREE.Mesh(geo, mat);
     const dir = to.clone().sub(from), len = dir.length();
@@ -268,11 +285,14 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     exterior.add(tunnel); keep(tunnelGeo);
     // Blast door at the room end of the tunnel: closed from outside, open (hidden) when inside.
     const doorGroup = new THREE.Group(); doorGroup.name = "bunker-door-" + b.id;
-    const doorGeo = slab(tn.x1 - .15, tn.x1 - .05, tn.floorY, tn.roofY - .02, tn.z0 + .02, tn.z1 - .02);
+    // Sealed portal assembly (see bunkerDoorwayAssembly): the door overlaps
+    // the opening on every side, edges embedded in the tunnel liner.
+    const portal = bunkerDoorwayAssembly(b);
+    const doorGeo = slab(portal.door.x0, portal.door.x1, portal.door.y0, portal.door.y1, portal.door.z0, portal.door.z1);
     const door = new THREE.Mesh(doorGeo, steel); doorGroup.add(door); keep(doorGeo);
     const wheelGeo = keep(new THREE.TorusGeometry(.22, .035, 6, 18));
     const wheel = new THREE.Mesh(wheelGeo, rust);
-    wheel.position.set(tn.x1 - .17, tn.floorY + 1.15, b.z); wheel.rotation.y = Math.PI / 2;
+    wheel.position.set(portal.door.x0 - .02, tn.floorY + 1.15, b.z); wheel.rotation.y = Math.PI / 2;
     doorGroup.add(wheel);
     // The island's cliff slope passes through the tunnel a little way in. From outside, a short
     // round rock throat ending in darkness makes the mouth read as a natural sea cave; inside, both hide.
@@ -320,25 +340,148 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     tree.add(limb(base, crown, trunkGeo, barkMat));
     tree.add(limb(crown, pivot, branchGeo, barkMat));
     tree.add(limb(crown, new THREE.Vector3(crown.x + 1.15, crown.y + .75, crown.z + .9), branchGeo, barkMat));
+    // Secondary branches fill the crown out to the sides — kept off the
+    // swing plane (z = b.z) so nothing crosses the arc or the sightline.
+    tree.add(limb(crown, new THREE.Vector3(crown.x - .9, crown.y + .55, crown.z - 1.25), branchGeo, barkMat));
+    tree.add(limb(crown, new THREE.Vector3(crown.x + .35, crown.y + 1.05, crown.z - .55), branchGeo, barkMat));
+    tree.add(limb(crown, new THREE.Vector3(crown.x - 1.5, crown.y + .15, crown.z + 1.5), branchGeo, barkMat));
     const canopySeed = rng(b.z * -31);
-    const canopy = new THREE.InstancedMesh(canopyGeo, canopyMats[0], 6);
+    const canopy = new THREE.InstancedMesh(canopyGeo, canopyMats[0], 11);
     canopy.name = "bunker-vine-canopy-" + b.id;
     canopy.castShadow = true;
-    for (let i = 0; i < 6; i++) {
-      const along = i / 5;
-      const r = 1.05 - along * .4 + canopySeed() * .3;
-      canopy.setMatrixAt(i, new THREE.Matrix4().compose(
-        new THREE.Vector3(
-          crown.x + (pivot.x - crown.x) * along * .55 + (canopySeed() - .5) * 1.1,
-          crown.y + .45 + canopySeed() * .8 - along * .35,
-          crown.z + (pivot.z - crown.z) * along * .55 + (canopySeed() - .5) * 1.2),
+    for (let i = 0; i < 11; i++) {
+      const along = Math.min(1, i / 5);
+      const r = (i < 6 ? 1.05 - along * .4 : .62) + canopySeed() * .3;
+      const centre = i < 6
+        ? new THREE.Vector3(
+            crown.x + (pivot.x - crown.x) * along * .55 + (canopySeed() - .5) * 1.1,
+            crown.y + .45 + canopySeed() * .8 - along * .35,
+            crown.z + (pivot.z - crown.z) * along * .55 + (canopySeed() - .5) * 1.2)
+        : new THREE.Vector3(
+            crown.x + (canopySeed() - .5) * 2.6,
+            crown.y + .55 + canopySeed() * .9,
+            crown.z + (canopySeed() - .5) * 2.8);
+      canopy.setMatrixAt(i, new THREE.Matrix4().compose(centre,
         new THREE.Quaternion().setFromEuler(new THREE.Euler(canopySeed() * 3, canopySeed() * 3, canopySeed() * 3)),
         new THREE.Vector3(r * 1.25, r * .72, r)));
     }
     canopy.instanceMatrix.needsUpdate = true;
     canopy.computeBoundingSphere();
     tree.add(canopy);
+    // A second, thinner decorative vine hangs from a side branch, offset
+    // from the swing plane; it sways gently so the tree feels alive.
+    const hangTop = new THREE.Vector3(crown.x - 1.5, crown.y + .15, crown.z + 1.5);
+    const sideVine = new THREE.Group();
+    sideVine.name = "bunker-side-vine-" + b.id;
+    sideVine.position.copy(hangTop);
+    let vinePt = new THREE.Vector3(0, 0, 0);
+    for (let i = 0; i < 3; i++) {
+      const next = new THREE.Vector3(Math.sin(i * 1.4 + b.z) * .14, -.78 * (i + 1), Math.cos(i * 1.1) * .1);
+      sideVine.add(limb(vinePt, next, branchGeo, vineMat));
+      vinePt = next;
+    }
+    const sideLeaves = new THREE.InstancedMesh(leafGeo, leafMat, 8);
+    sideLeaves.name = "bunker-side-vine-leaves-" + b.id;
+    for (let i = 0; i < 8; i++) {
+      const t = (i + .5) / 8;
+      sideLeaves.setMatrixAt(i, new THREE.Matrix4().compose(
+        new THREE.Vector3(Math.sin(t * 4 + b.z) * .16 + (i % 2 ? .13 : -.13), -2.34 * t, Math.cos(t * 3) * .12),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(i * 1.7, i * 2.3, i % 2 ? .7 : -.7)),
+        new THREE.Vector3(1.1, .45, .8)));
+    }
+    sideLeaves.instanceMatrix.needsUpdate = true;
+    sideLeaves.computeBoundingSphere();
+    sideVine.add(sideLeaves);
+    tree.add(sideVine);
+    swayGroups.push({group: sideVine, phase: b.z});
     exterior.add(tree);
+    // --- Ecosystem dressing: scrub, ferns, grass, moss and poppies round
+    // the trunk and along the cliff edge, leaf litter under the canopy,
+    // roots gripping the slope, a fallen log. Spots keep clear of the
+    // stand point, the cairn and the swing corridor. ---
+    {
+      const eco = rng(b.z * 13 + 7);
+      const clear = (x: number, z: number) =>
+        Math.hypot(x - b.top.x, z - b.top.z) > 1.7 &&
+        Math.hypot(x - b.anchor.x, z - b.anchor.z) > .9 &&
+        !(Math.abs(z - b.z) < 1.2 && x < b.top.x + .6);
+      const spots: {x: number; z: number}[] = [];
+      for (let i = 0; i < 90 && spots.length < 46; i++) {
+        const a = eco() * Math.PI * 2, r = .8 + eco() * 2.4;
+        const x = rig.treeBase.x + Math.cos(a) * r, z = rig.treeBase.z + Math.sin(a) * r;
+        if (clear(x, z)) spots.push({x, z});
+      }
+      for (let i = 0; i < 40 && spots.length < 64; i++) {
+        const x = b.top.x - .6 + eco() * 2.6;
+        const z = b.z + (eco() > .5 ? 1 : -1) * (1.45 + eco() * 1.9);
+        if (clear(x, z)) spots.push({x, z});
+      }
+      const place = (geo: THREE.BufferGeometry, mat: THREE.Material, name: string,
+        list: {x: number; z: number}[], size: (i: number) => [number, number, number], sink = 0) => {
+        if (!list.length) return;
+        const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+        mesh.name = name + "-" + b.id;
+        mesh.castShadow = mesh.receiveShadow = true;
+        list.forEach((pt, i) => {
+          const [sx, sy, sz] = size(i);
+          mesh.setMatrixAt(i, new THREE.Matrix4().compose(
+            new THREE.Vector3(pt.x, terrainHeight(pt.x, pt.z) + sy * .5 - sink, pt.z),
+            new THREE.Quaternion().setFromEuler(new THREE.Euler(0, eco() * Math.PI * 2, 0)),
+            new THREE.Vector3(sx, sy, sz)));
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.computeBoundingSphere();
+        exterior.add(mesh);
+      };
+      const shrubs = spots.filter((_, i) => i % 5 === 0);
+      place(shrubGeo, coyoteMat, "bunker-shrubs", shrubs.filter((_, i) => i % 2 === 0),
+        () => {const s = .42 + eco() * .4; return [s, s * .68, s * .85];}, .12);
+      place(shrubGeo, sageMat, "bunker-sage", shrubs.filter((_, i) => i % 2 === 1),
+        () => {const s = .36 + eco() * .34; return [s * .8, s * .8, s * .8];}, .1);
+      place(fernGeo, fernMat, "bunker-ferns", spots.filter((_, i) => i % 5 === 1 || i % 5 === 2),
+        () => {const s = .3 + eco() * .26; return [s, s * .62, s];}, .05);
+      place(grassGeo, grassMat, "bunker-grass", spots.filter((_, i) => i % 5 === 3),
+        () => [1, .3 + eco() * .3, 1], .03);
+      place(mossGeo, mossMat, "bunker-moss", spots.filter((_, i) => i % 5 === 4),
+        () => {const s = .34 + eco() * .3; return [s, s * .16, s * .8];}, .02);
+      place(poppyGeo, poppyMat, "bunker-poppies", spots.filter((_, i) => i % 7 === 3),
+        () => [1, 1, 1], -.24);
+      // Moss cushions on the mouth sill stones, either side of the landing.
+      const sillMoss = new THREE.InstancedMesh(mossGeo, mossMat, 4);
+      sillMoss.name = "bunker-sill-moss-" + b.id;
+      [[-1.18, .3], [1.18, .34], [-1.45, .22], [1.45, .24]].forEach(([dz, s], i) =>
+        sillMoss.setMatrixAt(i, new THREE.Matrix4().compose(
+          new THREE.Vector3(b.faceX - .12, b.floorY - .04, b.z + dz),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, i * 1.6, 0)),
+          new THREE.Vector3(s, s * .34, s * .85))));
+      sillMoss.instanceMatrix.needsUpdate = true;
+      sillMoss.computeBoundingSphere();
+      exterior.add(sillMoss);
+      // Leaf litter under the canopy so the trunk stands in its own ground.
+      for (const [dx, dz, r] of [[0, 0, 1.55], [.9, -.7, .95], [-.7, .8, .8]] as const) {
+        const litter = new THREE.Mesh(litterGeo, litterMat);
+        litter.rotation.x = -Math.PI / 2;
+        litter.scale.setScalar(r);
+        const lx = rig.treeBase.x + dx, lz = rig.treeBase.z + dz;
+        litter.position.set(lx, terrainHeight(lx, lz) + .035, lz);
+        litter.name = "bunker-leaf-litter-" + b.id;
+        litter.receiveShadow = true;
+        exterior.add(litter);
+      }
+      // Roots gripping the slope, and a fallen log beside the trunk.
+      for (let i = 0; i < 5; i++) {
+        const a = i / 5 * Math.PI * 2 + .5;
+        const ex = rig.treeBase.x + Math.cos(a) * 1.15, ez = rig.treeBase.z + Math.sin(a) * 1.15;
+        exterior.add(limb(
+          new THREE.Vector3(rig.treeBase.x, rig.treeBase.y + .32, rig.treeBase.z),
+          new THREE.Vector3(ex, terrainHeight(ex, ez) - .06, ez), branchGeo, barkMat));
+      }
+      const logA = new THREE.Vector3(rig.treeBase.x + .5, 0, rig.treeBase.z + 1.45);
+      const logB = new THREE.Vector3(rig.treeBase.x + 2.1, 0, rig.treeBase.z + .75);
+      logA.y = terrainHeight(logA.x, logA.z) + .16;
+      logB.y = terrainHeight(logB.x, logB.z) + .16;
+      exterior.add(limb(logA, logB, trunkGeo, barkMat));
+    }
     const segments = new THREE.InstancedMesh(vineSegGeo, vineMat, VINE_SEGMENTS);
     segments.name = "bunker-vine-" + b.id;
     segments.frustumCulled = false;
@@ -366,17 +509,17 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     const skin = b.id === "listening-room" ? listeningSkin : lockerSkin;
     const shell = new THREE.Mesh(shellGeo, skin.wall); shell.name = "bunker-shell-" + b.id; shell.receiveShadow = true;
     room.add(shell); keep(shellGeo);
-    // Doorway frame: steel jambs, lintel and threshold square the opening against
-    // the west wall and cover every liner/wall seam, so the passage reads as a
-    // framed blast doorway rather than a raw cut with sky leaking at the edges.
-    const frameGeo = merge([
-      slab(rm.x0 - .06, rm.x0 + .08, rm.floorY, tn.roofY + .06, tn.z0 - .13, tn.z0 + .02),
-      slab(rm.x0 - .06, rm.x0 + .08, rm.floorY, tn.roofY + .06, tn.z1 - .02, tn.z1 + .13),
-      slab(rm.x0 - .06, rm.x0 + .08, tn.roofY - .02, tn.roofY + .13, tn.z0 - .13, tn.z1 + .13),
-    ]);
+    // Doorway: shallow steel trim on the west wall, reveal tube sealing the
+    // passage, flush threshold — one overlapping assembly, no raw cut and
+    // no slit for sky or lit wall to leak through at oblique angles.
+    // Frame trim plus the reveal tube that seals liner-to-wall-to-frame:
+    // overlapping steel, no exact-fit seams for parallax to open up.
+    const frameGeo = merge([...portal.frame, ...portal.reveal].map((q) =>
+      slab(q.x0, q.x1, q.y0, q.y1, q.z0, q.z1)));
     const frame = new THREE.Mesh(frameGeo, steel); frame.name = "bunker-door-frame-" + b.id;
     frame.castShadow = frame.receiveShadow = true; room.add(frame); keep(frameGeo);
-    const thresholdGeo = keep(slab(rm.x0 - .34, rm.x0 + .2, rm.floorY - .015, rm.floorY + .03, tn.z0 + .01, tn.z1 - .01));
+    const th = portal.threshold;
+    const thresholdGeo = keep(slab(th.x0, th.x1, th.y0, th.y1, th.z0, th.z1));
     const threshold = new THREE.Mesh(thresholdGeo, rust); threshold.name = "bunker-threshold-" + b.id;
     threshold.receiveShadow = true; room.add(threshold);
     // A bulkhead lamp in the tunnel: the passage has depth and a lit floor
@@ -839,6 +982,10 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     },
     update(elapsed: number) {
       for (const v of vines.values()) layoutVine(v, elapsed);
+      for (const sw of swayGroups) {
+        sw.group.rotation.x = Math.sin(elapsed * .7 + sw.phase) * .035;
+        sw.group.rotation.z = Math.cos(elapsed * .55 + sw.phase) * .03;
+      }
       fallTex.offset.y = elapsed * .9;
       foam.scale.setScalar(1 + Math.sin(elapsed * 2.3) * .06);
       if (active === "listening-room" && turntable) turntable.rotation.y = -elapsed * 3.49;
