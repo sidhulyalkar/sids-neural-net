@@ -177,7 +177,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
   const lockerMats = new Map<string, THREE.MeshStandardMaterial>();
   type VineState = {
     rig: ReturnType<typeof bunkerVineRig>;
-    segments: THREE.Mesh[]; leaves: THREE.InstancedMesh;
+    segments: THREE.InstancedMesh; leaves: THREE.InstancedMesh;
     hand: THREE.Vector3 | null; tail: THREE.Vector3 | null;
     releasedAt: number; releaseFrom: THREE.Vector3 | null; phase: number;
   };
@@ -321,27 +321,28 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     tree.add(limb(crown, pivot, branchGeo, barkMat));
     tree.add(limb(crown, new THREE.Vector3(crown.x + 1.15, crown.y + .75, crown.z + .9), branchGeo, barkMat));
     const canopySeed = rng(b.z * -31);
+    const canopy = new THREE.InstancedMesh(canopyGeo, canopyMats[0], 6);
+    canopy.name = "bunker-vine-canopy-" + b.id;
+    canopy.castShadow = true;
     for (let i = 0; i < 6; i++) {
-      const blob = new THREE.Mesh(canopyGeo, canopyMats[i % canopyMats.length]);
       const along = i / 5;
-      blob.position.set(
-        crown.x + (pivot.x - crown.x) * along * .55 + (canopySeed() - .5) * 1.1,
-        crown.y + .45 + canopySeed() * .8 - along * .35,
-        crown.z + (pivot.z - crown.z) * along * .55 + (canopySeed() - .5) * 1.2);
       const r = 1.05 - along * .4 + canopySeed() * .3;
-      blob.scale.set(r * 1.25, r * .72, r);
-      blob.rotation.set(canopySeed() * 3, canopySeed() * 3, canopySeed() * 3);
-      blob.castShadow = true;
-      tree.add(blob);
+      canopy.setMatrixAt(i, new THREE.Matrix4().compose(
+        new THREE.Vector3(
+          crown.x + (pivot.x - crown.x) * along * .55 + (canopySeed() - .5) * 1.1,
+          crown.y + .45 + canopySeed() * .8 - along * .35,
+          crown.z + (pivot.z - crown.z) * along * .55 + (canopySeed() - .5) * 1.2),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(canopySeed() * 3, canopySeed() * 3, canopySeed() * 3)),
+        new THREE.Vector3(r * 1.25, r * .72, r)));
     }
+    canopy.instanceMatrix.needsUpdate = true;
+    canopy.computeBoundingSphere();
+    tree.add(canopy);
     exterior.add(tree);
-    const segments: THREE.Mesh[] = [];
-    for (let i = 0; i < VINE_SEGMENTS; i++) {
-      const seg = new THREE.Mesh(vineSegGeo, vineMat);
-      seg.name = "bunker-vine-" + b.id;
-      seg.frustumCulled = false;
-      exterior.add(seg); segments.push(seg);
-    }
+    const segments = new THREE.InstancedMesh(vineSegGeo, vineMat, VINE_SEGMENTS);
+    segments.name = "bunker-vine-" + b.id;
+    segments.frustumCulled = false;
+    exterior.add(segments);
     const leaves = new THREE.InstancedMesh(leafGeo, leafMat, VINE_LEAVES);
     leaves.name = "bunker-vine-leaves-" + b.id;
     leaves.frustumCulled = false;
@@ -777,14 +778,17 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       points.push(pt);
     }
     for (let i = 0; i < VINE_SEGMENTS; i++) {
-      const a = points[i], b2 = points[i + 1], seg = v.segments[i];
+      const a = points[i], b2 = points[i + 1];
       vC.copy(b2).sub(a);
       const len = Math.max(.001, vC.length());
       const radius = .045 - .02 * (i / VINE_SEGMENTS);
-      seg.position.copy(a).addScaledVector(vC, .5);
-      seg.scale.set(radius, len * 1.04, radius);
-      seg.quaternion.setFromUnitVectors(UP, vC.normalize());
+      vM.compose(
+        vA.copy(a).addScaledVector(vC, .5),
+        vQ.setFromUnitVectors(UP, vC.normalize()),
+        vS.set(radius, len * 1.04, radius));
+      v.segments.setMatrixAt(i, vM);
     }
+    v.segments.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < VINE_LEAVES; i++) {
       const t = (i + .5) / VINE_LEAVES;
       const idx = Math.min(VINE_SEGMENTS, Math.floor(t * VINE_SEGMENTS));

@@ -1091,8 +1091,8 @@ export function createWorld(
     const laneCenter = 7 + Math.sin((z + 60) * 0.13) * 7;
     const inArcadeCaveCorridor =
       Math.abs(x - ARCADE_CAVE.entrance.x) <
-        caveHalfWidth(z) + 2.6 &&
-      z > ARCADE_CAVE.entrance.z - 3 &&
+        caveHalfWidth(z) + 3.6 &&
+      z > ARCADE_CAVE.entrance.z - 8 &&
       z < ARCADE_CAVE.wall.z + 4;
     if (
       sportClearance({x,z}) ||
@@ -1692,13 +1692,30 @@ export function createWorld(
     ];
   });
   mesh(geo(ringSurface(shellRings)),detailCavernStone(mat("#b5aca0",{side:THREE.DoubleSide,flatShading:false})),[0,0,0],[1,1,1]);
-  for(const side of [-1,1]){
-    const shoulderRings=shellRings.map((ring)=>{
-      const z=ring[0].z,w=caveHalfWidth(z),top=ring[3].y;
-      return [new THREE.Vector3(16,top+.18,z),new THREE.Vector3(16+side*(w+1),Math.max(top+.32,mountainSurfaceHeight(16+side*(w+1),z)),z),new THREE.Vector3(16+side*(w+5),terrainHeight(16+side*(w+5),z),z)];
+  // Portal collar: one carved-rock headwall assembly seals the seam where
+  // the tunnel shell meets the heightfield mountain. The inner ring is the
+  // shell's own arch profile, proud of the slope; the mid ring flares out
+  // and back into the mountain; the outer ring is buried below the terrain
+  // surface at every point, so the overlap is solid from every angle —
+  // no patch slabs, no see-through seams, no sky through the hillside.
+  // (The old grey shoulder ribbons sampled the terrain at two points and
+  // cut straight across it, which is exactly where the gaps showed.)
+  const archProfile=shellRings[0];
+  const collarRing=(xScale:number,yScale:number,z:number,bury:boolean)=>
+    archProfile.map((pt)=>{
+      const x=16+(pt.x-16)*xScale;
+      let y=arcadeY+(pt.y-arcadeY)*yScale;
+      if(bury)y=Math.min(y,terrainHeight(x,z)-.35);
+      return new THREE.Vector3(x,Math.max(y,arcadeY-.55),z);
     });
-    mesh(geo(ringSurface(shoulderRings)),mat("#969b94",{side:THREE.DoubleSide,flatShading:false}),[0,0,0],[1,1,1]);
-  }
+  const portalCollar=mesh(geo(ringSurface([
+    collarRing(1.02,1.02,arcade.z-.55,false),
+    collarRing(1.38,1.34,arcade.z+1.6,false),
+    collarRing(1.85,1.7,arcade.z+3.4,true),
+  ])),detailCavernStone(mat("#8d8a76",{side:THREE.DoubleSide,flatShading:true})),[0,0,0],[1,1,1]);
+  portalCollar.name="arcade-portal-collar";
+  portalCollar.castShadow=portalCollar.receiveShadow=true;
+  canvas.dataset.arcadePortalCollar="sealed";
   const arcadeFloorRings=shellRings.map(ring=>{
     const z=ring[0].z,w=caveHalfWidth(z)-.14,y=arcadeCaveFloorHeight({x:16,z})-.08;
     return [new THREE.Vector3(16-w,y,z),new THREE.Vector3(16+w,y,z)];
@@ -1716,10 +1733,13 @@ export function createWorld(
   // Lightweight carved sign on the SOUTH face of the mouth. Everything
   // starts above player height, so there is no arch collision or visual wall
   // hiding the entrance. Use the same pixel alphabet as the game-wall art.
-  const signY=arcadeCaveFloorHeight(ARCADE_CAVE.entrance)+4.25;
-  const signZ=ARCADE_GATE.sign.z+3.20;
+  const signY=arcadeCaveFloorHeight(ARCADE_CAVE.entrance)+4.85;
+  const signZ=arcade.z-.85;
   mesh(boxGeo,arcadeBasalt,
     [ARCADE_GATE.sign.x,signY,signZ],[3.55,.85,.18]);
+  // Brackets bolt the sign to the portal collar behind it: mounted, not floating.
+  for(const dx of [-1.3,1.3])
+    mesh(boxGeo,arcadeBasalt,[ARCADE_GATE.sign.x+dx,signY,signZ+.55],[.12,.12,1.15]);
   const arcadeWord="ARCADE";
   const signFont:Record<string,string[]>={
     A:["010","101","111","101","101"],
@@ -1746,30 +1766,19 @@ export function createWorld(
   });
   const arcadeSign=instances(boxGeo,arcadeEmber,signPixels,false);
   arcadeSign.name="arcade-cavern-readable-sign";
-  // The mountain surface is a heightfield: a flat, bright slope at the
-  // throat can read as a solid wall from outside even though the underground
-  // navigation layer is genuinely open. A front-facing dark cave mouth acts as
-  // a visual shadow transition, not a solid or a gameplay collider.
-  const mouthShape=new THREE.Shape();
-  mouthShape.moveTo(-3.05,.08);
-  mouthShape.lineTo(3.05,.08);
-  mouthShape.lineTo(3.05,2.1);
-  mouthShape.bezierCurveTo(3.05,4.75,-3.05,4.75,-3.05,2.1);
-  mouthShape.lineTo(-3.05,.08);
-  const shadowGeo=geo(new THREE.ShapeGeometry(mouthShape,20));
-  const shadowMat=mat("#111d22",{
-    side:THREE.FrontSide,transparent:true,opacity:.86,
-    depthWrite:false,roughness:1,
-  });
-  const mouthShadow=mesh(shadowGeo,shadowMat,
-    [arcade.x,arcadeY+.10,arcade.z-.80],[1,1,1]);
-  // ShapeGeometry faces +Z; rotate the face toward visitors approaching
-  // from -Z, while keeping the underside invisible once walking inside.
-  mouthShadow.rotation.y=Math.PI;
-  mouthShadow.castShadow=false;mouthShadow.receiveShadow=false;
-  mouthShadow.name="arcade-cavern-unblocked-shadow-mouth";
-  // Its visible dark void has no collision representation.
-  canvas.dataset.arcadePortalVisual="open-dark-arch";
+  // No fake black-void mouth: the real shell interior shows through the
+  // collar arch, lit by a warm throat light so the passage has depth and
+  // shape from outside. Ember studs trace the arch rim.
+  const throatLight=new THREE.PointLight("#ffb46b",6,13,1.8);
+  throatLight.position.set(16,arcadeY+3.4,arcade.z+2.6);
+  scene.add(throatLight);
+  const archStuds:Instance[]=archProfile.map((pt)=>({
+    x:16+(pt.x-16)*1.04,y:arcadeY+(pt.y-arcadeY)*1.04,z:arcade.z-.68,
+    sx:.15,sy:.15,sz:.08,
+  }));
+  const archTrim=instances(boxGeo,arcadeEmber,archStuds,false);
+  archTrim.name="arcade-portal-arch-trim";
+  canvas.dataset.arcadePortalVisual="open-arch-collar";
   canvas.dataset.arcadeWayfinding="cave-mouth-sign";
   canvas.dataset.arcadeTrailMarkers="0";
   canvas.dataset.arcadeWayfindingSign=arcadeWord;
