@@ -411,7 +411,7 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
         ? document.activeElement
         : null;
     setPanel(value);
-  }, [setPanel, router]);
+  }, [setPanel]);
   const onWorldInteract=useCallback((id:string)=>{
     if(id.startsWith("gallery-paper:")){
       const index=Number(id.slice("gallery-paper:".length));
@@ -476,9 +476,12 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
   // shared and survives reload; ?bunker= deep links are preserved.
   useEffect(() => {
     const initial = new URLSearchParams(window.location.search).get("panel");
-    if (initial) { setEnabled(true); setEntered(true); setPanel(initial); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!initial) return;
+    const frame = requestAnimationFrame(() => {
+      setEnabled(true); setEntered(true); setPanel(initial);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [setPanel]);
   useEffect(() => {
     const url = new URL(window.location.href);
     if (panel) url.searchParams.set("panel", panel);
