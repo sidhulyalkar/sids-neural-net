@@ -1,0 +1,583 @@
+{
+  "schemaVersion": 1,
+  "sourceArchiveSha": "3091ab6cf8cf430f65281dd18238c93bb6f59fc7",
+  "status": "editorial-proposals-not-world-placement",
+  "plans": [
+    {
+      "archiveId": "aeolid-nudibranch",
+      "regionId": "coast",
+      "family": "nudibranch",
+      "microhabitat": "sheltered submerged rock",
+      "behavior": "slow crawl",
+      "visualCue": "cerata; group scope"
+    },
+    {
+      "archiveId": "american-alligator",
+      "regionId": "rainforest",
+      "family": "crocodilian",
+      "microhabitat": "separate freshwater wetland pocket",
+      "behavior": "bask, swim",
+      "visualCue": "broad rounded snout"
+    },
+    {
+      "archiveId": "american-black-bear",
+      "regionId": "grove",
+      "family": "ursid",
+      "microhabitat": "forest edge away from trail",
+      "behavior": "browse, slow walk",
+      "visualCue": "rounded ears, heavy shoulders"
+    },
+    {
+      "archiveId": "american-bullfrog",
+      "regionId": "waterfall",
+      "family": "frog",
+      "microhabitat": "separate downstream freshwater pocket",
+      "behavior": "rest, swim",
+      "visualCue": "robust body, large hindlegs"
+    },
+    {
+      "archiveId": "american-crocodile",
+      "regionId": "rainforest",
+      "family": "crocodilian",
+      "microhabitat": "separate brackish estuary pocket",
+      "behavior": "bask, swim",
+      "visualCue": "narrower tapered snout"
+    },
+    {
+      "archiveId": "american-pika",
+      "regionId": "mountain",
+      "family": "lagomorph",
+      "microhabitat": "existing talus pockets",
+      "behavior": "idle, short hops",
+      "visualCue": "round ears, compact body"
+    },
+    {
+      "archiveId": "american-white-pelican",
+      "regionId": "waterfall",
+      "family": "pelican",
+      "microhabitat": "large downstream open water pocket",
+      "behavior": "swim, glide",
+      "visualCue": "white body, large pouch"
+    },
+    {
+      "archiveId": "bald-eagle",
+      "regionId": "grove",
+      "family": "raptor",
+      "microhabitat": "high canopy overlooking open water",
+      "behavior": "perch, soar",
+      "visualCue": "white adult head and tail, broad wings"
+    },
+    {
+      "archiveId": "banana-slug",
+      "regionId": "grove",
+      "family": "gastropod",
+      "microhabitat": "damp forest litter",
+      "behavior": "creep",
+      "visualCue": "elongated body, tentacles"
+    },
+    {
+      "archiveId": "black-crowned-night-heron",
+      "regionId": "rainforest",
+      "family": "wader",
+      "microhabitat": "sheltered wetland margin",
+      "behavior": "stand, stalk",
+      "visualCue": "stocky neck, dark crown"
+    },
+    {
+      "archiveId": "black-oystercatcher",
+      "regionId": "coast",
+      "family": "shorebird",
+      "microhabitat": "rocky intertidal margin",
+      "behavior": "walk, probe",
+      "visualCue": "dark body, long orange-red bill"
+    },
+    {
+      "archiveId": "black-phoebe",
+      "regionId": "waterfall",
+      "family": "perching-bird",
+      "microhabitat": "branch above open water",
+      "behavior": "perch, short sally",
+      "visualCue": "dark head and pale belly"
+    },
+    {
+      "archiveId": "black-spiny-tailed-iguana",
+      "regionId": "rainforest",
+      "family": "lizard",
+      "microhabitat": "sunlit rocks and tree margins",
+      "behavior": "bask, crawl",
+      "visualCue": "spiny banded tail"
+    },
+    {
+      "archiveId": "blue-whale",
+      "regionId": "south-shore",
+      "family": "cetacean",
+      "microhabitat": "offshore deep-water corridor",
+      "behavior": "surface, cruise",
+      "visualCue": "long streamlined body, small dorsal fin"
+    },
+    {
+      "archiveId": "brittle-star",
+      "regionId": "coast",
+      "family": "brittle-star",
+      "microhabitat": "under sheltered submerged rocks",
+      "behavior": "arm movement",
+      "visualCue": "thin articulated arms, distinct disc"
+    },
+    {
+      "archiveId": "brown-pelican",
+      "regionId": "coast",
+      "family": "pelican",
+      "microhabitat": "open coast and rocks",
+      "behavior": "glide, rest",
+      "visualCue": "long bill and pouch, brown body"
+    },
+    {
+      "archiveId": "by-the-wind-sailor",
+      "regionId": "coast",
+      "family": "surface-colony",
+      "microhabitat": "sheltered surface drift patch",
+      "behavior": "drift",
+      "visualCue": "floating oval body, sail"
+    },
+    {
+      "archiveId": "california-mussel",
+      "regionId": "coast",
+      "family": "bivalve",
+      "microhabitat": "rocky intertidal bed",
+      "behavior": "subtle valve motion",
+      "visualCue": "clustered dark shells"
+    },
+    {
+      "archiveId": "california-scrub-jay",
+      "regionId": "grove",
+      "family": "perching-bird",
+      "microhabitat": "oak-like scrub edge",
+      "behavior": "hop, perch",
+      "visualCue": "blue upperparts, pale underside"
+    },
+    {
+      "archiveId": "california-sea-lion",
+      "regionId": "coast",
+      "family": "pinniped",
+      "microhabitat": "rock haulout and nearby water",
+      "behavior": "rest, swim",
+      "visualCue": "external ears, long foreflippers"
+    },
+    {
+      "archiveId": "canada-goose",
+      "regionId": "waterfall",
+      "family": "waterfowl",
+      "microhabitat": "grassy downstream bank",
+      "behavior": "graze, paddle",
+      "visualCue": "black neck, white cheek patch"
+    },
+    {
+      "archiveId": "cape-spiny-tailed-iguana",
+      "regionId": "desert",
+      "family": "lizard",
+      "microhabitat": "Baja-inspired warm rocky scrub",
+      "behavior": "bask, crawl",
+      "visualCue": "spiny tail, robust body"
+    },
+    {
+      "archiveId": "chipmunk",
+      "regionId": "mountain",
+      "family": "small-rodent",
+      "microhabitat": "talus margin",
+      "behavior": "scurry, perch",
+      "visualCue": "longitudinal stripes"
+    },
+    {
+      "archiveId": "chiton",
+      "regionId": "coast",
+      "family": "chiton",
+      "microhabitat": "wet intertidal rock",
+      "behavior": "slow creep",
+      "visualCue": "eight overlapping shell plates"
+    },
+    {
+      "archiveId": "common-raven",
+      "regionId": "desert",
+      "family": "perching-bird",
+      "microhabitat": "rocky perch away from bike path",
+      "behavior": "perch, soar",
+      "visualCue": "heavy bill, wedge tail"
+    },
+    {
+      "archiveId": "cormorant",
+      "regionId": "coast",
+      "family": "diving-bird",
+      "microhabitat": "coastal rocks near deep water",
+      "behavior": "rest, dive",
+      "visualCue": "long neck, hooked bill"
+    },
+    {
+      "archiveId": "elk",
+      "regionId": "mountain",
+      "family": "cervid",
+      "microhabitat": "open lower alpine meadow",
+      "behavior": "graze, walk",
+      "visualCue": "long legs, pale rump"
+    },
+    {
+      "archiveId": "giant-green-anemone",
+      "regionId": "coast",
+      "family": "anemone",
+      "microhabitat": "submerged temperate tide pool",
+      "behavior": "tentacle sway",
+      "visualCue": "broad disc, green tentacles"
+    },
+    {
+      "archiveId": "gold-dust-day-gecko",
+      "regionId": "rainforest",
+      "family": "gecko",
+      "microhabitat": "tropical trunk and broad leaves",
+      "behavior": "climb, pause",
+      "visualCue": "toe pads, green body"
+    },
+    {
+      "archiveId": "gopher-snake",
+      "regionId": "desert",
+      "family": "snake",
+      "microhabitat": "warm brush and rock cover",
+      "behavior": "slither, rest",
+      "visualCue": "blotched body, tapered tail"
+    },
+    {
+      "archiveId": "gray-fox",
+      "regionId": "grove",
+      "family": "canid",
+      "microhabitat": "brushy woodland margin",
+      "behavior": "trot, pause",
+      "visualCue": "grizzled back, dark tail stripe"
+    },
+    {
+      "archiveId": "great-blue-heron",
+      "regionId": "waterfall",
+      "family": "wader",
+      "microhabitat": "downstream pool edge",
+      "behavior": "stand, stalk",
+      "visualCue": "long neck, blue-gray body"
+    },
+    {
+      "archiveId": "great-egret",
+      "regionId": "waterfall",
+      "family": "wader",
+      "microhabitat": "quiet downstream shallows",
+      "behavior": "stand, stalk",
+      "visualCue": "white plumage, long neck"
+    },
+    {
+      "archiveId": "great-kiskadee",
+      "regionId": "rainforest",
+      "family": "perching-bird",
+      "microhabitat": "open canopy edge near water",
+      "behavior": "perch, sally",
+      "visualCue": "yellow belly, striped head"
+    },
+    {
+      "archiveId": "green-basilisk",
+      "regionId": "rainforest",
+      "family": "lizard",
+      "microhabitat": "stream bank and low branches",
+      "behavior": "perch, run",
+      "visualCue": "crest, long hindlimbs"
+    },
+    {
+      "archiveId": "green-sea-turtle",
+      "regionId": "lagoon",
+      "family": "marine-turtle",
+      "microhabitat": "shallow reef and seagrass",
+      "behavior": "swim, graze",
+      "visualCue": "flattened shell, flippers"
+    },
+    {
+      "archiveId": "grizzly-bear",
+      "regionId": "mountain",
+      "family": "ursid",
+      "microhabitat": "remote subalpine meadow",
+      "behavior": "distant foraging",
+      "visualCue": "shoulder hump, dished profile"
+    },
+    {
+      "archiveId": "house-finch",
+      "regionId": "grove",
+      "family": "perching-bird",
+      "microhabitat": "sunny shrub edge",
+      "behavior": "perch, forage",
+      "visualCue": "conical bill, streaked belly"
+    },
+    {
+      "archiveId": "humpback-whale",
+      "regionId": "south-shore",
+      "family": "cetacean",
+      "microhabitat": "offshore deep-water corridor",
+      "behavior": "surface, cruise",
+      "visualCue": "long pectoral fins, knobbly head"
+    },
+    {
+      "archiveId": "killdeer",
+      "regionId": "waterfall",
+      "family": "shorebird",
+      "microhabitat": "open gravel downstream edge",
+      "behavior": "run, pause",
+      "visualCue": "double breast band"
+    },
+    {
+      "archiveId": "long-spined-urchin",
+      "regionId": "lagoon",
+      "family": "urchin",
+      "microhabitat": "reef crevice",
+      "behavior": "subtle spine motion",
+      "visualCue": "long thin radial spines"
+    },
+    {
+      "archiveId": "mallard",
+      "regionId": "waterfall",
+      "family": "waterfowl",
+      "microhabitat": "quiet freshwater pool",
+      "behavior": "paddle, dabble",
+      "visualCue": "duck bill, compact body"
+    },
+    {
+      "archiveId": "monarch",
+      "regionId": "grove",
+      "family": "butterfly",
+      "microhabitat": "sunny flower-rich meadow edge",
+      "behavior": "flutter, land",
+      "visualCue": "orange black wing pattern"
+    },
+    {
+      "archiveId": "mountain-goat",
+      "regionId": "mountain",
+      "family": "caprid",
+      "microhabitat": "rocky ledges outside ski routes",
+      "behavior": "climb, stand",
+      "visualCue": "white coat, short dark horns"
+    },
+    {
+      "archiveId": "mule-deer",
+      "regionId": "grove",
+      "family": "cervid",
+      "microhabitat": "woodland clearing",
+      "behavior": "browse, alert pause",
+      "visualCue": "large ears, distinct tail"
+    },
+    {
+      "archiveId": "newt",
+      "regionId": "waterfall",
+      "family": "salamander",
+      "microhabitat": "sheltered shallow sidepool separate from bullfrog",
+      "behavior": "crawl, swim",
+      "visualCue": "slender body, flexible tail; genus scope"
+    },
+    {
+      "archiveId": "northern-cardinal",
+      "regionId": "grove",
+      "family": "perching-bird",
+      "microhabitat": "composite eastern woodland pocket",
+      "behavior": "perch, hop",
+      "visualCue": "crest, heavy bill"
+    },
+    {
+      "archiveId": "ochre-sea-star",
+      "regionId": "coast",
+      "family": "sea-star",
+      "microhabitat": "rocky intertidal pool",
+      "behavior": "slow creep",
+      "visualCue": "five robust arms, textured surface"
+    },
+    {
+      "archiveId": "octopus",
+      "regionId": "canyon",
+      "family": "cephalopod",
+      "microhabitat": "temperate rocky crevice",
+      "behavior": "crawl, retreat",
+      "visualCue": "eight arms, flexible mantle"
+    },
+    {
+      "archiveId": "opalescent-nudibranch",
+      "regionId": "coast",
+      "family": "nudibranch",
+      "microhabitat": "sheltered submerged rock",
+      "behavior": "slow crawl",
+      "visualCue": "elongated body, cerata"
+    },
+    {
+      "archiveId": "pink-whipray",
+      "regionId": "lagoon",
+      "family": "ray",
+      "microhabitat": "sandy shallow reef margin",
+      "behavior": "glide, rest",
+      "visualCue": "disc body, long whip tail"
+    },
+    {
+      "archiveId": "red-eared-slider",
+      "regionId": "waterfall",
+      "family": "freshwater-turtle",
+      "microhabitat": "separate quiet pond with basking log",
+      "behavior": "bask, swim",
+      "visualCue": "red head marking, domed shell"
+    },
+    {
+      "archiveId": "red-eyed-tree-frog",
+      "regionId": "rainforest",
+      "family": "frog",
+      "microhabitat": "leaf above wet forest floor",
+      "behavior": "climb, rest",
+      "visualCue": "large red eyes, toe pads"
+    },
+    {
+      "archiveId": "red-fox",
+      "regionId": "mountain",
+      "family": "canid",
+      "microhabitat": "lower mountain scrub",
+      "behavior": "trot, sniff",
+      "visualCue": "long brush tail, pointed ears"
+    },
+    {
+      "archiveId": "red-masked-parakeet",
+      "regionId": "coast",
+      "family": "parrot",
+      "microhabitat": "coastal woodland pocket",
+      "behavior": "perch, fly",
+      "visualCue": "green body, red face"
+    },
+    {
+      "archiveId": "red-shouldered-hawk",
+      "regionId": "grove",
+      "family": "raptor",
+      "microhabitat": "wooded stream edge",
+      "behavior": "perch, glide",
+      "visualCue": "barred wings, reddish shoulders"
+    },
+    {
+      "archiveId": "red-tailed-hawk",
+      "regionId": "grove",
+      "family": "raptor",
+      "microhabitat": "open woodland edge",
+      "behavior": "perch, circle",
+      "visualCue": "broad wings, adult reddish tail"
+    },
+    {
+      "archiveId": "sally-lightfoot-crab",
+      "regionId": "lagoon",
+      "family": "crab",
+      "microhabitat": "warm rocky splash zone",
+      "behavior": "scuttle, pause",
+      "visualCue": "flattened carapace, long legs"
+    },
+    {
+      "archiveId": "scarlet-macaw",
+      "regionId": "rainforest",
+      "family": "parrot",
+      "microhabitat": "high canopy and clear flyway",
+      "behavior": "perch, fly",
+      "visualCue": "long tail, red yellow blue plumage"
+    },
+    {
+      "archiveId": "sea-lemon",
+      "regionId": "coast",
+      "family": "nudibranch",
+      "microhabitat": "submerged rocky tide pool",
+      "behavior": "slow crawl",
+      "visualCue": "rounded mantle, dorsal gill plume"
+    },
+    {
+      "archiveId": "sloth",
+      "regionId": "rainforest",
+      "family": "arboreal-mammal",
+      "microhabitat": "canopy branch",
+      "behavior": "slow reach, hang",
+      "visualCue": "curved claws, long limbs"
+    },
+    {
+      "archiveId": "snowy-egret",
+      "regionId": "coast",
+      "family": "wader",
+      "microhabitat": "sheltered tidal shallows",
+      "behavior": "stalk, step",
+      "visualCue": "dark bill, yellow feet"
+    },
+    {
+      "archiveId": "starburst-anemone",
+      "regionId": "coast",
+      "family": "anemone",
+      "microhabitat": "sunlit shallow temperate pool",
+      "behavior": "tentacle sway",
+      "visualCue": "radiating disc markings"
+    },
+    {
+      "archiveId": "strawberry-poison-frog",
+      "regionId": "rainforest",
+      "family": "frog",
+      "microhabitat": "humid leaf litter",
+      "behavior": "short hop, idle",
+      "visualCue": "compact body, reference coloration"
+    },
+    {
+      "archiveId": "tarantula",
+      "regionId": "desert",
+      "family": "arachnid",
+      "microhabitat": "rocky sheltered ground",
+      "behavior": "walk, pause",
+      "visualCue": "eight legs, hairy silhouette"
+    },
+    {
+      "archiveId": "tiger-butterfly",
+      "regionId": "rainforest",
+      "family": "butterfly",
+      "microhabitat": "sunlit tropical clearing",
+      "behavior": "flutter, land",
+      "visualCue": "reference wing pattern; family scope"
+    },
+    {
+      "archiveId": "toucan",
+      "regionId": "rainforest",
+      "family": "toucan",
+      "microhabitat": "canopy branch",
+      "behavior": "perch, hop",
+      "visualCue": "oversized bill; retain genus scope"
+    },
+    {
+      "archiveId": "western-gull",
+      "regionId": "coast",
+      "family": "gull",
+      "microhabitat": "coastal rocks away from sports",
+      "behavior": "walk, glide",
+      "visualCue": "gray mantle, heavy bill"
+    },
+    {
+      "archiveId": "wild-turkey",
+      "regionId": "grove",
+      "family": "ground-bird",
+      "microhabitat": "open forest understory",
+      "behavior": "walk, forage",
+      "visualCue": "fan tail, bare head"
+    },
+    {
+      "archiveId": "woolly-bear",
+      "regionId": "grove",
+      "family": "caterpillar",
+      "microhabitat": "meadow ground vegetation",
+      "behavior": "crawl",
+      "visualCue": "bristly segmented body; group scope"
+    },
+    {
+      "archiveId": "yellow-spotted-millipede",
+      "regionId": "grove",
+      "family": "myriapod",
+      "microhabitat": "damp forest litter",
+      "behavior": "crawl",
+      "visualCue": "segmented body, paired yellow markings"
+    },
+    {
+      "archiveId": "zebra-dove",
+      "regionId": "rainforest",
+      "family": "ground-bird",
+      "microhabitat": "open tropical understory",
+      "behavior": "walk, forage",
+      "visualCue": "slender body, fine barring"
+    }
+  ]
+}

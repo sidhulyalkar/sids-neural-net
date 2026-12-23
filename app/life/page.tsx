@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
 import { Mountain, Gamepad2, Utensils, Tv, Waves, Dog, Heart, Flame } from 'lucide-react';
 import { ComicSectionLayout } from '@/components/neural-atlas/ComicSectionLayout';
 
@@ -31,6 +32,26 @@ export default function LifePage() {
       title="life"
     >
       <div className="max-w-3xl space-y-8">
+        <Link href="/twin" className="block rounded-xl border border-cyan/30 bg-cyan/[.035] p-5 hover:border-cyan/60">
+          <span className="font-mono text-xs uppercase tracking-wider text-cyan">Personal research / Living Twin</span>
+          <h2 className="mt-2 text-xl text-text-primary">Brain, body and shared adventures</h2>
+          <p className="mt-2 text-sm text-text-secondary">Explore the neural observatory and the research behind movement, behavior and life with Shasta.</p>
+        </Link>
+        {/* Travels */}
+        <Link
+          href="/travel"
+          className="node-shell group flex items-center justify-between gap-4 p-5 transition hover:border-cyan/30"
+        >
+          <span>
+            <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/60">the story so far</span>
+            <span className="mt-1 block text-lg font-light tracking-tight text-text-primary">Travels</span>
+            <span className="mt-1 block text-sm text-text-secondary">
+              Every trip and the places I have lived, from San Diego to Vietnam, on a globe.
+            </span>
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-text-secondary transition group-hover:text-cyan">enter →</span>
+        </Link>
+
         {/* Shasta Section */}
         <section className="node-shell p-5">
           <div className="flex flex-col sm:flex-row gap-5">
@@ -52,6 +73,51 @@ export default function LifePage() {
             </div>
           </div>
         </section>
+
+        {/* Travels */}
+        <Link
+          href="/travel"
+          className="node-shell group flex items-center justify-between gap-4 p-5 transition hover:border-cyan/30"
+        >
+          <span>
+            <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/60">the story so far</span>
+            <span className="mt-1 block text-lg font-light tracking-tight text-text-primary">Travels</span>
+            <span className="mt-1 block text-sm text-text-secondary">
+              Every trip and the places I have lived, from San Diego to Vietnam, on a globe.
+            </span>
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-text-secondary transition group-hover:text-cyan">enter →</span>
+        </Link>
+
+        {/* Concerts */}
+        <Link
+          href="/concerts"
+          className="node-shell group flex items-center justify-between gap-4 p-5 transition hover:border-cyan/30"
+        >
+          <span>
+            <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/60">set log</span>
+            <span className="mt-1 block text-lg font-light tracking-tight text-text-primary">Concerts</span>
+            <span className="mt-1 block text-sm text-text-secondary">
+              Every show and every artist, from EDC and Electric Zoo to Houston club nights.
+            </span>
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-text-secondary transition group-hover:text-cyan">enter →</span>
+        </Link>
+
+        {/* Lineups */}
+        <Link
+          href="/lineups"
+          className="node-shell group flex items-center justify-between gap-4 p-5 transition hover:border-cyan/30"
+        >
+          <span>
+            <span className="block font-mono text-[9px] uppercase tracking-[0.2em] text-cyan/60">one festival a year</span>
+            <span className="mt-1 block text-lg font-light tracking-tight text-text-primary">Lineups</span>
+            <span className="mt-1 block text-sm text-text-secondary">
+              A flyer for every year of my listening since 2014, from Spotify Wrapped and the songs I saved.
+            </span>
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-text-secondary transition group-hover:text-cyan">enter →</span>
+        </Link>
 
         {/* Interests */}
         <section className="grid grid-cols-2 sm:grid-cols-3 gap-3">
