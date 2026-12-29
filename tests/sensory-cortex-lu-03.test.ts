@@ -136,6 +136,7 @@ test('public Luma page mounts one experience, keeps inventory, and hides capture
   assert.match(page, /historicalConfigurationVerified|exactSku/);
   assert.equal(page.includes('luma/dev/'), false);
   assert.match(layout, /data-gesture-ignore/);
+  assert.match(layout, /Return home/);
   assert.match(experience, /ssr:\s*false/);
   assert.match(experience, /view === 'room'/);
   assert.match(experience, /PcExhibit/);
