@@ -30,6 +30,7 @@ import {SkiVisualSole} from "./skiVisualSole";
 import {SkiHalfpipeQualification} from "@/lib/world/ski/halfpipeQualification";
 import {SkiTrickQualification} from "@/lib/world/ski/trickQualification";
 import {reefCanyonConstrainSwim,reefCanyonNear} from "@/lib/world/reefCanyon";
+import {worldKeyTargetAcceptable,shouldClearSwimDestination} from "@/lib/world/worldInput";
 import {createMossCanyonReef} from "./worldMossCanyonReef";
 import {bikeTerrainPose,wheelTerrainPose} from "@/lib/world/bikeContact";
 import {ARCADE_GATE,arcadeTrailHint,arcadeTrailStage,arcadeEntranceCameraPose} from "@/lib/world/arcadeWayfinding";
@@ -4187,13 +4188,15 @@ export function createWorld(
     // Canvas focus can move to a touch/accessible control while riding.
     // Keep steering active inside the world, but never grab keys from the
     // surrounding site or a text field.
-    const galleryTarget=galleryPhase==="inside"&&(
-      e.target===document.body||
-      (e.target instanceof Node&&host.contains(e.target)&&
-        !(e.target instanceof HTMLElement&&e.target.closest(
-          "button,input,textarea,select,[contenteditable]"))));
-    if(e.target!==canvas&&!galleryTarget&&!(jetSki&&
-      (e.target===document.body||host.contains(e.target as Node))))return;
+    const keyTargetEl=e.target instanceof HTMLElement?e.target:null;
+    if(!worldKeyTargetAcceptable({
+      isCanvas:e.target===canvas,
+      isBody:e.target===document.body,
+      insideHost:e.target instanceof Node&&host.contains(e.target),
+      isEditable:!!keyTargetEl?.closest(
+        "input,textarea,select,[contenteditable]"),
+      isButton:!!keyTargetEl?.closest("button"),
+    },e.key))return;
     const key = e.key.toLowerCase();
     // F aligns the lens to an identical museum viewing pose near a framed
     // photograph. ESC returns to ordinary first-person walking immediately.
@@ -5190,6 +5193,10 @@ export function createWorld(
           speed:Math.hypot(wetPoint.x-player.x,wetPoint.z-player.z)<.001
             ?0:swimAttempt.speed,
         };
+        if(shouldClearSwimDestination({hasDestination:!!destination,
+          blocked:nextTravel.speed===0&&
+            Math.hypot(destination!.x-player.x,destination!.z-player.z)>.05,
+          divingExitBlocked:false}))destination=null;
         if (!isWater(nextTravel.point)||jetSkiPierHeight(nextTravel.point)!==null) {
           if (aquatic === "surface") {
             travel = nextTravel;
@@ -5200,6 +5207,8 @@ export function createWorld(
           } else {
             travel = { ...travel, point: player, speed: 0 };
             targetDepth = 0;
+            if(shouldClearSwimDestination({hasDestination:!!destination,
+              blocked:false,divingExitBlocked:true}))destination=null;
           }
         } else {
           travel = nextTravel;

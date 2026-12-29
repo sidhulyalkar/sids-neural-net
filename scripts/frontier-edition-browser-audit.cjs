@@ -103,12 +103,30 @@ async function auditActiveSwarm() {
     assert.equal(await page.getByText(/AN EDITION OF THINGS WORTH UNDERSTANDING/i).count(),0,
       'No marketing kicker may remain');
     const first=page.locator('#frontier-stories article').first();
-    const firstId=await first.getAttribute('data-frontier-story');
-    assert(firstId,'A real article must own its swarm');
     await first.locator('[data-frontier-ambient-layer="swarm"]').waitFor({timeout:13000});
     await page.waitForFunction(()=>
       document.querySelectorAll('#frontier-stories article:first-child [data-frontier-sprite]').length >= 18,
       undefined,{timeout:6000});
+    // Capture identity only after the edition settles: local-taste ranking
+    // applies once the store hydrates and can replace the server-rendered
+    // lead story, so an ID read at DOMContentLoaded may key every later
+    // history assertion to an article the audit never interacts with.
+    // Wait until the lead ID is stable and its swarm appearances are
+    // recorded; assertions below are unchanged.
+    let firstId=null;
+    for(let stable=0,attempt=0;attempt<40&&stable<4;attempt++){
+      const sample=await page.evaluate(()=>{
+        const id=document.querySelector('#frontier-stories article')
+          ?.getAttribute('data-frontier-story');
+        const raw=localStorage.getItem('frontier-personal-radar-v1');
+        const entry=id&&raw?JSON.parse(raw).state.history[id]:null;
+        return {id,appearances:entry?.ambientAppearances??0};
+      });
+      stable=sample.id&&sample.id===firstId&&sample.appearances>=18?stable+1:0;
+      firstId=sample.id;
+      if(stable<4) await page.waitForTimeout(250);
+    }
+    assert(firstId,'A real article must own its swarm');
     const count=await first.locator('[data-frontier-sprite]').count();
     assert.equal(count,18,'Desktop article must have eighteen independent sprites');
     const patterns=await first.locator('[data-flight-pattern]').evaluateAll(

@@ -64,7 +64,40 @@ export function reefCanyonConstrainSwim(
  ).map(r=>({...r.point,radius:Math.max(.2,r.radius+radius-.45),
    topY:r.topY}));
  if(!active.length)return to;
- return constrainMove(from,to,active);
+ // Depenetration: a swimmer who jumps/enters inside a rock footprint must
+ // be projected out (mirrors southChannelCollision), otherwise every
+ // heading returns hitTime 0 and they are permanently stuck. Rocks overlap
+ // along the wall, so iterate and fall back to the corridor-side edge.
+ let start=from,depenetrated=false;
+ for(let pass=0;pass<4;pass++){
+  let moved=false;
+  for(const rock of active){
+   const effective=rock.radius+.45;
+   const ox=start.x-rock.x,oz=start.z-rock.z;
+   const dist=Math.hypot(ox,oz);
+   if(dist>=effective)continue;
+   let nx=dist>1e-7?ox/dist:0,nz=dist>1e-7?oz/dist:0;
+   if(dist<=1e-7){
+    const mx=to.x-from.x,mz=to.z-from.z,ml=Math.hypot(mx,mz);
+    nx=ml>1e-7?mx/ml:1;nz=ml>1e-7?mz/ml:0;
+   }
+   start={x:rock.x+nx*(effective+.001),z:rock.z+nz*(effective+.001)};
+   depenetrated=moved=true;
+  }
+  if(!moved)break;
+ }
+ if(depenetrated&&active.some(r=>
+   Math.hypot(start.x-r.x,start.z-r.z)<r.radius+.45)){
+  const rock=active.reduce((a,b)=>
+   Math.hypot(start.x-a.x,start.z-a.z)-a.radius<
+   Math.hypot(start.x-b.x,start.z-b.z)-b.radius?a:b);
+  const side=REEF_CANYON.center.x>=rock.x?1:-1;
+  start={x:rock.x+side*(rock.radius+.451),z:rock.z};
+ }
+ // Target may still be inside the rock; returning the projected point
+ // guarantees escape this frame, normal steering resumes next frame.
+ if(depenetrated)return start;
+ return constrainMove(start,to,active);
 }
 
 export function reefCanyonCorridorClear(p:Point):boolean{
