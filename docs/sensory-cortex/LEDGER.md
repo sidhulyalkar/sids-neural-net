@@ -18,7 +18,7 @@ Branch new work from the tip of `sensory-cortex/luma-foundation`, which is this 
 | SC-00 | draft, in review | none | contracts, ADR, ownership, ledger | #244 | local suites recorded below; browser NOT RUN; CI audit still red for a pre-existing advisory |
 | SC-01 | draft | SC-00 | hub page and hub components | [#247](https://github.com/sidhulyalkar/sids-neural-net/pull/247) | local suites and Chrome captures below; not merged |
 | LU-01 | draft | SC-00 | historical room scene | https://github.com/sidhulyalkar/sids-neural-net/pull/248 | local suites and Chromium captures below |
-| LU-02 | ready | SC-00 | PC geometry | none | not started |
+| LU-02 | draft | SC-00 | PC geometry | #250 | local typecheck, lint, and npm test passed; fidelity recapture in artifacts/lu-02 |
 | LU-04 | draft | SC-00 | seed content and evidence notes | #246 | local suites and Chromium captures recorded below |
 | LU-03 | blocked | LU-01, LU-02 | Luma interaction and `luma/page.tsx` | none | do not start |
 | LU-05 | blocked | LU-03 | `lib/sensory-cortex/dsp/**` | none | do not start |
@@ -114,6 +114,7 @@ These stay unknown. Later tasks may not fill them without new evidence that pass
 
 Revert the SC-00 commits on the draft branch. Keep `b36774e8ec1fa0bfdafbc62776e7fbddaac246c1` if the seed and narrative docs should remain. No production rollback is required.
 
+<<<<<<< HEAD
 ## LU-04 acceptance
 
 Appended 2026-12-06 by LU-04. Base remains `b9119a49fa02ac4af012166da61dd00f03352cb7`. Contract baseline remains `52b1feb683b366725ae9299bc6c99dee1639ebff`. Evidence commit `fcbc0307380196b7de630067c24fed6541e389fc`.
@@ -181,3 +182,10 @@ Commands re-run after the fidelity edits, before the capture commit:
 | `npm test` | exit 0, 677 pass, 0 fail |
 
 New captures are labeled `9c68d5882514cefd1682df887fdd523dd27edd09`. The previous night frame is `desktop-night-before-1440x900-chromium-806ade27.png`. On SwiftShader, 12-frame windows measured about 506 ms desktop daylight, 415 ms desktop night, 214 ms at 320 daylight, and 184 ms at 320 night. The earlier 320 daylight window was about 102 ms. Draw-call samples in this pass stayed at 1 and are not a scene total; the prior trusted count was 77 on 320 daylight. The dev route hides the Next indicator. No dependency upgrade.
+
+## LU-02 acceptance
+
+Draft on the worker branch, not merged, not deployed. The modular PC exhibit is procedural geometry keyed by catalog id. Exact SKUs stay null. The case family envelope is presentation scale only and is not copied into `installedDimensionsMm`. Exploded offsets are not written to `localTransform`.
+
+Chromium screenshots and SwiftShader frame samples are in `docs/sensory-cortex/artifacts/lu-02/`. Those frame times are software WebGL, not a discrete GPU measurement. The fidelity recapture labels each view with viewport, browser, and commit `ad61c91983c7a90a0e1cab5a0397260a0a1fdb80`.
+
