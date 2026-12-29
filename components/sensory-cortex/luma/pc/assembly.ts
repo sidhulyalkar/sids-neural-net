@@ -775,6 +775,17 @@ const VIEW_DIRECTION: Record<PcView, Vec3> = {
   exploded: [0.78, 0.4, 0.86],
 };
 
+/** Narrow canvases look more front-on so the exploded spread fits without shrinking the parts. */
+const PORTRAIT_EXPLODED_DIRECTION: Vec3 = [0.06, 0.28, 1];
+
+function paddedFocusSize(size: Vec3): Vec3 {
+  return [
+    Math.max(0.34, size[0] + 0.22),
+    Math.max(0.28, size[1] + 0.2),
+    Math.max(0.34, size[2] + 0.22),
+  ];
+}
+
 function normalize(value: Vec3): Vec3 {
   const length = Math.hypot(value[0], value[1], value[2]) || 1;
   return [value[0] / length, value[1] / length, value[2] / length];
@@ -837,16 +848,24 @@ export function cameraForView(
     Math.max(0.04, bounds.max[2] - bounds.min[2]),
   ];
   const focus = options?.focus ?? null;
-  const target = focus?.center ?? bounds.center;
-  const box = focus?.size ?? size;
-  const direction = VIEW_DIRECTION[view];
-  const fov = view === 'cutaway' ? 32 : 30;
   const aspect = options?.aspect ?? 1.55;
   const portrait = aspect < 0.95;
+  const box = focus ? paddedFocusSize(focus.size) : size;
+  const target: Vec3 = focus
+    ? [
+        focus.center[0],
+        focus.center[1] - (portrait ? Math.max(0.08, box[1] * 0.42) : 0),
+        focus.center[2],
+      ]
+    : bounds.center;
+  const direction = portrait && view === 'exploded' && !focus
+    ? PORTRAIT_EXPLODED_DIRECTION
+    : VIEW_DIRECTION[view];
+  const fov = view === 'cutaway' ? 32 : 30;
   const margin = focus
-    ? (portrait ? 1.62 : 1.72)
+    ? (portrait ? 1.48 : 1.55)
     : view === 'exploded'
-      ? (portrait ? 1.48 : 1.16)
+      ? (portrait ? 1.12 : 1.16)
       : view === 'cutaway'
         ? (portrait ? 1.34 : 1.28)
         : (portrait ? 1.5 : 1.26);

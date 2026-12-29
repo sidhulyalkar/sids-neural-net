@@ -37,6 +37,7 @@ export function PcExhibit({
   className,
   detailPanel,
   sheet = false,
+  onReturnToRoom,
 }: PcExhibitProps) {
   const assembly = useMemo(() => buildPcAssembly(catalog), [catalog]);
   const systemReduced = usePrefersReducedMotion();
@@ -120,6 +121,16 @@ export function PcExhibit({
           </p>
         </div>
         <div className="flex min-w-0 flex-wrap gap-2">
+          {onReturnToRoom ? (
+            <button
+              type="button"
+              data-action="return-room"
+              onClick={onReturnToRoom}
+              className="rounded-full border border-cyan/40 bg-cyan/10 px-3 py-1.5 text-sm text-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+            >
+              Back to room
+            </button>
+          ) : null}
           <div role="tablist" aria-label="Exhibit view" className="flex rounded-full border border-white/10 bg-white/[0.03] p-1">
             {PC_VIEWS.map((item) => {
               const active = view === item;
@@ -177,7 +188,7 @@ export function PcExhibit({
       </div>
 
       <div className={`relative grid min-w-0 gap-4 ${sheet && detailPanel ? '' : sheet ? '' : 'lg:grid-cols-[minmax(0,1fr)_18rem]'}`}>
-        <div id="pc-stage" className={`relative min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-[#080c16] ${sheet ? 'h-[58vh] min-h-[320px]' : 'min-h-[420px] sm:min-h-[560px] lg:min-h-[680px]'}`}>
+        <div id="pc-stage" className={`relative min-w-0 scroll-mt-28 overflow-hidden rounded-3xl border border-white/10 bg-[#080c16] ${sheet ? 'h-[64vh] min-h-[340px]' : 'min-h-[420px] sm:min-h-[560px] lg:min-h-[680px]'}`}>
           {contextLost ? (
             <div className="absolute inset-0 z-10 flex flex-col items-start justify-end gap-3 bg-[#080c16]/80 p-5">
               <p className="max-w-md text-sm leading-6 text-text-secondary">WebGL context lost. The component list is still available.</p>
@@ -213,7 +224,7 @@ export function PcExhibit({
         </div>
 
         <div className={sheet && detailPanel
-          ? 'pointer-events-none absolute inset-x-0 bottom-0 z-10 flex max-h-[34%] flex-col justify-end p-2'
+          ? 'pointer-events-none absolute inset-x-0 bottom-0 z-10 flex max-h-[42%] flex-col justify-end p-2'
           : 'min-w-0'}
         >
           <div className={`node-shell flex min-w-0 flex-col rounded-3xl p-3 ${sheet && detailPanel ? 'pointer-events-auto max-h-full overflow-auto bg-[#0b1220]/95' : ''}`}>

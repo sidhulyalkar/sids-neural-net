@@ -45,6 +45,9 @@ export function LumaExperience({
   const [webgl, setWebgl] = useState<'ready' | 'lost' | 'unavailable'>('ready');
   const [stats, setStats] = useState<FrameSample>({ averageFrameMs: 0, drawCalls: 0 });
   const [narrow, setNarrow] = useState(false);
+  const [roomFocus, setRoomFocus] = useState<'overview' | 'pc'>(
+    initialState.view === 'room' && initialState.select === 'pc-exterior' ? 'pc' : 'overview',
+  );
   const roomPose = useRef<{ select: string | null }>({ select: initialState.select });
   const enterTimer = useRef<number | null>(null);
 
@@ -79,6 +82,7 @@ export function LumaExperience({
     const onPop = () => {
       const parsed = parseLumaSearchParams(new URLSearchParams(window.location.search), catalogIds);
       setEnteringPc(false);
+      setRoomFocus(parsed.view === 'room' && parsed.select === 'pc-exterior' ? 'pc' : 'overview');
       setState(parsed);
     };
     window.addEventListener('popstate', onPop);
@@ -87,6 +91,7 @@ export function LumaExperience({
 
   const enterPc = useCallback((historyMode: 'push' | 'replace' = 'push') => {
     roomPose.current = { select: 'pc-exterior' };
+    setRoomFocus('pc');
     if (reducedMotion) {
       commit({ ...state, view: 'pc', mode: 'exterior', part: null, select: 'pc-exterior' }, historyMode);
       return;
@@ -103,6 +108,7 @@ export function LumaExperience({
   const returnToRoom = useCallback(() => {
     if (enterTimer.current) window.clearTimeout(enterTimer.current);
     setEnteringPc(false);
+    setRoomFocus('overview');
     commit({
       view: 'room',
       mode: 'exterior',
@@ -115,6 +121,13 @@ export function LumaExperience({
   useEffect(() => () => {
     if (enterTimer.current) window.clearTimeout(enterTimer.current);
   }, []);
+
+  useEffect(() => {
+    if (!narrow || state.view !== 'pc') return;
+    const stage = document.getElementById('pc-stage');
+    stage?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
+    window.scrollBy(0, -8);
+  }, [narrow, reducedMotion, state.part, state.view]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -142,6 +155,7 @@ export function LumaExperience({
       enterPc();
       return;
     }
+    setRoomFocus('overview');
     commit({ ...state, view: 'room', select: selection?.objectId ?? null, part: null });
   };
 
@@ -171,7 +185,7 @@ export function LumaExperience({
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       className="min-w-0"
     >
-      <div className={`mb-4 flex min-w-0 flex-wrap items-center gap-2 ${state.view === 'pc' ? 'sticky top-2 z-20 rounded-2xl bg-[#080c16]/90 py-2' : ''}`}>
+      <div className={`mb-4 flex min-w-0 flex-wrap items-center gap-2 ${state.view === 'pc' ? 'sticky top-0 z-30 rounded-2xl bg-[#080c16]/95 py-2' : ''}`}>
         <button
           type="button"
           data-action="open-pc"
@@ -213,7 +227,7 @@ export function LumaExperience({
 
       {state.view === 'room' ? (
         <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="node-shell relative h-[62vh] min-h-[360px] min-w-0 overflow-hidden sm:h-[68vh] sm:min-h-[420px] lg:min-h-[520px]">
+          <div className="node-shell relative h-[62vh] min-h-[360px] min-w-0 scroll-mt-4 overflow-hidden sm:h-[68vh] sm:min-h-[420px] lg:min-h-[520px]">
             {webgl === 'unavailable' || webgl === 'lost' ? (
               <div className="flex h-full items-center p-6 text-sm leading-6 text-text-secondary">
                 The 3D view is unavailable. The object list is the same estimated room.
@@ -224,7 +238,7 @@ export function LumaExperience({
                 reducedMotion={reducedMotion}
                 paused={paused}
                 quality="auto"
-                cameraFocus={enteringPc || state.select === 'pc-exterior' ? 'pc' : 'overview'}
+                cameraFocus={enteringPc || roomFocus === 'pc' ? 'pc' : 'overview'}
                 selectedObjectId={state.select}
                 onSelect={onRoomSelect}
                 onWebglStatus={setWebgl}
@@ -264,6 +278,7 @@ export function LumaExperience({
             lighting={state.lighting}
             keepAwake
             sheet={narrow}
+            onReturnToRoom={returnToRoom}
             detailPanel={state.part ? (
               <PartDocumentation
                 partId={state.part}

@@ -54,21 +54,13 @@ export function pcFocusCameraFromSeed(
     fovDeg: 40,
   };
   if (aspect >= 1.05) return landscape;
-  const framed = fitRoomPose(overview, aspect, {
-    target: [tower[0] - 0.04, tower[1] + 0.06, tower[2]],
-    size: [0.46, 0.66, 0.62],
-    direction: [0.12, 0.16, 1],
-    fovDeg: 48,
-    margin: 1.72,
+  return fitRoomPose(overview, aspect, {
+    target: [tower[0], tower[1] + 0.02, tower[2]],
+    size: [0.58, 0.78, 0.7],
+    direction: [0.16, 0.14, 1],
+    fovDeg: 40,
+    margin: 1.38,
   });
-  return {
-    ...framed,
-    positionM: [
-      Math.min(1.48, framed.positionM[0]),
-      Math.min(2.15, framed.positionM[1]),
-      Math.min(2.05, framed.positionM[2]),
-    ],
-  };
 }
 
 function fitRoomPose(

@@ -165,6 +165,8 @@ export type PcExhibitProps = {
   detailPanel?: import('react').ReactNode;
   /** Pins the list or documentation over the canvas on a narrow viewport. */
   sheet?: boolean;
+  /** Public Luma page uses this for the Back to room control beside the exhibit. */
+  onReturnToRoom?: () => void;
 };
 
 export type PcLight =

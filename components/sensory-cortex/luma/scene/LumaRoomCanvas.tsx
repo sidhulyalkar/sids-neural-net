@@ -68,12 +68,9 @@ function SeededCamera({
       camera.updateProjectionMatrix();
     }
     target.set(pose.targetM[0], pose.targetM[1], pose.targetM[2]);
-    if (orbit?.target) {
-      orbit.target.lerp(target, ease);
-      orbit.update?.();
-    } else {
-      camera.lookAt(target);
-    }
+    if (orbit?.target) orbit.target.lerp(target, ease);
+    camera.lookAt(orbit?.target ?? target);
+    orbit?.update?.();
     applied.current = snapToken;
   });
   return null;
@@ -355,11 +352,11 @@ export function LumaRoomCanvas({
           enabled={cameraMode === 'orbit' && cameraFocus === 'overview'}
           autoRotate={false}
           minDistance={cameraFocus === 'pc' ? 0.7 : 1.35}
-          maxDistance={cameraFocus === 'pc' ? 4.2 : 7.5}
-          minPolarAngle={0.95}
-          maxPolarAngle={1.42}
-          minAzimuthAngle={-0.7}
-          maxAzimuthAngle={0.55}
+          maxDistance={cameraFocus === 'pc' ? 8 : 8.5}
+          minPolarAngle={cameraFocus === 'pc' ? 0.7 : 0.95}
+          maxPolarAngle={cameraFocus === 'pc' ? 1.52 : 1.42}
+          minAzimuthAngle={cameraFocus === 'pc' ? -1.15 : -0.7}
+          maxAzimuthAngle={cameraFocus === 'pc' ? 1.15 : 0.55}
         />
         {bloom ? (
           <EffectComposer multisampling={0}>

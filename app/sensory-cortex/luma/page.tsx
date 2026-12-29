@@ -24,13 +24,13 @@ export default async function LumaPage({ searchParams }: { searchParams: Promise
   const initialState = parseLumaSearchParams(params, catalog.components.map((component) => component.id));
 
   return (
-    <main className="mx-auto max-w-6xl overflow-x-hidden px-5 py-12 sm:px-10">
+    <main className="mx-auto max-w-6xl overflow-x-clip px-4 py-6 sm:px-10 sm:py-12">
       <Link href="/sensory-cortex" className="text-sm text-cyan underline-offset-4 hover:underline">Sensory Cortex</Link>
-      <header className="mb-6 mt-6 max-w-3xl">
+      <header className="mb-4 mt-4 max-w-3xl sm:mb-6 sm:mt-6">
         <p className="font-mono text-xs uppercase tracking-widest text-cyan">Personal sensory laboratory</p>
-        <h1 className="mt-3 text-4xl font-light text-text-primary sm:text-5xl">Luma</h1>
-        <p className="mt-3 text-lg text-text-secondary sm:text-xl">From a waveform to a room full of light.</p>
-        <p className="mt-3 leading-7 text-text-secondary">
+        <h1 className="mt-2 text-3xl font-light text-text-primary sm:mt-3 sm:text-5xl">Luma</h1>
+        <p className="mt-2 text-base text-text-secondary sm:mt-3 sm:text-xl">From a waveform to a room full of light.</p>
+        <p className="mt-2 leading-6 text-text-secondary sm:mt-3 sm:leading-7">
           At UC San Diego I mapped NeuroSky-derived metrics, modified a Raspberry Pi audio visualizer, and tuned lights to music. The room below is an estimated reconstruction of that setup. Geometry is estimated. Galaxy light and the light bar stay autonomous.
         </p>
       </header>

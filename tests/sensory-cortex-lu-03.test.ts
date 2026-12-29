@@ -146,6 +146,12 @@ test('narrow room cameras pull back so the desk and tower stay framed', () => {
   const focus = pcFocusCameraFromSeed(20261206, 0.62);
   assert.ok(Math.abs(focus.targetM[0] - 0.8) < 0.05);
   assert.notDeepEqual(focus.positionM, pcFocusCameraFromSeed(20261206, 1.55).positionM);
+  const focusDistance = Math.hypot(
+    focus.positionM[0] - focus.targetM[0],
+    focus.positionM[1] - focus.targetM[1],
+    focus.positionM[2] - focus.targetM[2],
+  );
+  assert.ok(focusDistance > 1.6);
 });
 
 test('portrait exploded framing stays farther back than the landscape fit', () => {
@@ -158,6 +164,7 @@ test('portrait exploded framing stays farther back than the landscape fit', () =
     pose.position[2] - pose.target[2],
   );
   assert.ok(distance(portrait) > distance(landscape));
+  assert.ok(distance(portrait) < 7.2);
 });
 
 test('family reference links use document labels and drop duplicate URLs', () => {
@@ -196,6 +203,7 @@ test('public Luma page mounts one experience, keeps inventory, and hides capture
   assert.equal(experience.includes('<Canvas'), false);
   assert.match(pcStage, /data-exploded-label/);
   assert.match(pcStage, /selectedCatalogId \?\? hoveredCatalogId/);
+  assert.match(pcStage, /window\.innerWidth < 1024/);
   assert.match(experience, /detailPanel/);
   assert.match(experience, /sheet=\{narrow\}/);
   assert.match(pcStage, /toneMappingExposure = lighting === 'night' \? 0\.68 : 0\.78/);

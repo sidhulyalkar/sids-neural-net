@@ -312,9 +312,8 @@ function LeaderLines({
   selectedCatalogId: string | null;
   hoveredCatalogId: string | null;
 }) {
-  const width = useThree((state) => state.size.width);
-  const height = useThree((state) => state.size.height);
-  const narrow = width / Math.max(1, height) < 1.05 || width < 720;
+  // Viewport width decides label density. The desktop canvas itself can be nearly square.
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 1024;
   const labels = useMemo(() => {
     const seen = new Set<string>();
     const items: Array<{ catalogId: string; label: string; position: Vec3 }> = [];
