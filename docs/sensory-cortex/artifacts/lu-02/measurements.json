@@ -1,0 +1,26 @@
+{
+  "task": "LU-02 fidelity pass",
+  "commit": "ad61c91983c7a90a0e1cab5a0397260a0a1fdb80",
+  "browser": "Google Chrome 157.0.8103.50",
+  "renderer": "headless SwiftShader (ANGLE). Not a discrete GPU measurement.",
+  "overflowAt320": false,
+  "captureFlag": "capture=1 hides the Next.js dev indicator and the Camera signals control",
+  "qualityLocked": true,
+  "previousDesktopExterior": { "frameMs": 39.53, "drawCalls": 47, "triangles": 6764, "quality": "high" },
+  "previousFidelityDesktopExterior": { "frameMs": 952.26, "drawCalls": 159, "triangles": 58111, "quality": "high" },
+  "frames": [
+    { "viewport": "1440x900", "view": "exterior", "quality": "high", "frameMs": 2221.19, "drawCalls": 159, "triangles": 58111 },
+    { "viewport": "1440x900", "view": "cutaway", "quality": "high", "frameMs": 1542.36, "drawCalls": 106, "triangles": 35583 },
+    { "viewport": "1440x900", "view": "exploded", "quality": "high", "frameMs": 1638.63, "drawCalls": 159, "triangles": 57319 },
+    { "viewport": "1440x900", "view": "cutaway", "selected": "gpu", "quality": "high", "frameMs": 1786.08, "drawCalls": 107, "triangles": 34399 },
+    { "viewport": "390x844", "view": "exterior", "quality": "low", "frameMs": 76.98, "drawCalls": 47, "triangles": 6702 },
+    { "viewport": "390x844", "view": "cutaway", "quality": "low", "frameMs": 63.9, "drawCalls": 42, "triangles": 6642 },
+    { "viewport": "390x844", "view": "exploded", "quality": "low", "frameMs": 41.61, "drawCalls": 48, "triangles": 6702 },
+    { "viewport": "390x844", "view": "cutaway", "selected": "gpu", "quality": "low", "frameMs": 65.01, "drawCalls": 44, "triangles": 6644 },
+    { "viewport": "320x720", "view": "exterior", "quality": "low", "frameMs": 50.23, "drawCalls": 47, "triangles": 6702 },
+    { "viewport": "320x720", "view": "cutaway", "quality": "low", "frameMs": 37.4, "drawCalls": 42, "triangles": 6642 },
+    { "viewport": "320x720", "view": "exploded", "quality": "low", "frameMs": 37.79, "drawCalls": 48, "triangles": 6702 },
+    { "viewport": "320x720", "view": "cutaway", "selected": "gpu", "quality": "low", "frameMs": 42.54, "drawCalls": 44, "triangles": 6644 }
+  ],
+  "note": "Desktop samples are the first 8-frame window on SwiftShader with quality locked to high. Draw calls stayed at 159 exterior / 106 cutaway, matching the prior fidelity pass. Milliseconds rose on this VM relative to the earlier 952 ms exterior sample; treat them as software-WebGL timings, not a GPU regression claim. Mobile and narrow samples are the later warmed window on the low tier. Draw calls stayed at 42-48."
+}
