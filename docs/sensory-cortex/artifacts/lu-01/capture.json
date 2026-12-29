@@ -1,0 +1,96 @@
+{
+  "note": "SwiftShader on the agent VM. Windows are 12 frames. Draw-call samples stayed at 1 after the probe was moved to the end of gl.render; that value is not a scene total. The earlier 320 daylight pass reported about 102 ms and 77 draw calls on a 30-frame window. scrollWidth matched the viewport at 1440 and 320. The Next dev indicator is hidden on this route.",
+  "sha": "9c68d5882514cefd1682df887fdd523dd27edd09",
+  "browser": "Chromium HeadlessChrome via google-chrome --headless=new, SwiftShader WebGL",
+  "capturedAt": "2026-12-06T21:48:24.422Z",
+  "shots": [
+    {
+      "file": "desktop-daylight-1440x900-chromium-9c68d588.png",
+      "measure": {
+        "stats": {
+          "averageFrameMs": 506.2583333333023,
+          "drawCalls": 1,
+          "samples": 1
+        },
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "label": "1440×900 · Chromium (HeadlessChrome) · daylight · motion · 9c68d5882514cefd1682df887fdd523dd27edd09",
+        "canvas": true,
+        "webgl": true
+      }
+    },
+    {
+      "file": "desktop-night-1440x900-chromium-9c68d588.png",
+      "measure": {
+        "stats": {
+          "averageFrameMs": 414.5416666666667,
+          "drawCalls": 1,
+          "samples": 1
+        },
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "label": "1440×900 · Chromium (HeadlessChrome) · night · motion · 9c68d5882514cefd1682df887fdd523dd27edd09",
+        "canvas": true,
+        "webgl": true
+      }
+    },
+    {
+      "file": "desktop-reduced-daylight-1440x900-chromium-9c68d588.png",
+      "measure": {
+        "stats": null,
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "innerHeight": 900,
+        "label": "1440×900 · Chromium (HeadlessChrome) · daylight · reduced-motion · 9c68d5882514cefd1682df887fdd523dd27edd09",
+        "canvas": true,
+        "webgl": true
+      }
+    },
+    {
+      "file": "mobile-daylight-320x780-chromium-9c68d588.png",
+      "measure": {
+        "stats": {
+          "averageFrameMs": 214.1000000000155,
+          "drawCalls": 1,
+          "samples": 3
+        },
+        "scrollWidth": 320,
+        "innerWidth": 320,
+        "innerHeight": 780,
+        "label": "320×780 · Chromium (HeadlessChrome) · daylight · motion · 9c68d5882514cefd1682df887fdd523dd27edd09",
+        "canvas": true,
+        "webgl": true
+      }
+    },
+    {
+      "file": "mobile-night-320x780-chromium-9c68d588.png",
+      "measure": {
+        "stats": {
+          "averageFrameMs": 183.66666666666666,
+          "drawCalls": 1,
+          "samples": 4
+        },
+        "scrollWidth": 320,
+        "innerWidth": 320,
+        "innerHeight": 780,
+        "label": "320×780 · Chromium (HeadlessChrome) · night · motion · 9c68d5882514cefd1682df887fdd523dd27edd09",
+        "canvas": true,
+        "webgl": true
+      }
+    },
+    {
+      "file": "mobile-reduced-night-320x780-chromium-9c68d588.png",
+      "measure": {
+        "stats": null,
+        "scrollWidth": 320,
+        "innerWidth": 320,
+        "innerHeight": 780,
+        "label": "320×780 · Chromium (HeadlessChrome) · night · reduced-motion · 9c68d5882514cefd1682df887fdd523dd27edd09",
+        "canvas": true,
+        "webgl": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+LU-01 historical UCSD room.
+
+All geometry, materials, and screen graphics in this scene are original and procedural.
+No photographed footage, manufacturer meshes, downloaded environments, or audio are included.
+Silhouettes are composition estimates. They are not measurements of the room, the desk, the displays, or the tower.
+The instanced strip is a path sample. It is not a pixel count.
+The galaxy projection is self-driven. It is not a command frame.
