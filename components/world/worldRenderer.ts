@@ -5194,8 +5194,8 @@ export function createWorld(
             ?0:swimAttempt.speed,
         };
         if(shouldClearSwimDestination({hasDestination:!!destination,
-          blocked:nextTravel.speed===0&&
-            Math.hypot(destination!.x-player.x,destination!.z-player.z)>.05,
+          blocked:nextTravel.speed===0&&!!destination&&
+            Math.hypot(destination.x-player.x,destination.z-player.z)>.05,
           divingExitBlocked:false}))destination=null;
         if (!isWater(nextTravel.point)||jetSkiPierHeight(nextTravel.point)!==null) {
           if (aquatic === "surface") {
