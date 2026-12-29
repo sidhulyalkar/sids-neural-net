@@ -1,38 +1,38 @@
-import {desertTrackSampleAt,desertTrackFrame,DESERT_TRACK_LENGTH,
- desertTrackClearance,desertBypassClearance,DESERT_JUMPS} from "./desertTrack";
-import {terrainHeight,isWater,REGIONS,type Point} from "./model";
+import {biomeAt} from "./biomes";
+import {DESERT_JUMPS} from "./desertTrack";
+import {discGolfCourseClearance,discGolfOpeningClearance} from "./discGolf";
+import {distance,isWater,REGIONS,type Point} from "./model";
 import {sportClearance} from "./activities";
 
 export type JoshuaTreeSite=Point&{height:number;arms:number;rotation:number};
-/** Restores a readable living Joshua forest along both sides of the course.
- * Sampling is DETERMINISTIC and follows the real serpentine centerline, not
- * randomly hoping the biome generator deposits trees near the track.
- * Neither the racing tread, runouts, bypasses nor checkpoints receive trunks.
- */
+
+/** Open basin scrub is suitable, but not the steep granite shoulder or sand. */
+export function joshuaHabitat(sample:ReturnType<typeof biomeAt>){
+  return sample.elevation<10 && sample.slope<.65 &&
+    sample.weights.desert>=.15 && sample.weights["cold-beach"]<.15;
+}
+
+// Small stands in the gaps between switchbacks. Keep the high western
+// skyline open and leave the dry wash and jump sightlines unobstructed.
+const BASIN_SITES=[
+  [38.85,-48.1],[39.28,-52.1],[38.94,-55.83],
+  [47.22,-47.8],[46.85,-51.3],[47.12,-55.1],
+  [23.19,-27.42],[23.33,-15.93],
+  [30.96,-18.09],[30.48,-13.65],[30.79,-10.12],[31.22,-5.21],
+  [31.66,-.30],[27.18,-1.91],[40.86,-4.4],
+] as const;
+
 export function joshuaTreeSites():JoshuaTreeSite[]{
- const trees:JoshuaTreeSite[]=[];
- const steps=Math.ceil(DESERT_TRACK_LENGTH/5.0);
- for(let i=0;i<steps;i++){
-  const s=(i+.41)*DESERT_TRACK_LENGTH/steps;
-  const frame=desertTrackFrame(desertTrackSampleAt(s));
-  for(const side of [-1,1]){
-  const spread=5.35+((i*7+(side+1)*3)%6)*.67;
-  const x=frame.center.x-side*frame.tangent.z*spread;
-  const z=frame.center.z+side*frame.tangent.x*spread;
-  const p={x,z};
-  if(x<19||x>58||z< -59||z>4||isWater(p)||
-     desertTrackClearance(p)||desertBypassClearance(p)||
-     sportClearance(p)||
-     REGIONS.some(r=>Math.hypot(x-r.point.x,z-r.point.z)<4.8)||
-     DESERT_JUMPS.some(j=>Math.hypot(x-j.point.x,z-j.point.z)<9)||
-     trees.some(t=>Math.hypot(x-t.x,z-t.z)<3.3))continue;
-  const slope=Math.hypot(terrainHeight(x+.4,z)-terrainHeight(x-.4,z),
-    terrainHeight(x,z+.4)-terrainHeight(x,z-.4));
-  if(slope>1.5)continue;
-  trees.push({x,z,height:2.6+((i*13+(side+1)*7)%11)*.25,
-    arms:2+((i+(side+1))%3),
-    rotation:(i*2.39996+side*.31)%(Math.PI*2)});
+  const trees:JoshuaTreeSite[]=[];
+  for(const [i,[x,z]] of BASIN_SITES.entries()){
+    const p={x,z};
+    if(isWater(p)||!joshuaHabitat(biomeAt(p))||sportClearance(p)||
+       discGolfOpeningClearance(p,.25)||discGolfCourseClearance(p,.25)||
+       REGIONS.some(r=>distance(p,r.point)<4.8)||
+       DESERT_JUMPS.some(j=>distance(p,j.point)<9)||
+       trees.some(t=>distance(p,t)<3.3))continue;
+    trees.push({x,z,height:2.6+(i*7%11)*.25,arms:2+i%3,
+      rotation:(i*2.39996)%(Math.PI*2)});
   }
- }
- return trees;
+  return trees;
 }

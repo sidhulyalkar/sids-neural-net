@@ -2,7 +2,8 @@ import { createAlpineWildlife } from "./worldAlpineWildlife";
 import { createWildLensCapture } from "./wildlensCapture";
 import type { WildLensPort } from "@/lib/world/wildlens/contracts";
 import { WILDLENS_CAPTURE_CATALOG } from "@/lib/world/wildlens/captureRoster";
-import {isSnowBank,snowBankSurface} from "@/lib/world/snowBank";
+import {refineRideTerrain,rideTerrainHeight} from "@/lib/world/rideTerrain";
+import {isSnowBank} from "@/lib/world/snowBank";
 import {createCoastalRayVisual} from "./worldCoastalRayVisual";
 import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shastaRamp";
 import {GROVE_HALFPIPE,HALFPIPE_GRIND_END_MARGIN,groveHalfpipeSurface,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall} from "@/lib/world/groveHalfpipe";
@@ -107,7 +108,9 @@ import {southCoastEntry,SOUTH_ENTRY_SURFACE_Y} from "@/lib/world/southCoastAcces
 import {constrainSouthRockMove,southRockClearance} from "@/lib/world/southChannelCollision";
 import { ringSurface, ribbon } from "./worldGeometry";
 import { drainagePoints, downstreamPoints, waterfallProfile, waterfallCrownRings } from "@/lib/world/hydrology";
-import { biomeAt, BIOME_COLORS } from "@/lib/world/biomes";
+import {diveOrbit,oceanOpacity,SOUTH_PEAK_Z} from "@/lib/world/swimView";
+import {advanceSwimDepth,swimStepBlocked} from "@/lib/world/swimDepth";
+import { biomeAt, BIOME_COLORS, smooth as biomeSmooth } from "@/lib/world/biomes";
 import { backsideLogs,timberTop,timberExit,timberLanding,timberTransfer,stepAirborne, rampSurface, sportClearance, activityLanding, BOULDER_HOLDS, effectiveActivity, FALLEN_LOGS, grindStyleForApproach, groundHeight, nearestGrind, nextHold, onSnow, rampImpulseCrossing, RIDE_RAMPS, stepSwim, stepTravel, terrainContact, type Activity, type AquaticMode, type GrindStyle, type GrindRail, type Travel } from "@/lib/world/activities";
 import { LAND_WILDLIFE, LAND_WILDLIFE_COLORS } from "@/lib/world/ecology";
 import {stepCritterLocomotion} from "@/lib/world/landWildlifeMotion";
@@ -609,10 +612,43 @@ export function createWorld(
     0,
     (WORLD_BOUNDS.minZ + WORLD_BOUNDS.maxZ) / 2,
   );
-  const pos = terrain.attributes.position;
+  const originalCount=terrain.attributes.position.count;
+  const refined=refineRideTerrain(terrain.attributes.position.array,terrain.getIndex()!.array);
+  const pos=new THREE.Float32BufferAttribute(refined.xyz,3);
+  terrain.setAttribute("position",pos);
+  terrain.setIndex(refined.indices);
+  terrain.deleteAttribute("normal");
+  terrain.deleteAttribute("uv");
   const colors: number[] = [];
   const naturalColors: number[] = [];
-  const groundColor = new THREE.Color();
+  const snowColor = new THREE.Color(), natural = new THREE.Color();
+  const palette = (Object.keys(BIOME_COLORS) as (keyof typeof BIOME_COLORS)[])
+    .map(id=>({id,color:new THREE.Color(BIOME_COLORS[id])}));
+  const pigment = new THREE.Color(), rock = new THREE.Color();
+  const granite = new THREE.Color("#a79c7c"), talus = new THREE.Color("#8a8468");
+  const pathTone = new THREE.Color("#b6a684"), sandTone = new THREE.Color("#e6c797");
+  const treadTone = new THREE.Color("#9c7951"), caveTone = new THREE.Color("#626766");
+  function tintTerrain(tone:THREE.Color,amount:number){
+    snowColor.lerp(tone,amount);
+    natural.lerp(tone,amount);
+  }
+  function terrainBases(x:number,z:number){
+    const biome = biomeAt({x,z});
+    // Mix both bases before applying paths. Subtracting undiluted snow
+    // after tinting used to leave dark channels on high-elevation trails.
+    snowColor.setRGB(0,0,0);
+    natural.setRGB(0,0,0);
+    for(const {id,color} of palette){
+      const weight=biome.weights[id];
+      if(!weight) continue;
+      pigment.copy(color).multiplyScalar(weight);
+      snowColor.add(pigment);
+      natural.add(id==="alpine"
+        ? rock.copy(granite).lerp(talus,biome.substrate.rock).multiplyScalar(weight)
+        : pigment);
+    }
+    return biome;
+  }
   function lineDistance(x: number, z: number, a: Point, b: Point) {
     const dx = b.x - a.x,
       dz = b.z - a.z;
@@ -627,41 +663,29 @@ export function createWorld(
     const x = pos.getX(i),
       z = pos.getZ(i);
     const wet = isWater({ x, z });
-    const y = worldFloorHeight(x, z);
+    const y = rideTerrainHeight(x,z);
     pos.setY(i, y);
     const trail = Math.min(
       ...REGIONS.slice(1).map((r) =>
         lineDistance(x, z, REGIONS[0].point, r.point),
       ),
     );
-    const biome = biomeAt({x,z});
-    groundColor.setRGB(0,0,0);
-    for (const [id,weight] of Object.entries(biome.weights)) groundColor.add(new THREE.Color(BIOME_COLORS[id as keyof typeof BIOME_COLORS]).multiplyScalar(weight));
-    if (!wet && (trail < 1.7 || distance({ x, z }, REGIONS[0].point) < 4)) groundColor.lerp(new THREE.Color("#b6a684"), .5);
-    if (beachBlend(x,z) > .02) groundColor.lerp(new THREE.Color("#e6c797"),beachBlend(x,z)*.94);
-    // Track pigment is bound to the modeled dirt tread, never a floating decal.
-    if (!wet) groundColor.lerp(new THREE.Color("#9c7951"), desertTrackTreadBlend({ x, z }) * 0.82);
-    const caveApproachMask = arcadeAccessTerrainMask(x, z);
-    if (caveApproachMask > 0) {
-      const caveApproachColor = new THREE.Color("#626766");
-      groundColor.lerp(caveApproachColor, Math.min(0.62, caveApproachMask * 0.62));
+    const biome=terrainBases(x,z);
+    if(!wet){
+      const path=Math.max(1-biomeSmooth(.8,2.4,trail),
+        1-biomeSmooth(3,5,distance({x,z},REGIONS[0].point)));
+      tintTerrain(pathTone,.5*path*(1-biome.weights.alpine)*(1-biome.substrate.rock));
     }
-    const shade = 0.94 + random() * 0.12;
-    groundColor.multiplyScalar(shade);
-    colors.push(groundColor.r, groundColor.g, groundColor.b);
-    // Default mode reads as warm, sunlit granite and sage in the island's
-    // own palette (coastal scrub #a49b75, desert #c5b18b, beach #d5c3a0);
-    // the pale alpine pigment is the ski-mode snowfield and only fades in
-    // when skis are equipped. The natural tone is light enough that the
-    // fade to snow never passes through a dark intermediate.
-    const natural = groundColor.clone();
-    const alpineW = biome.weights.alpine;
-    if (alpineW > 0) {
-      const rock = new THREE.Color("#a79c7c")
-        .lerp(new THREE.Color("#8a8468"), Math.min(1, biome.slope));
-      natural.add(rock.multiplyScalar(alpineW * shade))
-        .sub(new THREE.Color(BIOME_COLORS.alpine).multiplyScalar(alpineW * shade));
-    }
+    const beach=beachBlend(x,z);
+    if(beach>0)tintTerrain(sandTone,beach*.94);
+    if(!wet)tintTerrain(treadTone,desertTrackTreadBlend({x,z})*.82);
+    const approach=arcadeAccessTerrainMask(x,z);
+    if(approach>0)tintTerrain(caveTone,Math.min(.62,approach*.62));
+    // Keep the random sequence for trees and wildlife independent of refinement.
+    const shade=i<originalCount?1+(random()-.5)*(.12-.09*biome.weights.alpine):1;
+    snowColor.multiplyScalar(shade);
+    natural.multiplyScalar(shade);
+    colors.push(snowColor.r,snowColor.g,snowColor.b);
     naturalColors.push(natural.r, natural.g, natural.b);
   }
   terrain.setAttribute("color", new THREE.Float32BufferAttribute(naturalColors, 3));
@@ -683,7 +707,6 @@ export function createWorld(
     }
     terrain.setIndex(keep);
   }
-  // Classic heightfield needs no halfpipe tessellation or artificial snow cut.
   terrain.computeVertexNormals();
   const ground = mesh(
     terrain,
@@ -871,7 +894,6 @@ export function createWorld(
   // Clear near-shore water by reducing opacity of the existing ocean surface
   // locally in the view (the far ocean keeps its original treatment).
   // Sand remains visible because the floor is the real sculpted terrain mesh.
-  const baseOceanOpacity=waterMaterial.opacity;
 
   const skimShape=new THREE.Shape();
   skimShape.moveTo(0,-.97);
@@ -926,7 +948,7 @@ export function createWorld(
     snow: Instance[] = [];
   for (let i = 0; i < 15; i++) {
     const x = -58 + i * 11,
-      z = -150 - random() * 38,
+      z = SOUTH_PEAK_Z - random() * 24,
       h = 28 + random() * 38;
     peaks.push({
       x,
@@ -1172,7 +1194,6 @@ export function createWorld(
   timberMaterial.vertexColors = true;
   instances(timberGeometry, timberMaterial, rideableTimbers);
 
-  const snowbankMounds: THREE.Mesh[] = [];
   // Timber kickers use the same positions/headings as the launch mechanic.
   // Individual planks plus two stringers read as a built feature instead of a
   // floating brown slab, while remaining only two instanced draw calls.
@@ -1180,29 +1201,7 @@ export function createWorld(
   for (const ramp of RIDE_RAMPS) {
     // Joshua basin uses a molded earthen lip; no timber planks above the tread.
     if (ramp.id.startsWith("desert-")) continue;
-    if(isSnowBank(ramp)){
-      const positions:number[]=[],bankColors:number[]=[],indices:number[]=[],n=36;
-      const len=Math.hypot(ramp.heading.x,ramp.heading.z),fx=ramp.heading.x/len,fz=ramp.heading.z/len;
-      const edgeTone=new THREE.Color("#e4eae0"),crestTone=new THREE.Color("#f6faf8"),bankColor=new THREE.Color();
-      for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
-        const a=-5+9*j/n,b=-2.5+5*i/n;
-        const p={x:ramp.point.x+fx*a+fz*b,z:ramp.point.z+fz*a-fx*b};
-        const surface=snowBankSurface(ramp,p),base=terrainHeight(p.x,p.z);
-        positions.push(p.x,(surface??base)+.012,p.z);
-        // Feather to the surrounding snowfield tone at the rim so the mound
-        // never reads as a white rectangular sheet laid over the mountain.
-        const lift=THREE.MathUtils.clamp(((surface??base)-base)/1.05,0,1);
-        bankColor.copy(edgeTone).lerp(crestTone,Math.pow(lift,.6));
-        bankColors.push(bankColor.r,bankColor.g,bankColor.b);
-        if(i<n&&j<n){const k=j*(n+1)+i;indices.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);}
-      }
-      const bank=geo(new THREE.BufferGeometry());bank.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-      bank.setAttribute("color",new THREE.Float32BufferAttribute(bankColors,3));bank.setIndex(indices);bank.computeVertexNormals();
-      const mound=mesh(bank,mat("#ffffff",{vertexColors:true,roughness:.98,side:THREE.DoubleSide,transparent:true,opacity:0}),[0,0,0],[1,1,1]);
-      mound.name=`snowbank-${ramp.id}`;mound.receiveShadow=true;mound.visible=false;
-      snowbankMounds.push(mound);
-      continue;
-    }
+    if(isSnowBank(ramp))continue; // Sculpted into the indexed ground.
     const headingLength = Math.hypot(ramp.heading.x, ramp.heading.z);
     const forward = {
       x: ramp.heading.x / headingLength,
@@ -1420,7 +1419,8 @@ export function createWorld(
   markerData.forEach((m, i) => {
     const x = m.point.x,
       z = m.point.z,
-      y = terrainHeight(x, z),
+      // Keep the marker and its hit target on the same bed as the visitor.
+      y = rideTerrainHeight(x, z),
       scale = i < REGIONS.length ? 1 : 0.72,
       twist = i * 0.83;
     // The beach already has three upright skimboards as its landmarks.
@@ -4945,7 +4945,7 @@ export function createWorld(
             player={...b.entry};playerY=b.floorY;
             travel={point:player,speed:0,heading:{x:1,z:0}};
             explorer.rotation.y=Math.PI/2;
-            yaw=-Math.PI/2;pitch=.2;zoom=Math.min(zoom,3.6);
+            yaw=-Math.PI/2;pitch=.2; // Indoor camera clamps its own boom. Preserve outdoor zoom.
             bunkerVeil.style.transition="opacity 420ms ease-out";bunkerVeil.style.opacity="0";
           }else if(!down&&bunker.t<=0){
             cliffBunkers.releaseVine(b.id,elapsed);
@@ -5190,42 +5190,38 @@ export function createWorld(
           ?constrainSouthRockMove(player,canyonPoint,.75):canyonPoint;
         const nextTravel={
           ...swimAttempt,point:wetPoint,
-          speed:Math.hypot(wetPoint.x-player.x,wetPoint.z-player.z)<.001
+          speed:swimStepBlocked(distance(player,swimAttempt.point),distance(player,wetPoint))
             ?0:swimAttempt.speed,
         };
         if(shouldClearSwimDestination({hasDestination:!!destination,
           blocked:nextTravel.speed===0&&!!destination&&
             Math.hypot(destination.x-player.x,destination.z-player.z)>.05,
           divingExitBlocked:false}))destination=null;
-        if (!isWater(nextTravel.point)||jetSkiPierHeight(nextTravel.point)!==null) {
-          if (aquatic === "surface") {
-            travel = nextTravel;
-            player = nextTravel.point;
-            swimDepth = targetDepth = 0;
-            setAquaticMode("land");
-            playerY = groundHeight(player);
-          } else {
-            travel = { ...travel, point: player, speed: 0 };
-            targetDepth = 0;
-            if(shouldClearSwimDestination({hasDestination:!!destination,
-              blocked:false,divingExitBlocked:true}))destination=null;
+        const atExit=!isWater(nextTravel.point)||jetSkiPierHeight(nextTravel.point)!==null||
+          groveHalfpipeSurface(nextTravel.point)!==null;
+        const blockedExit=atExit && aquatic==="dive";
+        if(blockedExit){
+          travel={...travel,point:player,speed:0};
+          destination=null;
+        }else{
+          travel=nextTravel;
+          player=travel.point;
+        }
+        if(atExit && !blockedExit){
+          swimDepth=targetDepth=0;
+          setAquaticMode("land");
+          playerY=groundHeight(player);
+        }else{
+          if(aquatic==="dive"){
+            const vertical=advanceSwimDepth(swimDepth,targetDepth,maxDiveDepth(player),
+              blockedExit,rawDelta);
+            swimDepth=vertical.depth;
+            targetDepth=vertical.target;
+            if(vertical.surfaced)setAquaticMode("surface");
+          }else{
+            swimDepth=targetDepth=0;
           }
-        } else {
-          travel = nextTravel;
-          player = travel.point;
-          const availableDepth = maxDiveDepth(player);
-          targetDepth = THREE.MathUtils.clamp(targetDepth, 0, availableDepth);
-          if (aquatic === "dive") {
-            const depthStep = 2.1 * dt;
-            swimDepth += THREE.MathUtils.clamp(targetDepth - swimDepth, -depthStep, depthStep);
-            if (targetDepth <= 0.05 && swimDepth <= 0.12) {
-              swimDepth = 0;
-              setAquaticMode("surface");
-            }
-          } else {
-            swimDepth = targetDepth = 0;
-          }
-          playerY = SEA_SURFACE - (aquatic === "dive" ? Math.max(0.52, swimDepth) : 0.42);
+          playerY=SEA_SURFACE-(aquatic==="dive"?Math.max(.52,swimDepth):.42);
         }
         }
       } else if (useSkiRide) {
@@ -5665,19 +5661,15 @@ export function createWorld(
       bike.visible = !skimEquipped && !swimming && mode === "bike";
       skis.visible = !skimEquipped && !swimming && mode === "ski";
       // Mountain snow is a ski-mode surface: natural terrain by default, the
-      // snowfield and snowbank kickers fade in only with skis equipped.
-      const snowTarget = mode === "ski" ? 1 : 0;
+      // banks and terrain share the same snow transition.
+      const snowTarget = skis.visible ? 1 : 0;
       if (terrainSnowBlend !== snowTarget) {
         terrainSnowBlend = THREE.MathUtils.clamp(
-          terrainSnowBlend + Math.sign(snowTarget - terrainSnowBlend) * Math.min(rawDelta, .1) / .9, 0, 1);
+          terrainSnowBlend + Math.sign(snowTarget - terrainSnowBlend) * THREE.MathUtils.clamp(rawDelta,0,.1) / .9, 0, 1);
         const attr = terrainColorAttr.array as Float32Array;
         for (let i = 0; i < attr.length; i++)
           attr[i] = terrainNaturalColors[i] + (terrainSnowColors[i] - terrainNaturalColors[i]) * terrainSnowBlend;
         terrainColorAttr.needsUpdate = true;
-        for (const mound of snowbankMounds) {
-          mound.visible = terrainSnowBlend > .02;
-          (mound.material as THREE.MeshStandardMaterial).opacity = terrainSnowBlend;
-        }
         canvas.dataset.mountainSnow = terrainSnowBlend.toFixed(2);
       }
       chalk.visible = !skimEquipped && !swimming && mode === "boulder";
@@ -6846,36 +6838,10 @@ export function createWorld(
       } else if (aquatic === "surface") {
         targetCamera.y = Math.min(targetCamera.y, SEA_SURFACE + 4.8);
       } else if (aquatic === "dive") {
-        // Preserve a useful third-person boom underwater. If the requested orbit
-        // places the camera beneath the beach, mirror that horizontal boom offshore
-        // rather than collapsing it onto the diver.
-        const cameraDx = targetCamera.x - player.x;
-        const cameraDz = targetCamera.z - player.z;
-        if (!isWater({ x: targetCamera.x, z: targetCamera.z })) {
-          const mirrored = {
-            x: player.x - cameraDx,
-            z: player.z - cameraDz,
-          };
-          if (isWater(mirrored)) {
-            targetCamera.x = mirrored.x;
-            targetCamera.z = mirrored.z;
-          } else {
-            const horizontalBoom = Math.max(7.5, Math.hypot(cameraDx, cameraDz) * 0.88);
-            targetCamera.x = player.x - horizontalBoom;
-            targetCamera.z = player.z + THREE.MathUtils.clamp(cameraDz * 0.2, -3, 3);
-          }
-          if (!isWater({ x: targetCamera.x, z: targetCamera.z })) {
-            const zone = waterZone(player);
-            if(zone==="north-shore"){
-              // A diver behind the north beach must stay seaward in Z,
-              // not teleport the camera sideways to the cold-water coast.
-              targetCamera.z=northShoreZ(targetCamera.x)+1.3;
-            }else{
-              targetCamera.x=zone==="lagoon"
-                ? eastCoastlineX(targetCamera.z)+1.3
-                : coastlineX(targetCamera.z)-1.3;
-            }
-          }
+        if(galleryPhase==="outside"){
+          const orbit=diveOrbit(player,targetCamera);
+          targetCamera.x=orbit.x;
+          targetCamera.z=orbit.z;
         }
         const floor = seaFloorHeight(targetCamera.x, targetCamera.z);
         targetCamera.y = THREE.MathUtils.clamp(
@@ -7824,6 +7790,18 @@ export function createWorld(
     }
     canvas.dataset.northShoreRenderedCameraClear=shoreCameraActive?
       String(!northShoreLogBlocksView(camera.position,look)):"n/a";
+    if(aquatic==="dive"&&galleryPhase==="outside"){
+      // A safe destination alone does not protect intermediate frames
+      // from cutting through a headland or the shallow entry shelf.
+      const floor=seaFloorHeight(camera.position.x,camera.position.z);
+      if(!isWater(camera.position)||floor+1.05>SEA_SURFACE-.28){
+        camera.position.copy(targetCamera);
+        look.copy(targetLook);
+      }else{
+        camera.position.y=THREE.MathUtils.clamp(camera.position.y,floor+1.05,SEA_SURFACE-.28);
+        look.y=Math.min(look.y,SEA_SURFACE-.3);
+      }
+    }
     // South snorkel lens must not interpolate above the water plane after
     // diving, nor slip below the sampled seabed. Other regions are untouched.
     if(aquatic==="dive"&&waterZone(player)==="south-channel"&&
@@ -7968,10 +7946,29 @@ export function createWorld(
     const bikeViewActive=state.activity==="bike"&&aquatic==="land"&&
       caveLayer==="surface"&&galleryPhase==="outside"&&discGolf.phase==="off"&&
       bigAir.phase==="idle"&&!jetSki;
+    // The classic camera can clear the ground yet lose the skier behind
+    // the crest. Check the final interpolated shot against the ride surface.
+    const ridgeView=state.entered&&aquatic==="land"&&caveLayer==="surface"&&
+      galleryPhase==="outside"&&discGolf.phase==="off"&&bigAir.phase==="idle"&&
+      !jetSki&&!nativeScooter&&!skiCameraActive&&skimHeat.phase==="off"&&
+      (state.activity==="ski"||(player.z< -19&&playerY>6&&
+        (state.activity==="run"||state.activity==="skate")));
+    if(ridgeView){
+      skiFootFocus.set(player.x,playerY+.68,player.z);
+      const sight=resolveBikeTerrainSightline(camera.position,skiFootFocus,rideTerrainHeight);
+      if(sight.adjusted&&sight.clear)camera.position.set(sight.point.x,sight.point.y,sight.point.z);
+      skiFocus.set(player.x,playerY+1.1,player.z);
+      look.lerp(skiFocus,1-Math.exp(-dt*12));
+      camera.lookAt(look);
+      camera.updateMatrixWorld();
+      skiProbe.copy(skiFocus).project(camera);
+      if(Math.abs(skiProbe.x)>.56||Math.abs(skiProbe.y)>.52||Math.abs(skiProbe.z)>1)
+        look.copy(skiFocus);
+      canvas.dataset.ridgeSightlineClear=String(sight.clear);
+    }else canvas.dataset.ridgeSightlineClear="n/a";
     if(bikeViewActive){
       bikeCameraFocus.set(player.x,playerY+1.25,player.z);
-      const shot=resolveBikeTerrainSightline(camera.position,bikeCameraFocus,
-        (x,z)=>worldFloorHeight(x,z));
+      const shot=resolveBikeTerrainSightline(camera.position,bikeCameraFocus,rideTerrainHeight);
       if(shot.adjusted&&shot.clear)
         camera.position.set(shot.point.x,shot.point.y,shot.point.z);
       look.lerp(bikeCameraFocus,1-Math.exp(-Math.min(dt,.1)*9));
@@ -8074,7 +8071,6 @@ export function createWorld(
     const dogCanAttend=!underwater&&currentWaterZone!=="south-channel";
     shasta.visible=dogCanAttend;
     dogContact.visible=dogCanAttend;
-    waterMaterial.opacity = underwater ? 0.48 : aquatic === "surface" ? 0.58 : 0.76;
     const underwaterColor =
       currentWaterZone === "south-channel" ? "#145c7a" :
       currentWaterZone === "lagoon" ? "#167f91" : "#0b6170";
@@ -8345,7 +8341,7 @@ export function createWorld(
     // Rendering resumes from the current shared surf clock on return.
     const surfVisible=aquatic!=="dive"&&Math.abs(player.x)<38&&player.z>northShoreZ(player.x)-18;
     skimSurf.update(surfClock,surfVisible);
-    waterMaterial.opacity=baseOceanOpacity*(1-(surfVisible?.52:0));
+    waterMaterial.opacity=oceanOpacity(underwater,aquatic==="surface",surfVisible);
     canvas.dataset.skimSurfVisible=String(surfVisible);
     shoreFoam.position.x = Math.sin(elapsed * 0.7) * 0.11;
     shoreFoam.position.y = Math.sin(elapsed * 1.25) * 0.018;
@@ -8946,12 +8942,24 @@ export function createWorld(
         // into a sideways collision with an interior stone wall.
         if(galleryStart==="photos"||galleryStart==="papers"||bunkerStart){
           // yaw is already authored by the corresponding room entrance.
+        }else if(!next.command.activity && (r.id==="mountain"||r.id==="desert")){
+          // Face downhill or across the basin without flying through solid rock.
+          yaw=r.id==="mountain"?Math.PI:-Math.PI/2;
+          pitch=r.id==="mountain" ? .48 : .58;
+          zoom=12;
+          const dx=Math.sin(yaw),dz=Math.cos(yaw);
+          travel.heading={x:-dx,z:-dz};
+          explorer.rotation.y=Math.atan2(-dx,-dz);
+          look.set(player.x,playerY+1.4,player.z);
+          const cx=player.x+dx*zoom*Math.cos(pitch),cz=player.z+dz*zoom*Math.cos(pitch);
+          camera.position.set(cx,Math.max(look.y+zoom*Math.sin(pitch),rideTerrainHeight(cx,cz)+2),cz);
+          camera.lookAt(look);
         }else if (next.command.activity === "ski") {
           // Classic Granite Ridge spawn faces the original timber kicker.
           yaw=Math.PI;
           if(skiPresentation)snapSkiCamera=true;
           pitch=.34;
-          zoom=Math.min(zoom,17);
+          zoom=Math.min(zoom,11);
         } else {
           yaw =
             // The reef entry is south of the canyon: W faces north (+Z),
@@ -8969,6 +8977,16 @@ export function createWorld(
                   : r.id === "neural"
                     ? -0.6
                     : 0.25;
+        }
+        if((arrivalSouthShore||arrivalIsCanyon)&&!jetPierStart){
+          // Do not blend across the island on a direct ocean arrival.
+          pitch=.32;
+          zoom=11;
+          const lensZ=player.z+(arrivalSouthShore?9:-9);
+          camera.position.set(player.x,arrivalSouthShore?SEA_SURFACE+4.4:
+            Math.max(playerY+.8,seaFloorHeight(player.x,lensZ)+1.05),lensZ);
+          look.set(player.x,playerY+.65,player.z);
+          camera.lookAt(look);
         }
         if (r.id === "cavern") {
           yaw = Math.PI;

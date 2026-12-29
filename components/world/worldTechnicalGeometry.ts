@@ -15,31 +15,7 @@ export function createTechnicalGeometry(scene:THREE.Scene) {
   const box=new THREE.BoxGeometry(1,1,1);
   const V=(x:number,y:number,z:number)=>new THREE.Vector3(x,y,z);
   for(const garden of ROCK_GARDENS) {
-    // Dense localized sampled ground sheet. Main island terrain is only ~1.3m
-    // per vertex, too coarse to show a 0.5m rock bump with contact parity.
-    // Closed concentric rings provide a smooth natural oval, no square decal.
-    const rings=10,steps=48,points:number[]=[];
-    const vertex=(r:number,a:number)=>{
-      const along=Math.cos(a)*garden.length*.56*r;
-      const side=Math.sin(a)*(garden.halfWidth+1.45)*r;
-      const x=garden.center.x+garden.heading.x*along+garden.heading.z*side;
-      const z=garden.center.z+garden.heading.z*along-garden.heading.x*side;
-      return [x,terrainHeight(x,z)+.024,z];
-    };
-    for(let ring=0;ring<rings;ring++)
-      for(let i=0;i<steps;i++){
-        const a=i*2*Math.PI/steps,c=(i+1)*2*Math.PI/steps;
-        const inside=ring/rings,outside=(ring+1)/rings;
-        const v0=vertex(inside,a),v1=vertex(outside,a);
-        const v2=vertex(outside,c),v3=vertex(inside,c);
-        points.push(...v0,...v1,...v2,...v0,...v2,...v3);
-      }
-    const sheet=new THREE.BufferGeometry();
-    sheet.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
-    sheet.computeVertexNormals();
-    batch.add(sheet,garden.zone==="desert"?"#aa8968":"#6f7567",
-      V(0,0,0),V(1,1,1));
-    sheet.dispose();
+    // The bed is part of the refined island surface. Only stones need geometry.
     for(const [i,stone] of rockGardenStones(garden).entries()){
       const y=terrainHeight(stone.x,stone.z);
       batch.add(rock,garden.zone==="desert"
@@ -70,30 +46,8 @@ export function createTechnicalGeometry(scene:THREE.Scene) {
         V(.20,.08,.20));
     }
   }
-  // Local snow-surfaced run-in at the surveyed ski-flying lip. The sampled
-  // top uses terrainHeight, exactly as the collision support does, avoiding
-  // a hovering ramp on the lower-resolution island-wide mesh.
+  // The lip is part of the indexed ground and follows the seasonal palette.
   {
-    const center={x:BIG_AIR.lip.x,z:BIG_AIR.lip.z-2.55};
-    const points:number[]=[];
-    const segments=32,rings=9;
-    const v=(r:number,a:number)=>{
-      const x=center.x+Math.sin(a)*3.35*r;
-      const z=center.z+Math.cos(a)*5.5*r;
-      return [x,terrainHeight(x,z)+.028,z];
-    };
-    for(let ring=0;ring<rings;ring++)
-      for(let i=0;i<segments;i++){
-        const a=i*2*Math.PI/segments,b=(i+1)*2*Math.PI/segments;
-        const inner=ring/rings,outer=(ring+1)/rings;
-        const p0=v(inner,a),p1=v(outer,a),p2=v(outer,b),p3=v(inner,b);
-        points.push(...p0,...p1,...p2,...p0,...p2,...p3);
-      }
-    const surface=new THREE.BufferGeometry();
-    surface.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
-    surface.computeVertexNormals();
-    batch.add(surface,"#dce4e1",V(0,0,0),V(1,1,1));
-    surface.dispose();
     // A low left-hand takeoff flag is visible at speed but out of the
     // skier's center lane and collision corridor.
     const x=BIG_AIR.lip.x-2.25,z=BIG_AIR.lip.z;

@@ -26,37 +26,46 @@ const player=async page=>{const [x,z]=(await data(page,"player")).split(",").map
 const shot=(page,name)=>page.screenshot({path:path.join(out,name)});
 
 async function calibrate(page){
-  // Key -> world direction, measured, so steering never assumes a camera convention.
-  // Each axis is measured both ways, so a wall on one side cannot hide it.
-  const move=async key=>{
-    const a=await player(page);
-    await page.keyboard.down(key);await page.waitForTimeout(260);await page.keyboard.up(key);
-    await page.waitForTimeout(250);
-    const b=await player(page);
-    return {x:b.x-a.x,z:b.z-a.z};
-  };
-  const dirs={};
-  for(const [key,back] of [["w","s"],["a","d"]]){
-    const f=await move(key),r=await move(back);
-    const v={x:f.x-r.x,z:f.z-r.z},len=Math.hypot(v.x,v.z)||1;
-    dirs[key]={x:v.x/len,z:v.z/len};
-  }
-  return dirs;
+  // Read the actual input direction after a rendered key press. Measuring
+  // displacement over a 260 ms timer fails on slow frames or beside a wall.
+  await page.keyboard.down("w");
+  let forward;
+  try{
+    const sample=await page.waitForFunction(()=>{
+      const [x,z]=(document.querySelector("canvas")?.dataset.rideInputVector??"").split(",").map(Number);
+      return Math.hypot(x,z)>.95?{x,z}:null;
+    },null,{timeout:10000,polling:"raf"});
+    forward=await sample.jsonValue();
+  }finally{await page.keyboard.up("w");}
+  await waitForRest(page);
+  return {w:forward,a:{x:forward.z,z:-forward.x}};
+}
+async function waitForRest(page){
+  await page.waitForFunction(()=>{
+    const d=document.querySelector("canvas")?.dataset;
+    return Number(d?.speed)===0 && d?.rideInputVector?.split(",").every(v=>Number(v)===0);
+  },null,{timeout:10000,polling:"raf"});
 }
 async function walkTo(page,dirs,target,until){
   for(let i=0;i<60;i++){
     if(until&&await until())return true;
     const p=await player(page);
     const dx=target.x-p.x,dz=target.z-p.z;
-    if(Math.hypot(dx,dz)<.25)return until?await until():true;
+    if(Math.hypot(dx,dz)<.25){
+      if(!until)return true;
+      // The real exit prompt has a 130 ms debounce.
+      await page.waitForTimeout(180);
+      if(await until())return true;
+      continue;
+    }
     const f=dx*dirs.w.x+dz*dirs.w.z,l=dx*dirs.a.x+dz*dirs.a.z;
     const keys=[];
-    if(Math.abs(f)>.12)keys.push(f>0?"w":"s");
-    if(Math.abs(l)>.12)keys.push(l>0?"a":"d");
+    if(Math.abs(f)>Math.max(.12,.42*Math.abs(l)))keys.push(f>0?"w":"s");
+    if(Math.abs(l)>Math.max(.12,.42*Math.abs(f)))keys.push(l>0?"a":"d");
     for(const k of keys)await page.keyboard.down(k);
     await page.waitForTimeout(Math.min(260,Math.max(70,Math.hypot(dx,dz)*110)));
     for(const k of keys)await page.keyboard.up(k);
-    await page.waitForTimeout(90);
+    await waitForRest(page);
   }
   return until?await until():false;
 }
