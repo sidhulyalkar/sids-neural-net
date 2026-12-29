@@ -62,7 +62,9 @@ export function PcStage(props: StageProps) {
   const activeTier = props.quality ?? tier;
   const hidden = useDocumentHidden();
   const pose = useMemo(
-    () => cameraForView(props.assembly, props.view, { aspect: typeof window === 'undefined' ? 1.55 : window.innerWidth / Math.max(1, window.innerHeight) }),
+    () => cameraForView(props.assembly, props.view, {
+      aspect: typeof window === 'undefined' ? 1.55 : Math.min(1.55, window.innerWidth / Math.max(1, window.innerHeight)),
+    }),
     [props.assembly, props.view],
   );
   const [initialCamera] = useState(() => pose);
@@ -213,7 +215,13 @@ function PcWorld(props: StageProps & { tier: PcQualityTier; pose: ReturnType<typ
       ))}
       {selected ? <SelectionCage center={selected.center} size={selected.size} color="#66e3ff" opacity={0.95} /> : null}
       {hovered ? <SelectionCage center={hovered.center} size={hovered.size} color="#a78bfa" opacity={0.55} /> : null}
-      {props.view === 'exploded' ? <LeaderLines assembly={props.assembly} /> : null}
+      {props.view === 'exploded' ? (
+        <LeaderLines
+          assembly={props.assembly}
+          selectedCatalogId={props.selectedCatalogId}
+          hoveredCatalogId={props.hoveredCatalogId}
+        />
+      ) : null}
       <FramedCamera
         assembly={props.assembly}
         view={props.view}
@@ -295,15 +303,28 @@ function leaderAnchor(entry: PcNode): Vec3 {
   return [entry.positionM[0], entry.positionM[1], entry.positionM[2]];
 }
 
-function LeaderLines({ assembly }: { assembly: PcAssembly }) {
+function LeaderLines({
+  assembly,
+  selectedCatalogId,
+  hoveredCatalogId,
+}: {
+  assembly: PcAssembly;
+  selectedCatalogId: string | null;
+  hoveredCatalogId: string | null;
+}) {
+  const width = useThree((state) => state.size.width);
+  const height = useThree((state) => state.size.height);
+  const narrow = width / Math.max(1, height) < 1.05 || width < 720;
   const labels = useMemo(() => {
     const seen = new Set<string>();
     const items: Array<{ catalogId: string; label: string; position: Vec3 }> = [];
+    const focusId = selectedCatalogId ?? hoveredCatalogId;
     for (const entry of assembly.nodes) {
       if (seen.has(entry.catalogId) || entry.kind === 'fan-blades' || entry.kind === 'box-instances') continue;
       const offset = entry.explodedOffsetM;
       if (Math.hypot(offset[0], offset[1], offset[2]) < 0.04) continue;
       seen.add(entry.catalogId);
+      if (narrow && entry.catalogId !== focusId) continue;
       const from = leaderAnchor(entry);
       items.push({
         catalogId: entry.catalogId,
@@ -312,7 +333,7 @@ function LeaderLines({ assembly }: { assembly: PcAssembly }) {
       });
     }
     return items;
-  }, [assembly]);
+  }, [assembly, hoveredCatalogId, narrow, selectedCatalogId]);
   const geometry = useMemo(() => {
     const positions: number[] = [];
     const seen = new Set<string>();

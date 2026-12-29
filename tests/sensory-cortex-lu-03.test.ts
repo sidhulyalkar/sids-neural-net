@@ -22,6 +22,8 @@ import { fullPerimeterPath, LED_REPRESENTATION } from '../components/sensory-cor
 import { adaptQualityTier, adaptQualityTierAllowingRecovery } from '../components/sensory-cortex/luma/scene/quality';
 import { adaptPcQuality, adaptPcQualityAllowingRecovery } from '../components/sensory-cortex/luma/pc/quality';
 import { pcFocusCameraFromSeed, referenceCameraFromSeed } from '../components/sensory-cortex/luma/scene/camera';
+import { visitorReferences } from '../components/sensory-cortex/luma/interaction/references';
+import { buildPcAssembly, cameraForView } from '../components/sensory-cortex/luma/pc/assembly';
 
 const seed = parseSensorySeed(JSON.parse(readFileSync(new URL('../data/sensory-cortex/seed.json', import.meta.url), 'utf8')));
 const catalog = projectSeedCatalog(seed);
@@ -126,6 +128,56 @@ test('PC focus camera is estimated and distinct from the overview', () => {
   assert.deepEqual(focus.targetM, [0.62, 1.02, -1.18]);
 });
 
+test('narrow room cameras pull back so the desk and tower stay framed', () => {
+  const wide = referenceCameraFromSeed(20261206, 1.55);
+  const narrow = referenceCameraFromSeed(20261206, 0.62);
+  const wideDistance = Math.hypot(
+    wide.positionM[0] - wide.targetM[0],
+    wide.positionM[1] - wide.targetM[1],
+    wide.positionM[2] - wide.targetM[2],
+  );
+  const narrowDistance = Math.hypot(
+    narrow.positionM[0] - narrow.targetM[0],
+    narrow.positionM[1] - narrow.targetM[1],
+    narrow.positionM[2] - narrow.targetM[2],
+  );
+  assert.ok(narrowDistance > wideDistance);
+  assert.ok(narrow.targetM[1] < wide.targetM[1]);
+  const focus = pcFocusCameraFromSeed(20261206, 0.62);
+  assert.ok(Math.abs(focus.targetM[0] - 0.8) < 0.05);
+  assert.notDeepEqual(focus.positionM, pcFocusCameraFromSeed(20261206, 1.55).positionM);
+});
+
+test('portrait exploded framing stays farther back than the landscape fit', () => {
+  const assembly = buildPcAssembly(catalog);
+  const landscape = cameraForView(assembly, 'exploded', { aspect: 1.55 });
+  const portrait = cameraForView(assembly, 'exploded', { aspect: 0.55 });
+  const distance = (pose: { position: number[]; target: number[] }) => Math.hypot(
+    pose.position[0] - pose.target[0],
+    pose.position[1] - pose.target[1],
+    pose.position[2] - pose.target[2],
+  );
+  assert.ok(distance(portrait) > distance(landscape));
+});
+
+test('family reference links use document labels and drop duplicate URLs', () => {
+  const gpu = catalog.components.find((component) => component.id === 'gpu');
+  assert.ok(gpu);
+  const labels = visitorReferences([
+    ...gpu.references,
+    gpu.references[0],
+  ]);
+  assert.equal(labels.length, gpu.references.length);
+  assert.equal(new Set(labels.map((entry) => entry.url)).size, labels.length);
+  assert.ok(labels.some((entry) => entry.label.startsWith('Product page')));
+  assert.ok(labels.some((entry) => entry.label.startsWith('User guide')));
+  const experience = readTree('components/sensory-cortex/luma/interaction');
+  assert.match(experience, /Back to room/);
+  assert.match(experience, /Reference pages describe the product family, not the exact installed part/);
+  assert.equal(experience.includes('Link checks stay false'), false);
+  assert.equal(experience.includes('Catalog {catalog.contractVersion}'), false);
+});
+
 test('public Luma page mounts one experience, keeps inventory, and hides capture chrome', () => {
   const page = readFileSync(new URL('../app/sensory-cortex/luma/page.tsx', import.meta.url), 'utf8');
   const layout = readFileSync(new URL('../app/sensory-cortex/luma/layout.tsx', import.meta.url), 'utf8');
@@ -143,6 +195,9 @@ test('public Luma page mounts one experience, keeps inventory, and hides capture
   assert.match(experience, /LumaRoomCanvas/);
   assert.equal(experience.includes('<Canvas'), false);
   assert.match(pcStage, /data-exploded-label/);
+  assert.match(pcStage, /selectedCatalogId \?\? hoveredCatalogId/);
+  assert.match(experience, /detailPanel/);
+  assert.match(experience, /sheet=\{narrow\}/);
   assert.match(pcStage, /toneMappingExposure = lighting === 'night' \? 0\.68 : 0\.78/);
   assert.equal(experiencePolicy.canvasCountPerRoute, 1);
   assert.equal(experience.includes('A2F59E80'), false);

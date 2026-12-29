@@ -10,6 +10,7 @@ import { historicalHotspotIds, selectionFromObjectId } from '@/components/sensor
 import type { LumaRoomSelection } from '@/components/sensory-cortex/luma/scene';
 import type { PcView } from '@/components/sensory-cortex/luma/pc';
 import { educationForPart } from './education';
+import { visitorReferences } from './references';
 import {
   parentLumaState,
   parseLumaSearchParams,
@@ -43,12 +44,21 @@ export function LumaExperience({
   const [enteringPc, setEnteringPc] = useState(false);
   const [webgl, setWebgl] = useState<'ready' | 'lost' | 'unavailable'>('ready');
   const [stats, setStats] = useState<FrameSample>({ averageFrameMs: 0, drawCalls: 0 });
+  const [narrow, setNarrow] = useState(false);
   const roomPose = useRef<{ select: string | null }>({ select: initialState.select });
   const enterTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => setReducedMotion(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setNarrow(media.matches);
     sync();
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);
@@ -161,7 +171,7 @@ export function LumaExperience({
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       className="min-w-0"
     >
-      <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">
+      <div className={`mb-4 flex min-w-0 flex-wrap items-center gap-2 ${state.view === 'pc' ? 'sticky top-2 z-20 rounded-2xl bg-[#080c16]/90 py-2' : ''}`}>
         <button
           type="button"
           data-action="open-pc"
@@ -175,9 +185,9 @@ export function LumaExperience({
             type="button"
             data-action="return-room"
             onClick={returnToRoom}
-            className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
+            className="rounded-full border border-cyan/40 bg-cyan/10 px-3 py-1.5 text-sm text-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
           >
-            Return to the room
+            Back to room
           </button>
         ) : null}
         <button
@@ -203,7 +213,7 @@ export function LumaExperience({
 
       {state.view === 'room' ? (
         <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="node-shell relative h-[68vh] min-h-[420px] min-w-0 overflow-hidden lg:min-h-[520px]">
+          <div className="node-shell relative h-[62vh] min-h-[360px] min-w-0 overflow-hidden sm:h-[68vh] sm:min-h-[420px] lg:min-h-[520px]">
             {webgl === 'unavailable' || webgl === 'lost' ? (
               <div className="flex h-full items-center p-6 text-sm leading-6 text-text-secondary">
                 The 3D view is unavailable. The object list is the same estimated room.
@@ -231,7 +241,19 @@ export function LumaExperience({
           />
         </div>
       ) : (
-        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="relative min-w-0">
+          <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
+            {state.part ? (
+              <button
+                type="button"
+                data-action="show-components"
+                onClick={() => commit({ ...state, part: null })}
+                className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
+              >
+                All components
+              </button>
+            ) : null}
+          </div>
           <PcExhibit
             catalog={catalog}
             view={state.mode}
@@ -241,8 +263,15 @@ export function LumaExperience({
             reducedMotion={reducedMotion}
             lighting={state.lighting}
             keepAwake
+            sheet={narrow}
+            detailPanel={state.part ? (
+              <PartDocumentation
+                partId={state.part}
+                selected={selectedPart}
+                onChooseAnother={() => commit({ ...state, part: null })}
+              />
+            ) : undefined}
           />
-          <PartDocumentation catalog={catalog} partId={state.part} selected={selectedPart} />
         </div>
       )}
     </section>
@@ -303,17 +332,17 @@ function RoomInventory({
 }
 
 function PartDocumentation({
-  catalog,
   partId,
   selected,
+  onChooseAnother,
 }: {
-  catalog: SensoryCatalog;
   partId: string | null;
   selected: SensoryCatalog['components'][number] | null;
+  onChooseAnother: () => void;
 }) {
   if (!selected || !partId) {
     return (
-      <aside data-doc-panel="empty" className="node-shell min-w-0 rounded-3xl p-4">
+      <aside data-doc-panel="empty" className="min-w-0">
         <h2 className="text-lg text-text-primary">Documentation</h2>
         <p className="mt-2 text-sm leading-6 text-text-secondary">
           Select a component to see its role, evidence status, and official family references. Exact SKUs stay unknown until a verified installation record exists.
@@ -322,8 +351,16 @@ function PartDocumentation({
     );
   }
   const sku = selected.exactSku.value;
+  const references = visitorReferences(selected.references);
   return (
-    <aside data-doc-panel={selected.id} className="node-shell min-w-0 rounded-3xl p-4">
+    <aside data-doc-panel={selected.id} className="min-w-0">
+      <button
+        type="button"
+        onClick={onChooseAnother}
+        className="text-xs text-cyan underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
+      >
+        Choose another component
+      </button>
       <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-cyan">{selected.id}</p>
       <h2 className="mt-1 text-xl font-light text-text-primary">{selected.name}</h2>
       <p className="mt-2 text-sm text-text-secondary">{selected.role} · {selected.evidenceStatus.replaceAll('-', ' ')}</p>
@@ -350,7 +387,7 @@ function PartDocumentation({
       <p className="mt-4 text-xs font-medium uppercase tracking-wide text-text-muted">To verify</p>
       <p className="mt-1 text-sm text-text-secondary">{selected.verificationNeeded.join('; ')}</p>
       <div className="mt-4 flex flex-col gap-2">
-        {selected.references.length ? selected.references.map((reference) => (
+        {references.length ? references.map((reference) => (
           <a
             key={reference.url}
             href={reference.url}
@@ -358,12 +395,12 @@ function PartDocumentation({
             rel="noreferrer"
             target="_blank"
           >
-            {reference.documentKind.replaceAll('-', ' ')} ({new URL(reference.url).hostname})
+            {reference.label}
           </a>
         )) : <p className="text-sm text-text-muted">Exact model documentation pending.</p>}
       </div>
       <p className="mt-4 text-xs leading-5 text-text-muted">
-        Catalog {catalog.contractVersion}. Family pages are references, not proof of the installed part. Link checks stay false in this contract version.
+        Reference pages describe the product family, not the exact installed part.
       </p>
     </aside>
   );

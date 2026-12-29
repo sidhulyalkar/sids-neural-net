@@ -35,6 +35,8 @@ export function PcExhibit({
   quality,
   keepAwake = false,
   className,
+  detailPanel,
+  sheet = false,
 }: PcExhibitProps) {
   const assembly = useMemo(() => buildPcAssembly(catalog), [catalog]);
   const systemReduced = usePrefersReducedMotion();
@@ -99,8 +101,6 @@ export function PcExhibit({
     document.getElementById(`pc-part-${next}`)?.focus();
   };
 
-  const selectedComponent = catalog.components.find((component) => component.id === selected) ?? null;
-
   return (
     <section
       data-pc-exhibit
@@ -108,7 +108,8 @@ export function PcExhibit({
       data-selected-catalog-id={selected ?? ''}
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       data-lighting={lighting}
-      className={`flex min-w-0 flex-col gap-4 px-5 sm:px-8 ${className ?? ''}`}
+      data-sheet={sheet ? 'true' : 'false'}
+      className={`flex min-w-0 flex-col gap-4 ${sheet ? 'px-0' : 'px-5 sm:px-8'} ${className ?? ''}`}
     >
       <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
@@ -175,8 +176,8 @@ export function PcExhibit({
         </div>
       </div>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
-        <div id="pc-stage" className="relative min-h-[420px] min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-[#080c16] sm:min-h-[560px] lg:min-h-[680px]">
+      <div className={`relative grid min-w-0 gap-4 ${sheet && detailPanel ? '' : sheet ? '' : 'lg:grid-cols-[minmax(0,1fr)_18rem]'}`}>
+        <div id="pc-stage" className={`relative min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-[#080c16] ${sheet ? 'h-[58vh] min-h-[320px]' : 'min-h-[420px] sm:min-h-[560px] lg:min-h-[680px]'}`}>
           {contextLost ? (
             <div className="absolute inset-0 z-10 flex flex-col items-start justify-end gap-3 bg-[#080c16]/80 p-5">
               <p className="max-w-md text-sm leading-6 text-text-secondary">WebGL context lost. The component list is still available.</p>
@@ -211,57 +212,57 @@ export function PcExhibit({
           <p ref={statsRef} data-pc-stats className="pointer-events-none absolute bottom-3 left-3 font-mono text-[11px] text-text-muted" />
         </div>
 
-        <div className="node-shell flex min-w-0 flex-col rounded-3xl p-3">
-          <div className="flex items-center justify-between px-2 pb-2">
-            <h3 className="text-sm font-medium text-text-primary">Components</h3>
-            <button
-              type="button"
-              onClick={() => select(null)}
-              className="text-xs text-text-muted underline-offset-4 hover:text-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
-            >
-              Clear
-            </button>
-          </div>
-          <div
-            role="listbox"
-            aria-label="PC components"
-            aria-activedescendant={selected ? `pc-part-${selected}` : undefined}
-            tabIndex={0}
-            onKeyDown={onListKey}
-            className="max-h-64 overflow-auto pr-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan lg:max-h-[420px]"
-          >
-            {catalog.components.map((component) => {
-              const active = component.id === selected;
-              const placeholder = assembly.nodes.some((entry) => entry.catalogId === component.id && entry.placeholder);
-              return (
-                <button
-                  key={component.id}
-                  id={`pc-part-${component.id}`}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  onClick={() => select(component.id)}
-                  className={`mb-1 flex w-full items-start justify-between gap-3 rounded-2xl px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan ${active ? 'bg-cyan/15 text-text-primary' : 'text-text-secondary hover:bg-white/[0.04]'}`}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm">{component.name}</span>
-                    <span className="block text-[11px] uppercase tracking-wide text-text-muted">{component.role}{placeholder ? ' · placeholder' : ''}</span>
-                  </span>
-                  <span className="shrink-0 font-mono text-[10px] text-cyan">{component.id}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div aria-live="polite" className="mt-3 border-t border-white/10 px-2 pt-3">
-            {selectedComponent ? (
+        <div className={sheet && detailPanel
+          ? 'pointer-events-none absolute inset-x-0 bottom-0 z-10 flex max-h-[34%] flex-col justify-end p-2'
+          : 'min-w-0'}
+        >
+          <div className={`node-shell flex min-w-0 flex-col rounded-3xl p-3 ${sheet && detailPanel ? 'pointer-events-auto max-h-full overflow-auto bg-[#0b1220]/95' : ''}`}>
+            {detailPanel ?? (
               <>
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-cyan">{selectedComponent.id}</p>
-                <p className="mt-1 text-sm text-text-primary">{selectedComponent.name}</p>
-                <p className="mt-2 text-xs leading-5 text-text-secondary">{assembly.notesByCatalogId[selectedComponent.id]}</p>
-                <p className="mt-2 text-[11px] text-text-muted">Exact SKU unknown · {selectedComponent.evidenceStatus.replaceAll('-', ' ')}</p>
+                <div className="flex items-center justify-between px-2 pb-2">
+                  <h3 className="text-sm font-medium text-text-primary">Components</h3>
+                  <button
+                    type="button"
+                    onClick={() => select(null)}
+                    className="text-xs text-text-muted underline-offset-4 hover:text-cyan hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
+                  >
+                    Clear
+                  </button>
+                </div>
+                <div
+                  role="listbox"
+                  aria-label="PC components"
+                  aria-activedescendant={selected ? `pc-part-${selected}` : undefined}
+                  tabIndex={0}
+                  onKeyDown={onListKey}
+                  className={`overflow-auto pr-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan ${sheet ? 'max-h-36' : 'max-h-64 lg:max-h-[420px]'}`}
+                >
+                  {catalog.components.map((component) => {
+                    const active = component.id === selected;
+                    const placeholder = assembly.nodes.some((entry) => entry.catalogId === component.id && entry.placeholder);
+                    return (
+                      <button
+                        key={component.id}
+                        id={`pc-part-${component.id}`}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onClick={() => select(component.id)}
+                        className={`mb-1 flex w-full items-start justify-between gap-3 rounded-2xl px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan ${active ? 'bg-cyan/15 text-text-primary' : 'text-text-secondary hover:bg-white/[0.04]'}`}
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm">{component.name}</span>
+                          <span className="block text-[11px] uppercase tracking-wide text-text-muted">{component.role}{placeholder ? ' · placeholder' : ''}</span>
+                        </span>
+                        <span className="shrink-0 font-mono text-[10px] text-cyan">{component.id}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-3 border-t border-white/10 px-2 pt-3 text-xs leading-5 text-text-muted">
+                  Select a part in the list or in the model. Arrow keys move through the list. Escape clears.
+                </p>
               </>
-            ) : (
-              <p className="text-xs leading-5 text-text-muted">Select a part in the list or in the model. Arrow keys move through the list. Escape clears.</p>
             )}
           </div>
         </div>

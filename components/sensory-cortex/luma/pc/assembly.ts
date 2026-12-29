@@ -846,10 +846,10 @@ export function cameraForView(
   const margin = focus
     ? (portrait ? 1.62 : 1.72)
     : view === 'exploded'
-      ? (portrait ? 0.96 : 1.12)
+      ? (portrait ? 1.48 : 1.16)
       : view === 'cutaway'
         ? (portrait ? 1.34 : 1.28)
-        : (portrait ? 1.36 : 1.26);
+        : (portrait ? 1.5 : 1.26);
   const distance = fitDistance(target, box, direction, fov, aspect, margin);
   const unit = normalize(direction);
   return {

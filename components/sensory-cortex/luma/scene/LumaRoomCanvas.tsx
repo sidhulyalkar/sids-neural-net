@@ -250,13 +250,16 @@ export function LumaRoomCanvas({
   const tierConfig = qualityTiers[tier];
   const motion = resolveLightingMotion(resolvedReduced, resolvedPaused);
   const cameraMode = resolveCameraMode(resolvedReduced);
+  const [canvasAspect, setCanvasAspect] = useState(() =>
+    typeof window === 'undefined' ? 1.55 : window.innerWidth / Math.max(1, window.innerHeight),
+  );
   const pose = useMemo(
     () => (cameraFocus === 'pc'
-      ? pcFocusCameraFromSeed(historicalUcsdRoomFixture.camera.seed)
-      : referenceCameraFromSeed(historicalUcsdRoomFixture.camera.seed)),
-    [cameraFocus],
+      ? pcFocusCameraFromSeed(historicalUcsdRoomFixture.camera.seed, canvasAspect)
+      : referenceCameraFromSeed(historicalUcsdRoomFixture.camera.seed, canvasAspect)),
+    [cameraFocus, canvasAspect],
   );
-  const snapToken = `${cameraFocus}-${resolvedReduced ? 'snap' : 'orbit'}-${pose.seed}`;
+  const snapToken = `${cameraFocus}-${resolvedReduced ? 'snap' : 'orbit'}-${pose.seed}-${canvasAspect.toFixed(3)}`;
   const fastWindows = useRef(0);
 
   useEffect(() => {
@@ -342,6 +345,7 @@ export function LumaRoomCanvas({
           selectedObjectId={resolvedSelected}
           onSelect={commit}
         />
+        <CanvasAspect onAspect={setCanvasAspect} />
         <SeededCamera pose={pose} snapToken={snapToken} reducedMotion={resolvedReduced || cameraFocus === 'overview'} />
         <OrbitControls
           makeDefault
@@ -351,7 +355,7 @@ export function LumaRoomCanvas({
           enabled={cameraMode === 'orbit' && cameraFocus === 'overview'}
           autoRotate={false}
           minDistance={cameraFocus === 'pc' ? 0.7 : 1.35}
-          maxDistance={cameraFocus === 'pc' ? 2.2 : 3.5}
+          maxDistance={cameraFocus === 'pc' ? 4.2 : 7.5}
           minPolarAngle={0.95}
           maxPolarAngle={1.42}
           minAzimuthAngle={-0.7}
@@ -368,6 +372,15 @@ export function LumaRoomCanvas({
       </Canvas>
     </div>
   );
+}
+
+function CanvasAspect({ onAspect }: { onAspect: (aspect: number) => void }) {
+  const width = useThree((state) => state.size.width);
+  const height = useThree((state) => state.size.height);
+  useEffect(() => {
+    onAspect(width / Math.max(1, height));
+  }, [height, onAspect, width]);
+  return null;
 }
 
 function estimatedIds(): string[] {

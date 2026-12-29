@@ -161,6 +161,10 @@ export type PcExhibitProps = {
   /** Keep rendering when the document is hidden. The dev harness uses this for headless capture. */
   keepAwake?: boolean;
   className?: string;
+  /** Replaces the component list. The public Luma page uses this for the documentation panel. */
+  detailPanel?: import('react').ReactNode;
+  /** Pins the list or documentation over the canvas on a narrow viewport. */
+  sheet?: boolean;
 };
 
 export type PcLight =
