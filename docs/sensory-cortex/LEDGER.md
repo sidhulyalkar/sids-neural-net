@@ -18,7 +18,7 @@ Branch new work from the tip of `sensory-cortex/luma-foundation`, which is this 
 | SC-00 | draft, in review | none | contracts, ADR, ownership, ledger | #244 | local suites recorded below; browser NOT RUN; CI audit still red for a pre-existing advisory |
 | SC-01 | ready | SC-00 | hub page and hub components | none | not started |
 | LU-01 | ready | SC-00 | historical room scene | none | not started |
-| LU-02 | draft | SC-00 | PC geometry | #250 | local typecheck, lint, and npm test passed; Chromium screenshots in artifacts/lu-02 |
+| LU-02 | draft | SC-00 | PC geometry | #250 | local typecheck, lint, and npm test passed; fidelity recapture in artifacts/lu-02 |
 | LU-04 | ready | SC-00 | seed content and evidence notes | none | not started |
 | LU-03 | blocked | LU-01, LU-02 | Luma interaction and `luma/page.tsx` | none | do not start |
 | LU-05 | blocked | LU-03 | `lib/sensory-cortex/dsp/**` | none | do not start |
@@ -91,5 +91,5 @@ Revert the SC-00 commits on the draft branch. Keep `b36774e8ec1fa0bfdafbc62776e7
 
 Draft on the worker branch, not merged, not deployed. The modular PC exhibit is procedural geometry keyed by catalog id. Exact SKUs stay null. The case family envelope is presentation scale only and is not copied into `installedDimensionsMm`. Exploded offsets are not written to `localTransform`.
 
-Chromium screenshots and SwiftShader frame samples are in `docs/sensory-cortex/artifacts/lu-02/`. Those frame times are software WebGL, not a discrete GPU measurement.
+Chromium screenshots and SwiftShader frame samples are in `docs/sensory-cortex/artifacts/lu-02/`. Those frame times are software WebGL, not a discrete GPU measurement. The fidelity recapture labels each view with viewport, browser, and commit `ad61c91983c7a90a0e1cab5a0397260a0a1fdb80`.
 
