@@ -1,0 +1,11 @@
+# Travel integration staging — 2026-12-03
+
+Base c8eb447a429c45bb05730704bbde9ec3fd92baee (PR #232 corrected reel lint; fresh qualification pending). Source 258ab757622869c5da6991f6782315e93c793922 (#213), incremental ancestor #210 b2fd45f6d76fc54cdb5046fa91dedcd7e7aabe0e.
+
+Scope: travel routes, globe, travel data, existing globe and chapter media, tests, wild-to-travel links, additive photography and life navigation. Preserve existing waterfall, living twin, renderer, sports, package lock, globals, FRONTIER and marine playback fixes. Concert section intentionally removed from staged travel detail because /concerts is not integrated; concert/music/lineup lanes remain independent. The source includes draft first-person stories and photos of others; no production approval implied. Travel overview and draft entries are noindex; existing sitemap is unchanged. Noindex is not access control. Owner approval of locations, stories and media is required before public release.
+
+Globe uses on-demand frames and DPR cap 1.5, static pin rings instead of decorative constant animation, controls invalidate on interaction, camera focus advances until converged, reduced-motion focus snaps. This is a deliberate visual trade-off; fresh hardware and browser tests required. Existing three.js dependencies retained. No claim of a measured FPS improvement. No renderer edits or media re-encoding.
+
+## Qualification follow-up
+
+The #232 corrected reel head c8eb447 passed 1,368 unit tests (3 skipped), world integration and FRONTIER gates; Website CI failed the archive browser assertion after reduced-motion interactions with React hydration error #418. Initial #233 head ef1d69ff passed 1,378 unit tests (3 skipped), world integration and FRONTIER gates. Website CI was still running at review. The consolidated branch now uses a shared hydration-stable media preference hook (server snapshot poster-only, browser subscription via useSyncExternalStore), retains actual playback state, records route-specific page errors, and exercises live reduced-motion changes. This targets a plausible hydration mismatch in the reel's initial Play/Pause markup; the root cause and correction require fresh browser evidence. Do not suppress browser errors or claim green before exact-head qualification. Parent #232 remains a historical candidate; no production promotion.

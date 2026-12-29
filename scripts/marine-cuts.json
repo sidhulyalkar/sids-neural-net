@@ -1,0 +1,35 @@
+{
+  "note": "Hand-cut clips for the marine encounters page, cut from Sid's original phone videos by scripts/cut-marine-clips.py. Humpbacks are common off Los Cabos in winter, so they get short, light clips; the rare blue whale keeps its longer, fuller-quality footage.",
+  "cuts": [
+    {
+      "name": "humpback-close",
+      "species": "humpback_whale",
+      "original": "IMG_8996.MOV",
+      "start": 4,
+      "duration": 8,
+      "date": "2025-12-21",
+      "caption": "A close pass: the dark back rolls by, stubby dorsal fin raised.",
+      "seen": { "behaviour": "surfacing_to_breathe", "count": 1 }
+    },
+    {
+      "name": "humpback-pair",
+      "species": "humpback_whale",
+      "original": "IMG_8992.MOV",
+      "start": 1,
+      "duration": 6,
+      "date": "2025-12-21",
+      "caption": "Two humpbacks surfacing side by side.",
+      "seen": { "behaviour": "in_a_group_or_school", "count": 2 }
+    },
+    {
+      "name": "humpback-blow",
+      "species": "humpback_whale",
+      "original": "IMG_8995.MOV",
+      "start": 0.5,
+      "duration": 6,
+      "date": "2025-12-21",
+      "caption": "The blow: a bushy spray, then the back.",
+      "seen": { "behaviour": "surfacing_to_breathe", "count": 1 }
+    }
+  ]
+}

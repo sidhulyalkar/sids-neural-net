@@ -116,3 +116,11 @@ export function getFrontierColdSnapshotFeed(now = Date.now()): FrontierObservabl
     pipeline,
   };
 }
+
+/** Historical fallback is separate from the current feed and retains the
+ * original edition timestamp and all policy checks. Never relabel it as live. */
+export function getFrontierArchivedSnapshotFeed(now=Date.now()):FrontierObservableFeedResponse {
+  const at=Date.parse((frontierSnapshot as FrontierFeedResponse).generatedAt);
+  if(!Number.isFinite(at)||at>now||now-at>60*DAY_MS)return getFrontierColdSnapshotFeed(now);
+  return getFrontierColdSnapshotFeed(at);
+}

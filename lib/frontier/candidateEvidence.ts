@@ -177,8 +177,14 @@ function assessOpenAlex(
   score += citations && citations > 0 ? Math.min(0.04, Math.log10(citations + 1) * 0.02) : 0;
   score = clamp(score);
 
+  // High-scoring scholarly candidates stay retained in shadow v1: a strong
+  // base score already reflects upstream quality/importance evidence, and
+  // ambiguous lane support alone must not demote or suppress them. This
+  // guard covers both the demote and suppress paths below.
+  const highScore = item.baseScore >= 0.75;
+
   let disposition: FrontierCandidateEvidenceDisposition = 'retain';
-  if (!coherent) {
+  if (!coherent && !highScore) {
     // A weak lane assignment is evidence for caution, not deletion. Hard
     // suppression requires the stronger fact that the *actual acquisition
     // query* is known and has no returned-copy support at all.
@@ -187,6 +193,7 @@ function assessOpenAlex(
 
   const reasons: string[] = [];
   if (coherent) reasons.push('multiple or specific lane signals support the scholarly match');
+  else if (highScore) reasons.push('high base score keeps this scholarly candidate retained despite ambiguous lane support');
   else reasons.push('scholarly provenance is strong but lane support is ambiguous, so shadow v1 demotes by default');
   if (queryObserved && queryEvidence.hits.length > 0) reasons.push('returned copy contains evidence from the actual discovery query');
   if (queryMismatch) reasons.push('known acquisition intent has no support in returned title, summary, or substantive tags');

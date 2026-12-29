@@ -1,0 +1,31 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { publicTwin } from '@/lib/twin/public';
+
+export const metadata: Metadata = {
+  title: 'Living Twin',
+  description: 'A research platform for personal neural dynamics, movement and shared experiences.',
+  alternates: { canonical: '/twin' },
+};
+const domains = [
+  { title: 'Neural observatory', description: 'Explore a schematic neural network and run a reproducible decision-policy experiment.', href: '/twin/brain', status: 'Interactive demonstration' },
+  { title: 'Body dynamics', description: 'MotionOS: planned evidence-linked 3D pose, Indo Board control and naturalistic sport reconstruction.', href: null, status: 'Awaiting data integration' },
+  { title: 'Shared adventures', description: 'Woof: planned human-dog coordination, training observations and shared routines with Shasta.', href: '/life', status: 'Research direction' },
+  { title: 'Experiential memory', description: 'Adventure-Klip: planned movement and media retrieval from personal videos.', href: null, status: 'Awaiting data integration' },
+];
+export default function TwinPage() {
+  return <div className="mx-auto max-w-5xl px-6 pb-20 pt-24 sm:px-10">
+    <p className="font-mono text-xs uppercase tracking-[.24em] text-cyan">Personal systems / research atlas</p>
+    <h1 className="mt-4 text-5xl font-light tracking-tight sm:text-7xl">The Living Twin</h1>
+    <p className="mt-5 max-w-2xl text-lg leading-relaxed text-text-secondary">An evolving model of neural dynamics, embodied movement and shared experience. Built from experiments, not assumptions.</p>
+    <p className="mt-6 border-l-2 border-cyan/40 pl-4 text-sm text-text-secondary">Public evidence: {publicTwin.state}. Personal neural model: {publicTwin.model}. No live activity or EEG is being published.</p>
+    <div className="mt-10 grid gap-4 sm:grid-cols-2">
+      {domains.map(d => <article key={d.title} className="rounded-2xl border border-white/15 bg-white/[.025] p-6">
+        <p className="font-mono text-xs text-cyan">{d.status}</p><h2 className="mt-3 text-2xl">{d.title}</h2>
+        <p className="mt-3 text-sm leading-6 text-text-secondary">{d.description}</p>
+        {d.href && <Link className="mt-5 inline-block text-sm text-cyan underline underline-offset-4" href={d.href}>Explore {d.title.toLowerCase()}</Link>}
+      </article>)}
+    </div>
+    <nav aria-label="Related experiences" className="mt-10 flex flex-wrap gap-6 text-sm text-cyan"><Link href="/physiology">Physiology research</Link><Link href="/world">Sid&apos;s iLand</Link><Link href="/">Neural atlas</Link></nav>
+  </div>;
+}

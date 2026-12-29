@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   production-gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
       FRONTIER_INTERACTION_AUDIT: enabled
@@ -43,11 +43,22 @@ jobs:
           npm audit --omit=dev --json > artifacts/security/npm-audit-production.json || true
           npm audit --omit=dev --audit-level=high
 
+      - name: Parse scooter browser audit
+        run: node --check scripts/playtest-world-scooter.mjs
       - name: Typecheck
         run: npm run typecheck
 
       - name: Lint
         run: npm run lint
+
+      - name: Ensure media fixture tools are available
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
 
       - name: Unit tests
         run: npm test
@@ -88,7 +99,7 @@ jobs:
 
       - name: Smoke public production routes
         run: |
-          for route in / /frontier /api/frontier/feed /api/auth/session /neural-net /case-studies /physiology /perceptual-cortex /rotation /sensing-lab /physiology/visual-audit /photography /arcade /arcade/stretchicorn /arcade/unirico /arcade/unicorn-stampede; do
+          for route in / /world /world/scooter-lab /frontier /api/frontier/feed /api/auth/session /neural-net /case-studies /physiology /perceptual-cortex /rotation /sensing-lab /physiology/visual-audit /photography /arcade /arcade/stretchicorn /arcade/unirico /arcade/unicorn-stampede; do
             echo "GET $route"
             curl --retry 2 --retry-connrefused -fsS "http://127.0.0.1:3000$route" >/dev/null
           done
@@ -160,11 +171,22 @@ jobs:
           /tmp/frontier-playwright/node_modules/.bin/playwright install --with-deps chromium firefox webkit
           /tmp/frontier-playwright/node_modules/.bin/playwright install chrome
 
+      - name: Qualify wildlife and marine archive media lifecycle
+        env:
+          PLAYWRIGHT_MODULE_ROOT: /tmp/frontier-playwright/node_modules/playwright
+        run: node scripts/playtest-photography-archive.mjs
+
       - name: Audit FRONTIER focused reader first paint and intentional labeling
         env:
           NODE_PATH: /tmp/frontier-playwright/node_modules
-          FRONTIER_FOCUS_AUDIT_URL: http://127.0.0.1:3000/frontier
+          FRONTIER_FOCUS_AUDIT_URL: http://127.0.0.1:3000/frontier/read
         run: node scripts/frontier-focus-reader-audit.cjs
+
+      - name: Audit FRONTIER multi-article edition and deliberate wheel rating
+        env:
+          NODE_PATH: /tmp/frontier-playwright/node_modules
+          FRONTIER_EDITION_AUDIT_URL: http://127.0.0.1:3000/frontier
+        run: node scripts/frontier-edition-browser-audit.cjs
 
       - name: Audit advanced FRONTIER bounded first useful paint
         env:
@@ -205,6 +227,11 @@ jobs:
         env:
           PLAYWRIGHT_MODULE_ROOT: /tmp/frontier-playwright/node_modules/playwright
         run: node scripts/playtest-arcade-browsers.mjs
+
+      - name: Qualify scooter lab keyboard and mobile controls
+        env:
+          PLAYWRIGHT_MODULE_ROOT: /tmp/frontier-playwright/node_modules/playwright
+        run: node scripts/playtest-world-scooter.mjs
 
       - name: Capture production browser fixtures
         run: |
