@@ -19,6 +19,7 @@ import {
   MeshStandardMaterial,
   Object3D,
   PMREMGenerator,
+  Sprite,
   Vector3,
   type Material,
   type Mesh,
@@ -60,7 +61,10 @@ export function PcStage(props: StageProps) {
   const [tier, setTier] = useState<PcQualityTier>(() => props.quality ?? initialPcQuality(window.innerWidth, deviceMemory()));
   const activeTier = props.quality ?? tier;
   const hidden = useDocumentHidden();
-  const pose = useMemo(() => cameraForView(props.assembly, props.view), [props.assembly, props.view]);
+  const pose = useMemo(
+    () => cameraForView(props.assembly, props.view, { aspect: typeof window === 'undefined' ? 1.55 : window.innerWidth / Math.max(1, window.innerHeight) }),
+    [props.assembly, props.view],
+  );
   const [initialCamera] = useState(() => pose);
   const onStats = props.onStats;
   const qualityLocked = props.quality !== undefined;
@@ -220,7 +224,6 @@ function PcWorld(props: StageProps & { tier: PcQualityTier; pose: ReturnType<typ
         maxPolarAngle={1.35}
         enableDamping
         dampingFactor={0.08}
-        onStart={() => { cameraMotion.current = false; }}
       />
       <FrameProbe quality={props.tier} onStats={props.onStats} />
       {bloomForTier(props.tier) === 'selective' ? (
@@ -278,6 +281,14 @@ function FramedCamera({
   return <CameraRig pose={pose} reducedMotion={reducedMotion} />;
 }
 
+function leaderAnchor(entry: PcNode): Vec3 {
+  if (entry.kind === 'cable' && entry.cableSamplesM && entry.cableSamplesM.length > 0) {
+    const mid = entry.cableSamplesM[Math.floor(entry.cableSamplesM.length / 2)];
+    return [mid[0], mid[1], mid[2]];
+  }
+  return [entry.positionM[0], entry.positionM[1], entry.positionM[2]];
+}
+
 function LeaderLines({ assembly }: { assembly: PcAssembly }) {
   const geometry = useMemo(() => {
     const positions: number[] = [];
@@ -287,8 +298,9 @@ function LeaderLines({ assembly }: { assembly: PcAssembly }) {
       const offset = entry.explodedOffsetM;
       if (Math.hypot(offset[0], offset[1], offset[2]) < 0.04) continue;
       seen.add(entry.catalogId);
-      positions.push(entry.positionM[0], entry.positionM[1], entry.positionM[2]);
-      positions.push(entry.positionM[0] + offset[0], entry.positionM[1] + offset[1], entry.positionM[2] + offset[2]);
+      const from = leaderAnchor(entry);
+      positions.push(from[0], from[1], from[2]);
+      positions.push(from[0] + offset[0], from[1] + offset[1], from[2] + offset[2]);
     }
     const lines = new BufferGeometry();
     lines.setAttribute('position', new Float32BufferAttribute(positions, 3));
@@ -297,7 +309,7 @@ function LeaderLines({ assembly }: { assembly: PcAssembly }) {
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <lineSegments geometry={geometry}>
-      <lineBasicMaterial color="#9fb0c4" transparent opacity={0.4} />
+      <lineBasicMaterial color="#d5deea" transparent opacity={0.72} />
     </lineSegments>
   );
 }
@@ -306,29 +318,54 @@ function Exposure({ lighting }: { lighting: PcLighting }) {
   const gl = useThree((state) => state.gl);
   useEffect(() => {
     gl.toneMapping = ACESFilmicToneMapping;
-    gl.toneMappingExposure = lighting === 'night' ? 0.82 : 1.12;
+    gl.toneMappingExposure = lighting === 'night' ? 0.78 : 0.96;
   }, [gl, lighting]);
   return null;
 }
 
-function CameraRig({ pose, reducedMotion }: { pose: { position: Vec3; target: Vec3 }; reducedMotion: boolean }) {
+function CameraRig({ pose, reducedMotion }: { pose: { position: Vec3; target: Vec3; fov: number }; reducedMotion: boolean }) {
   const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
   const controls = useThree((state) => state.controls) as { target: Vector3; update: () => void } | null;
-  const signature = `${pose.position.join(',')}:${pose.target.join(',')}:${reducedMotion ? 1 : 0}`;
+  const signature = `${pose.position.join(',')}:${pose.target.join(',')}:${pose.fov}:${reducedMotion ? 1 : 0}`;
   const seen = useRef('');
+  const framedOnce = useRef(false);
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const release = () => {
+      cameraMotion.current = false;
+    };
+    canvas.addEventListener('pointerdown', release);
+    canvas.addEventListener('wheel', release, { passive: true });
+    return () => {
+      canvas.removeEventListener('pointerdown', release);
+      canvas.removeEventListener('wheel', release);
+    };
+  }, [gl]);
   useFrame((_, delta) => {
     if (seen.current !== signature) {
       seen.current = signature;
       cameraMotion.current = true;
     }
+    if ('fov' in camera && camera.fov !== pose.fov) {
+      camera.fov = pose.fov;
+      camera.updateProjectionMatrix();
+    }
     if (!cameraMotion.current) return;
     const dx = pose.position[0] - camera.position.x;
     const dy = pose.position[1] - camera.position.y;
     const dz = pose.position[2] - camera.position.z;
-    if (reducedMotion || Math.hypot(dx, dy, dz) < 0.004) {
+    const snap = reducedMotion || !framedOnce.current || Math.hypot(dx, dy, dz) < 0.004;
+    if (snap) {
       camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
-      if (controls) controls.target.set(pose.target[0], pose.target[1], pose.target[2]);
-      controls?.update();
+      if (controls) {
+        controls.target.set(pose.target[0], pose.target[1], pose.target[2]);
+        controls.update();
+      } else {
+        camera.lookAt(pose.target[0], pose.target[1], pose.target[2]);
+        return;
+      }
+      framedOnce.current = true;
       cameraMotion.current = false;
       return;
     }
@@ -341,6 +378,8 @@ function CameraRig({ pose, reducedMotion }: { pose: { position: Vec3; target: Ve
       controls.target.y += (pose.target[1] - controls.target.y) * k;
       controls.target.z += (pose.target[2] - controls.target.z) * k;
       controls.update();
+    } else {
+      camera.lookAt(pose.target[0], pose.target[1], pose.target[2]);
     }
   });
   return null;
@@ -680,9 +719,19 @@ function CableRibbon({
 
 function Callout({ text, tone, offsetY }: { text: string; tone: 'placeholder' | 'schematic' | 'part'; offsetY: number }) {
   const texture = useMemo(() => createLabelTexture(text, tone), [text, tone]);
+  const sprite = useRef<Sprite>(null);
+  const world = useMemo(() => new Vector3(), []);
   useEffect(() => () => texture.dispose(), [texture]);
+  useFrame(({ camera }) => {
+    const node = sprite.current;
+    if (!node) return;
+    node.getWorldPosition(world);
+    const distance = camera.position.distanceTo(world);
+    const width = Math.min(0.26, Math.max(0.14, distance * 0.16));
+    node.scale.set(width, width * 0.25, 1);
+  });
   return (
-    <sprite position={[0, offsetY, 0]} scale={[0.28, 0.07, 1]}>
+    <sprite ref={sprite} position={[0, offsetY, 0]} scale={[0.2, 0.05, 1]}>
       <spriteMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
     </sprite>
   );

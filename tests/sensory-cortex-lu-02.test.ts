@@ -143,12 +143,23 @@ test('view changes snap under reduced motion and cameras fit the bounds', () => 
   const assembly = buildPcAssembly(catalog);
   const exterior = cameraForView(assembly, 'exterior', { aspect: 1.6 });
   const exploded = cameraForView(assembly, 'exploded', { aspect: 1.6 });
+  const cutaway = cameraForView(assembly, 'cutaway', { aspect: 1.3 });
+  const portrait = cameraForView(assembly, 'exterior', { aspect: 0.55 });
   assert.ok(boundsForView(assembly, 'exploded').radius >= boundsForView(assembly, 'exterior').radius);
+  const exteriorBounds = boundsForView(assembly, 'exterior');
+  assert.deepEqual(exterior.target, exteriorBounds.center);
+  assert.deepEqual(cutaway.target, boundsForView(assembly, 'cutaway').center);
   const fullDistance = Math.hypot(
     exterior.position[0] - exterior.target[0],
     exterior.position[1] - exterior.target[1],
     exterior.position[2] - exterior.target[2],
   );
+  const portraitDistance = Math.hypot(
+    portrait.position[0] - portrait.target[0],
+    portrait.position[1] - portrait.target[1],
+    portrait.position[2] - portrait.target[2],
+  );
+  assert.ok(portraitDistance > fullDistance);
   const gpuBounds = componentBounds(assembly, 'gpu', 'exterior');
   assert.ok(gpuBounds);
   const focused = cameraForView(assembly, 'exterior', { aspect: 1.6, focus: gpuBounds });
@@ -158,8 +169,12 @@ test('view changes snap under reduced motion and cameras fit the bounds', () => 
     focused.position[2] - focused.target[2],
   );
   assert.ok(focusDistance < fullDistance);
-  for (const pose of [exterior, exploded, cameraForView(assembly, 'cutaway')]) {
-    for (const value of [...pose.position, ...pose.target]) assert.equal(Number.isFinite(value), true);
+  const front = assembly.nodes.find((entry) => entry.meshId === 'case-front-plate');
+  const fan = assembly.nodes.find((entry) => entry.meshId === 'front-fans-ring-1');
+  assert.ok(front && fan);
+  assert.deepEqual(front.explodedOffsetM, fan.explodedOffsetM);
+  for (const pose of [exterior, exploded, cutaway, portrait]) {
+    for (const value of [...pose.position, ...pose.target, pose.fov]) assert.equal(Number.isFinite(value), true);
   }
   assert.deepEqual(PC_VIEWS, ['exterior', 'cutaway', 'exploded']);
 });

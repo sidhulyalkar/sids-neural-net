@@ -147,23 +147,23 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
   const boardTexture = bag.add(new CanvasTexture(paintBoard()));
   const gpuTexture = bag.add(new CanvasTexture(paintGpu()));
   const shell = new MeshPhysicalMaterial({
-    color: '#eceae3',
-    metalness: 0.28,
-    roughness: 0.34,
-    clearcoat: 0.62,
-    clearcoatRoughness: 0.26,
-    envMapIntensity: 1.15,
+    color: '#c9c4b8',
+    metalness: 0.5,
+    roughness: 0.38,
+    clearcoat: 0.4,
+    clearcoatRoughness: 0.32,
+    envMapIntensity: 0.92,
   });
   const glass = new MeshPhysicalMaterial({
-    color: '#c5d5e6',
-    metalness: 0,
-    roughness: 0.05,
-    transmission: 0.62,
-    thickness: 0.012,
+    color: '#e7f1f8',
+    metalness: 0.02,
+    roughness: 0.04,
+    transmission: 0.88,
+    thickness: 0.008,
     ior: 1.45,
     transparent: true,
     opacity: 1,
-    envMapIntensity: 1.5,
+    envMapIntensity: 1.35,
   });
   const glassAlpha = standard('#c5d5e6', {
     roughness: 0.08,
@@ -174,19 +174,19 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
 
   const materials: Record<PcMaterialId, Material> = {
     shell,
-    'shell-edge': standard('#f7f4ee', { roughness: 0.3, metalness: 0.12 }),
+    'shell-edge': standard('#cfcabe', { roughness: 0.32, metalness: 0.28 }),
     front: standard('#14161c', { roughness: 0.55, metalness: 0.2 }),
     gasket: standard('#0c0e12', { roughness: 0.4, metalness: 0.3 }),
     glass,
     mesh: standard('#1a1d24', { roughness: 0.85, metalness: 0.15 }),
     foot: standard('#16181d', { roughness: 0.5, metalness: 0.35 }),
     tray: standard('#2a2e33', { roughness: 0.48, metalness: 0.4 }),
-    shroud: standard('#f3efe6', { roughness: 0.4, metalness: 0.05 }),
-    pcb: new MeshStandardMaterial({ map: boardTexture, color: '#d7e0d4', roughness: 0.78, metalness: 0.08 }),
+    shroud: standard('#cfc8ba', { roughness: 0.42, metalness: 0.12 }),
+    pcb: new MeshStandardMaterial({ map: boardTexture, color: '#ffffff', roughness: 0.72, metalness: 0.12 }),
     ihs: standard('#d5d8de', { roughness: 0.22, metalness: 0.88 }),
     cooler: standard('#8e98a3', { roughness: 0.34, metalness: 0.62 }),
     memory: standard('#8a9098', { roughness: 0.28, metalness: 0.78 }),
-    'gpu-shroud': new MeshStandardMaterial({ map: gpuTexture, color: '#d0d4dc', roughness: 0.38, metalness: 0.62 }),
+    'gpu-shroud': new MeshStandardMaterial({ map: gpuTexture, color: '#9aa3b0', roughness: 0.36, metalness: 0.68 }),
     'gpu-accent': standard('#8d84d8', { roughness: 0.28, metalness: 0.45, emissive: '#6a5acd', emissiveIntensity: 0.35 }),
     wifi: standard('#8a7044', { roughness: 0.48, metalness: 0.3 }),
     cable: new MeshStandardMaterial({
