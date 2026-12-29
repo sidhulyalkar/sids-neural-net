@@ -201,11 +201,11 @@ Pinned inputs:
 - SC-01 `e29a6d6b6b46bf9180a662a30029b77a782b4e4e` (PR #247)
 - Contract version remains `sensory-cortex.v1`. Contracts and seed schema were not redesigned.
 
-The public page `/sensory-cortex/luma` keeps a server-rendered introduction and inventory, then mounts one lazy experience. Room and PC canvases are not mounted together. URL state includes `view=pc`, `part=gpu`, and `pcView=rear`. Escape walks part, then PC, then room selection. Exact SKUs stay null. The Lian Li cables stay labeled `Lian Li Strimer family (generation unverified)`. The rear view is marked `Illustrative routing, pending owner photos`, and the routing lives in `components/sensory-cortex/luma/pc/rear-routing.json`.
+The public page `/sensory-cortex/luma` keeps a server-rendered introduction and inventory, then mounts one lazy experience. Room and PC canvases are not mounted together. URL state includes `view=pc`, `part=gpu`, and `pcView=rear`. Escape walks part, then PC, then room selection. Exact SKUs stay null. The Lian Li cables stay labeled `Lian Li Strimer family (generation unverified)`. The 24-pin is a 24-strand ribbon about 40 mm wide, and the GPU cable is a 10-strand ribbon. Both use a flowing emissive gradient that freezes when RGB is off or reduced motion is set. The rear view is marked `Illustrative routing, pending owner photos`, and the routing lives in `components/sensory-cortex/luma/pc/rear-routing.json`.
 
 This branch merged `origin/master` at `f2a76879a9927ded233c206f3859c62a6a55d514` for the 2026-12-28 Frontier snapshot, and merged LU-02 `a8ef5b27` so the owner Frontier change stays as written. Frontier code was not edited on this branch beyond that merge. Dependencies were not upgraded.
 
-Commands observed after the PC polish, rear view, and those merges:
+Commands observed after the Strimer and rear-tray fidelity pass:
 
 | Command | Result |
 |---|---|
@@ -223,7 +223,7 @@ Build artifacts observed after the successful retry:
 - `.next/server/app/sensory-cortex/luma/dev/pc/page.js` exists, and `pc.html` was not present. That harness also reads `searchParams`
 - `.next/server/app/photography.html`, `rotation.html`, and `perceptual-cortex.html` exist
 
-Browser: Chrome 157 headless, SwiftShader. Captures and the flow notes are in `docs/sensory-cortex/artifacts/lu-03/`, labeled `1be8b4e4`. Desktop 1440×900 frame time was NOT MEASURED. Narrow SwiftShader samples are in `CAPTURES.md`.
+Browser: Chrome 157 headless, SwiftShader. The fidelity recapture ran against `next start` with `capture=1`. Captures and the flow notes are in `docs/sensory-cortex/artifacts/lu-03/`, labeled `33578d21`. Desktop 1440×900 frame time was NOT MEASURED. Rear tray fill is in `CAPTURES.md`.
 
 Not run, and not claimed: `npm run check:bundle`, WebKit, a physical GPU, merge to the foundation branch, or a production deploy.
 
