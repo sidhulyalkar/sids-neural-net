@@ -25,20 +25,50 @@ const data=(page,key)=>page.evaluate(k=>document.querySelector("canvas")?.datase
 const player=async page=>{const [x,z]=(await data(page,"player")).split(",").map(Number);return {x,z};};
 const shot=(page,name)=>page.screenshot({path:path.join(out,name)});
 
+async function waitForPlayerMotion(page,start,timeout=8000){
+  try{
+    await page.waitForFunction(origin=>{
+      const raw=document.querySelector("canvas")?.dataset.player;
+      if(!raw)return false;
+      const [x,z]=raw.split(",").map(Number);
+      return Math.hypot(x-origin.x,z-origin.z)>.06;
+    },start,{timeout,polling:"raf"});
+    return true;
+  }catch{
+    return false;
+  }
+}
+async function waitForRest(page){
+  await page.waitForFunction(()=>Number(document.querySelector("canvas")?.dataset.speed)===0,null,{timeout:8000,polling:"raf"});
+}
+async function waitForDiscovery(page,until,timeout=4000){
+  if(!until)return true;
+  const deadline=Date.now()+timeout;
+  while(Date.now()<deadline){
+    if(await until())return true;
+    await page.waitForTimeout(80);
+  }
+  return until();
+}
 async function calibrate(page){
   // Key -> world direction, measured, so steering never assumes a camera convention.
   // Each axis is measured both ways, so a wall on one side cannot hide it.
+  // Software WebGL can take longer than 260 ms to produce a frame, so wait for
+  // actual rendered movement instead of sampling displacement on a short timer.
   const move=async key=>{
     const a=await player(page);
-    await page.keyboard.down(key);await page.waitForTimeout(260);await page.keyboard.up(key);
-    await page.waitForTimeout(250);
+    await page.keyboard.down(key);
+    await waitForPlayerMotion(page,a);
+    await page.keyboard.up(key);
+    await waitForRest(page);
     const b=await player(page);
     return {x:b.x-a.x,z:b.z-a.z};
   };
   const dirs={};
   for(const [key,back] of [["w","s"],["a","d"]]){
     const f=await move(key),r=await move(back);
-    const v={x:f.x-r.x,z:f.z-r.z},len=Math.hypot(v.x,v.z)||1;
+    const v={x:f.x-r.x,z:f.z-r.z},len=Math.hypot(v.x,v.z);
+    assert.ok(len>.05,`Could not measure ${key}/${back} walking direction`);
     dirs[key]={x:v.x/len,z:v.z/len};
   }
   return dirs;
@@ -48,17 +78,27 @@ async function walkTo(page,dirs,target,until){
     if(until&&await until())return true;
     const p=await player(page);
     const dx=target.x-p.x,dz=target.z-p.z;
-    if(Math.hypot(dx,dz)<.25)return until?await until():true;
+    if(Math.hypot(dx,dz)<.25)return waitForDiscovery(page,until);
     const f=dx*dirs.w.x+dz*dirs.w.z,l=dx*dirs.a.x+dz*dirs.a.z;
     const keys=[];
     if(Math.abs(f)>.12)keys.push(f>0?"w":"s");
     if(Math.abs(l)>.12)keys.push(l>0?"a":"d");
     for(const k of keys)await page.keyboard.down(k);
-    await page.waitForTimeout(Math.min(260,Math.max(70,Math.hypot(dx,dz)*110)));
+    const stepDeadline=Date.now()+8000;
+    while(Date.now()<stepDeadline){
+      if(until&&await until())break;
+      const now=await player(page);
+      const moved=Math.hypot(now.x-p.x,now.z-p.z);
+      const remain=Math.hypot(target.x-now.x,target.z-now.z);
+      if(remain<.25|| (moved>.06 && remain<Math.hypot(dx,dz)))break;
+      await page.waitForTimeout(50);
+    }
     for(const k of keys)await page.keyboard.up(k);
-    await page.waitForTimeout(90);
+    await waitForRest(page);
   }
-  return until?await until():false;
+  if(until)return waitForDiscovery(page,until);
+  const p=await player(page);
+  return Math.hypot(target.x-p.x,target.z-p.z)<.25;
 }
 async function prompt(page,text){
   const button=page.locator("button",{hasText:text}).first();
