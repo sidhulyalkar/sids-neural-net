@@ -1419,7 +1419,8 @@ export function createWorld(
   markerData.forEach((m, i) => {
     const x = m.point.x,
       z = m.point.z,
-      y = terrainHeight(x, z),
+      // Keep the marker and its hit target on the same bed as the visitor.
+      y = rideTerrainHeight(x, z),
       scale = i < REGIONS.length ? 1 : 0.72,
       twist = i * 0.83;
     // The beach already has three upright skimboards as its landmarks.

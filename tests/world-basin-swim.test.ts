@@ -11,7 +11,7 @@ import {isSnowBank,snowBankSurface} from "../lib/world/snowBank";
 import {distance,terrainHeight,WORLD_BOUNDS} from "../lib/world/model";
 import {resolveBikeTerrainSightline,terrainSightlineClear} from "../lib/world/terrainCameraSightline";
 import {diveOrbit,oceanOpacity,SOUTH_PEAK_Z} from "../lib/world/swimView";
-import {isWater,seaFloorHeight,SEA_SURFACE,SOUTH_CHANNEL_MIN_Z} from "../lib/world/model";
+import {REGIONS,isWater,seaFloorHeight,SEA_SURFACE,SOUTH_CHANNEL_MIN_Z} from "../lib/world/model";
 import {advanceSwimDepth,swimStepBlocked} from "../lib/world/swimDepth";
 
 test("course stands stay below granite and outside ride, bypass and disc lanes",()=>{
@@ -144,5 +144,14 @@ test("the classic descent stays in sight over the crest and first kicker",()=>{
     const lens={x:8,y:Math.max(focus.y+5,rideTerrainHeight(8,z-11)+3.5),z:z-11};
     const shot=resolveBikeTerrainSightline(lens,focus,rideTerrainHeight);
     assert.ok(shot.clear&&terrainSightlineClear(shot.point,focus,rideTerrainHeight));
+  }
+});
+
+test("offshore landmark bases rest below the waterline on the local seabed",()=>{
+  const wet=REGIONS.filter(r=>isWater(r.point));
+  assert.ok(wet.some(r=>r.id==="south-shore")&&wet.some(r=>r.id==="canyon"));
+  for(const {point:{x,z}} of wet){
+    assert.equal(rideTerrainHeight(x,z),seaFloorHeight(x,z));
+    assert.ok(rideTerrainHeight(x,z)+.9<SEA_SURFACE);
   }
 });
