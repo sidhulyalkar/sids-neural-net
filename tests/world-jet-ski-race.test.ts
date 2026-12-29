@@ -463,3 +463,32 @@ test("north shore surf and offshore jet-ski routes remain physically distinct",(
    assert.ok(dot*side>0,"bow must rotate toward the requested rider-relative side");
   }
  });
+
+test("parked fleet batches preserve geometry, restore on approach and never duplicate a selected craft",()=>{
+ const dock=createJetSkiDock(new THREE.Scene());
+ const inspect=()=>{
+  const bounds=new THREE.Box3();
+  let calls=0,triangles=0;
+  dock.root.updateMatrixWorld(true);
+  dock.root.traverseVisible(o=>{
+   if(!(o instanceof THREE.Mesh)||(!dock.skis.includes(o.parent as THREE.Group)&&!o.geometry.userData.cameraParts))return;
+   calls++;
+   triangles+=(o.geometry.index?.count??o.geometry.getAttribute("position").count)/3;
+   bounds.expandByObject(o,true);
+  });
+  return {calls,triangles,bounds};
+ };
+ const close=inspect();
+ assert.equal(close.calls,9);
+ dock.updateParked({x:35,z:-12});
+ const far=inspect();
+ assert.equal(far.calls,2);
+ assert.equal(far.triangles,close.triangles);
+ for(const key of ["min","max"] as const)assert.ok(far.bounds[key].distanceTo(close.bounds[key])<1e-4);
+ dock.skis[1].visible=false;
+ dock.updateParked({x:35,z:-12});
+ assert.equal(inspect().calls,6);
+ dock.skis[1].visible=true;
+ dock.updateParked(JET_SKI_START);
+ assert.equal(inspect().calls,9);
+});

@@ -1442,10 +1442,12 @@ export function createWorld(
     markerIds.push(m.id);
   });
   const markerHitMesh = instances(boxGeo, markerHitMat, markerHitVolumes, false);
+  // Raycaster tests explicitly supplied meshes even when they are not drawn.
+  markerHitMesh.visible = false;
   markerHitMesh.userData.discoveryByInstance = markerIds;
   markerObjects.push(markerHitMesh);
   instances(rockGeo, mat("#8d9185"), cairnPieces, false);
-  // Low, coral-encrusted underwater cairns: three pooled static draws, no colliders.
+  // Low, coral-encrusted underwater cairns: one colored instance pool, no colliders.
   const coralStone:Instance[]=[],coralPlates:Instance[]=[],coralTips:Instance[]=[];
   for(const c of CORAL_CAIRNS){
     const {x,z}=c.point,y=coralCairnY(c.point);
@@ -1459,9 +1461,11 @@ export function createWorld(
         sx:.07,sy:.20,sz:.07});
     }
   }
-  instances(rockGeo,mat("#718780"),coralStone,false);
-  instances(rockGeo,mat("#b99782"),coralPlates,false);
-  instances(rockGeo,mat("#c8b998"),coralTips,false);
+  instances(rockGeo,mat("#ffffff"),[
+    ...coralStone.map(p=>({...p,color:"#718780"})),
+    ...coralPlates.map(p=>({...p,color:"#b99782"})),
+    ...coralTips.map(p=>({...p,color:"#c8b998"})),
+  ],false);
   const habitats = createHabitats(scene, obstacles);
   const alpineWildlife=createAlpineWildlife(scene);
   canvas.dataset.alpineWildlife=String(alpineWildlife.count);
@@ -8440,6 +8444,7 @@ export function createWorld(
     canvas.dataset.hiddenGalleryHdFade=hiddenShrineGallery.transitionOpacity(focusedPhotoId).toFixed(2);
     hiddenShrineGallery.interior.visible=galleryPhase!=="outside";
     applyLensView();
+    jetskiVisual.updateParked(camera.position);
     const cliffDetails = cliffBunkers.updateDetail(camera.position);
     if (renderAudit) canvas.dataset.cliffDetails = String(cliffDetails);
     placeContactShadow(1, dog.x, shastaSupport(dog) + 0.04, dog.z, 0.5, 0.85, dogContactVisible);

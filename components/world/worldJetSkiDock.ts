@@ -1,4 +1,5 @@
 import * as THREE from "three/src/Three.Core.js";
+import {GeometryBatch} from "./worldGeometry";
 import {JET_SKI_DOCK,JET_SKI_GATES,JET_SKI_START} from "@/lib/world/jetSkiRace";
 import {SEA_SURFACE} from "@/lib/world/model";
 import {JET_SKI_PIER,jetSkiPierHeight} from "@/lib/world/jetSkiPier";
@@ -8,6 +9,8 @@ export type JetSkiWakePoint={x:number;z:number;heading:number;speed:number;age:n
 export function createJetSkiDock(scene:THREE.Scene){
  const root=new THREE.Group();root.name="Jet ski pier and craft";scene.add(root);
  const wood=new THREE.MeshStandardMaterial({color:"#876a48",roughness:.88});
+ const individual = new THREE.Group();
+ root.add(individual);
  const hullColors=["#f3c24d","#e96c48","#39bdc5"];
  const make=(material:THREE.Material,size:[number,number,number],position:[number,number,number],parent:THREE.Object3D=root)=>{
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(...size),material);
@@ -59,7 +62,7 @@ export function createJetSkiDock(scene:THREE.Scene){
  pierTimber.instanceMatrix.needsUpdate=true;pierTimber.computeBoundingSphere();root.add(pierTimber);
  const skis:THREE.Group[]=[];
  hullColors.forEach((color,i)=>{
-  const ski=new THREE.Group();root.add(ski);
+  const ski=new THREE.Group();individual.add(ski);
   // Moor all three hulls outside the end of the pier, visibly on open water.
   ski.position.set(JET_SKI_DOCK.x+i*1.9,SEA_SURFACE+.17,
     JET_SKI_DOCK.z-3.4+i*2.1);
@@ -70,6 +73,29 @@ export function createJetSkiDock(scene:THREE.Scene){
   make(new THREE.MeshStandardMaterial({color:"#263e49"}),[1,.1,.13],[0,.72,.2],ski);
   skis.push(ski);
  });
+ // From shore all three moored craft are static. Bake their exact poses and
+ // colors once, leaving the original selectable models for close interaction.
+ const hulls = new GeometryBatch(), fittings = new GeometryBatch();
+ for (const ski of skis) for (const part of ski.children) {
+  if (!(part instanceof THREE.Mesh) || !(part.material instanceof THREE.MeshStandardMaterial)) continue;
+  const batch = part.geometry instanceof THREE.CapsuleGeometry ? hulls : fittings;
+  batch.add(part.geometry, "#" + part.material.color.getHexString(),
+    ski.position.clone().add(part.position), part.scale, part.rotation);
+ }
+ const parkedHulls = new THREE.Mesh(hulls.finish(), new THREE.MeshStandardMaterial({
+  vertexColors:true,metalness:.18,roughness:.38,
+ }));
+ const parkedFittings = new THREE.Mesh(fittings.finish(), new THREE.MeshStandardMaterial({vertexColors:true}));
+ // Invisible when the static camera occlusion snapshot is taken, so only
+ // the individual models contribute to the camera's obstacle field.
+ parkedHulls.visible = parkedFittings.visible = false;
+ root.add(parkedHulls, parkedFittings);
+ function updateParked(camera: {x:number;z:number}) {
+  const distant = Math.hypot(camera.x-JET_SKI_DOCK.x,camera.z-JET_SKI_DOCK.z) > 24;
+  const pooled = distant && skis.every(ski => ski.visible);
+  individual.visible = !pooled;
+  parkedHulls.visible = parkedFittings.visible = pooled;
+ }
  const buoyMaterial=new THREE.MeshStandardMaterial({color:"#fa9b3f",emissive:"#ab3e10",emissiveIntensity:.25});
  const buoyGeo=new THREE.SphereGeometry(.42,9,6);
  const buoys=JET_SKI_GATES.map(g=>{
@@ -170,6 +196,6 @@ export function createJetSkiDock(scene:THREE.Scene){
   trail.instanceMatrix.needsUpdate=true;
   if(trail.instanceColor)trail.instanceColor.needsUpdate=true;
  }
- return {root,skis,buoys,activeSki,activeHull:playerCraft.hull,
+ return {root,skis,updateParked,buoys,activeSki,activeHull:playerCraft.hull,
   opponents,wake,trail,focusBeam,updateWakeTrail,updateGateFocus,start:JET_SKI_START};
 }
