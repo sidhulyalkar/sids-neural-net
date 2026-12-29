@@ -11,3 +11,9 @@ export function snowBankSurface(r:SnowBankRamp,p:Point):number|null{
  const edge=1-smooth(Math.abs(b)/2.5);
  return terrainHeight(p.x,p.z)+1.05*profile*edge;
 }
+
+/** Fade the conforming skirt before it becomes coplanar with the terrain. */
+export function bankEdgeOpacity(liftFraction:number){
+ const t=Math.max(0,Math.min(1,liftFraction/.12));
+ return t*t*(3-2*t);
+}

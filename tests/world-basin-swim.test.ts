@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {stepSwim,type Travel} from "../lib/world/activities";
+import {RIDE_RAMPS,stepSwim,type Travel} from "../lib/world/activities";
 import {biomeAt} from "../lib/world/biomes";
 import {CLIFF_BUNKERS,bunkerAtDoor} from "../lib/world/cliffBunkers";
 import {desertTrackClearance,desertBypassClearance} from "../lib/world/desertTrack";
 import {discGolfCourseClearance,discGolfOpeningClearance} from "../lib/world/discGolf";
 import {joshuaTreeSites,joshuaHabitat} from "../lib/world/joshuaTrees";
-import {distance} from "../lib/world/model";
+import {bankEdgeOpacity,isSnowBank,snowBankSurface} from "../lib/world/snowBank";
+import {distance,terrainHeight} from "../lib/world/model";
 import {advanceSwimDepth,swimStepBlocked} from "../lib/world/swimDepth";
 
 test("course stands stay below granite and outside ride, bypass and disc lanes",()=>{
@@ -61,5 +62,23 @@ test("vine exit remains reachable at both doorway jambs",()=>{
     const p={x:b.room.x0+.36,z:b.z+side*1.27};
     assert.ok(bunkerAtDoor(b,p));
     assert.ok(!bunkerAtDoor(b,{...p,z:b.z+side*2}));
+  }
+});
+
+test("all five bank skirts disappear at the terrain seam and retain a solid crest",()=>{
+  const banks=RIDE_RAMPS.filter(isSnowBank);
+  assert.equal(banks.length,5);
+  for(const ramp of banks){
+    const opacity=(x:number,z:number)=>{
+      const y=snowBankSurface(ramp,{x,z})??terrainHeight(x,z);
+      return bankEdgeOpacity((y-terrainHeight(x,z))/1.05);
+    };
+    const {x,z}=ramp.point;
+    assert.equal(opacity(x,z),1);
+    for(let i=0;i<=36;i++){
+      const a=z-5+9*i/36,b=x-2.5+5*i/36;
+      for(const edge of [opacity(x-2.5,a),opacity(x+2.5,a),opacity(b,z-5),opacity(b,z+4)])
+        assert.ok(edge<1e-8);
+    }
   }
 });

@@ -2,7 +2,7 @@ import { createAlpineWildlife } from "./worldAlpineWildlife";
 import { createWildLensCapture } from "./wildlensCapture";
 import type { WildLensPort } from "@/lib/world/wildlens/contracts";
 import { WILDLENS_CAPTURE_CATALOG } from "@/lib/world/wildlens/captureRoster";
-import {isSnowBank,snowBankSurface} from "@/lib/world/snowBank";
+import {bankEdgeOpacity,isSnowBank,snowBankSurface} from "@/lib/world/snowBank";
 import {createCoastalRayVisual} from "./worldCoastalRayVisual";
 import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shastaRamp";
 import {GROVE_HALFPIPE,HALFPIPE_GRIND_END_MARGIN,groveHalfpipeSurface,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall} from "@/lib/world/groveHalfpipe";
@@ -624,6 +624,23 @@ export function createWorld(
     snowColor.lerp(tone,amount);
     natural.lerp(tone,amount);
   }
+  function terrainBases(x:number,z:number){
+    const biome = biomeAt({x,z});
+    // Mix both bases before applying paths. Subtracting undiluted snow
+    // after tinting used to leave dark channels on high-elevation trails.
+    snowColor.setRGB(0,0,0);
+    natural.setRGB(0,0,0);
+    for(const {id,color} of palette){
+      const weight=biome.weights[id];
+      if(!weight) continue;
+      pigment.copy(color).multiplyScalar(weight);
+      snowColor.add(pigment);
+      natural.add(id==="alpine"
+        ? rock.copy(granite).lerp(talus,biome.substrate.rock).multiplyScalar(weight)
+        : pigment);
+    }
+    return biome;
+  }
   function lineDistance(x: number, z: number, a: Point, b: Point) {
     const dx = b.x - a.x,
       dz = b.z - a.z;
@@ -645,20 +662,7 @@ export function createWorld(
         lineDistance(x, z, REGIONS[0].point, r.point),
       ),
     );
-    const biome = biomeAt({x,z});
-    // Mix both bases before applying paths. Subtracting undiluted snow
-    // after tinting used to leave dark channels on high-elevation trails.
-    snowColor.setRGB(0,0,0);
-    natural.setRGB(0,0,0);
-    for(const {id,color} of palette){
-      const weight=biome.weights[id];
-      if(!weight) continue;
-      pigment.copy(color).multiplyScalar(weight);
-      snowColor.add(pigment);
-      natural.add(id==="alpine"
-        ? rock.copy(granite).lerp(talus,biome.substrate.rock).multiplyScalar(weight)
-        : pigment);
-    }
+    const biome=terrainBases(x,z);
     if(!wet){
       const path=Math.max(1-biomeSmooth(.8,2.4,trail),
         1-biomeSmooth(3,5,distance({x,z},REGIONS[0].point)));
@@ -1183,7 +1187,11 @@ export function createWorld(
   timberMaterial.vertexColors = true;
   instances(timberGeometry, timberMaterial, rideableTimbers);
 
-  const snowbankMounds: THREE.Mesh[] = [];
+  // Banks have physical support for every visitor. Batch the five profiles
+  // and blend only the pigment when switching equipment.
+  const bankPositions:number[]=[], bankIndices:number[]=[];
+  const bankDry:number[]=[], bankSnow:number[]=[];
+  const frost=new THREE.Color("#f6faf8");
   // Timber kickers use the same positions/headings as the launch mechanic.
   // Individual planks plus two stringers read as a built feature instead of a
   // floating brown slab, while remaining only two instanced draw calls.
@@ -1192,26 +1200,24 @@ export function createWorld(
     // Joshua basin uses a molded earthen lip; no timber planks above the tread.
     if (ramp.id.startsWith("desert-")) continue;
     if(isSnowBank(ramp)){
-      const positions:number[]=[],bankColors:number[]=[],indices:number[]=[],n=36;
+      const start=bankPositions.length/3,n=36;
       const len=Math.hypot(ramp.heading.x,ramp.heading.z),fx=ramp.heading.x/len,fz=ramp.heading.z/len;
-      const edgeTone=new THREE.Color("#e4eae0"),crestTone=new THREE.Color("#f6faf8"),bankColor=new THREE.Color();
       for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
         const a=-5+9*j/n,b=-2.5+5*i/n;
         const p={x:ramp.point.x+fx*a+fz*b,z:ramp.point.z+fz*a-fx*b};
         const surface=snowBankSurface(ramp,p),base=terrainHeight(p.x,p.z);
-        positions.push(p.x,(surface??base)+.012,p.z);
-        // Feather to the surrounding snowfield tone at the rim so the mound
-        // never reads as a white rectangular sheet laid over the mountain.
         const lift=THREE.MathUtils.clamp(((surface??base)-base)/1.05,0,1);
-        bankColor.copy(edgeTone).lerp(crestTone,Math.pow(lift,.6));
-        bankColors.push(bankColor.r,bankColor.g,bankColor.b);
-        if(i<n&&j<n){const k=j*(n+1)+i;indices.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);}
+        bankPositions.push(p.x,(surface??base)+.012,p.z);
+        const biome=terrainBases(p.x,p.z);
+        const alpha=bankEdgeOpacity(lift);
+        snowColor.lerp(frost,biome.weights.alpine*lift*.62);
+        bankDry.push(natural.r,natural.g,natural.b,alpha);
+        bankSnow.push(snowColor.r,snowColor.g,snowColor.b,alpha);
+        if(i<n&&j<n){
+          const k=start+j*(n+1)+i;
+          bankIndices.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);
+        }
       }
-      const bank=geo(new THREE.BufferGeometry());bank.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-      bank.setAttribute("color",new THREE.Float32BufferAttribute(bankColors,3));bank.setIndex(indices);bank.computeVertexNormals();
-      const mound=mesh(bank,mat("#ffffff",{vertexColors:true,roughness:.98,side:THREE.DoubleSide,transparent:true,opacity:0}),[0,0,0],[1,1,1]);
-      mound.name=`snowbank-${ramp.id}`;mound.receiveShadow=true;mound.visible=false;
-      snowbankMounds.push(mound);
       continue;
     }
     const headingLength = Math.hypot(ramp.heading.x, ramp.heading.z);
@@ -1254,6 +1260,16 @@ export function createWorld(
       rampStringers.push(segment(start, end, 0.08));
     }
   }
+  const banks=geo(new THREE.BufferGeometry());
+  const bankColorAttr=new THREE.Float32BufferAttribute(bankDry,4);
+  banks.setAttribute("position",new THREE.Float32BufferAttribute(bankPositions,3));
+  banks.setAttribute("color",bankColorAttr);
+  banks.setIndex(bankIndices);
+  banks.computeVertexNormals();
+  const bankMesh=mesh(banks,mat("#ffffff",{vertexColors:true,roughness:.92,
+    flatShading:false,transparent:true,alphaTest:.01}),[0,0,0],[1,1,1]);
+  bankMesh.name="mountain-ride-banks";
+  bankMesh.castShadow=false;
   instances(boxGeo, mat("#815536"), rampPlanks);
   instances(cylinder, mat("#5e3b28"), rampStringers);
   // Natural redwood skate grove: single authoritative riding heightfield.
@@ -5672,19 +5688,19 @@ export function createWorld(
       bike.visible = !skimEquipped && !swimming && mode === "bike";
       skis.visible = !skimEquipped && !swimming && mode === "ski";
       // Mountain snow is a ski-mode surface: natural terrain by default, the
-      // snowfield and snowbank kickers fade in only with skis equipped.
-      const snowTarget = mode === "ski" ? 1 : 0;
+      // banks and terrain share the same snow transition.
+      const snowTarget = skis.visible ? 1 : 0;
       if (terrainSnowBlend !== snowTarget) {
         terrainSnowBlend = THREE.MathUtils.clamp(
-          terrainSnowBlend + Math.sign(snowTarget - terrainSnowBlend) * Math.min(rawDelta, .1) / .9, 0, 1);
+          terrainSnowBlend + Math.sign(snowTarget - terrainSnowBlend) * THREE.MathUtils.clamp(rawDelta,0,.1) / .9, 0, 1);
         const attr = terrainColorAttr.array as Float32Array;
         for (let i = 0; i < attr.length; i++)
           attr[i] = terrainNaturalColors[i] + (terrainSnowColors[i] - terrainNaturalColors[i]) * terrainSnowBlend;
         terrainColorAttr.needsUpdate = true;
-        for (const mound of snowbankMounds) {
-          mound.visible = terrainSnowBlend > .02;
-          (mound.material as THREE.MeshStandardMaterial).opacity = terrainSnowBlend;
-        }
+        const bankAttr=bankColorAttr.array;
+        for(let i=0;i<bankAttr.length;i++)
+          bankAttr[i]=bankDry[i]+(bankSnow[i]-bankDry[i])*terrainSnowBlend;
+        bankColorAttr.needsUpdate=true;
         canvas.dataset.mountainSnow = terrainSnowBlend.toFixed(2);
       }
       chalk.visible = !skimEquipped && !swimming && mode === "boulder";
