@@ -11,6 +11,22 @@ const out=process.env.GALLERY_AUDIT_DIR??"artifacts/world/orientation-gallery";
 fs.mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:["--no-sandbox","--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
 const results=[];
+// Software WebGL can miss Playwright's default 30s capture even after the
+// gallery state has already settled. Retry the evidence shot; the assertions stay.
+async function shot(page,name){
+  const file=path.join(out,name);
+  let last;
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      await page.screenshot({path:file,timeout:60000,animations:"disabled"});
+      return;
+    }catch(error){
+      last=error;
+      await page.waitForTimeout(400);
+    }
+  }
+  throw last;
+}
 try{
  for(const vp of [{name:"desktop",width:1440,height:900},{name:"mobile",width:390,height:844}]){
   const page=await browser.newPage({viewport:{width:vp.width,height:vp.height},deviceScaleFactor:vp.name==="mobile"?1:.75});
@@ -38,7 +54,7 @@ try{
    assert.equal(result.arrival.camera,"eye-level");
    assert.equal(Number(result.arrival.atlasEdge),vp.name==="mobile"?1792:2688);
    assert.ok(Number(result.arrival.hd)<= (vp.name==="mobile"?2:4));
-   await page.screenshot({path:path.join(out,vp.name+"-01-gallery-arrival.png")});
+   await shot(page,vp.name+"-01-gallery-arrival.png");
    await canvas.focus();
    await page.keyboard.press("f");
    await page.waitForFunction(()=>/^photo-\d{3}$/.test(
@@ -63,7 +79,7 @@ try{
    result.fov=await canvas.getAttribute("data-hidden-gallery-fov");
    result.hdFade=await canvas.getAttribute("data-hidden-gallery-hd-fade");
    assert.ok(Math.abs(Number(result.fov)-expectedFov)<.2);
-   await page.screenshot({path:path.join(out,vp.name+"-02-landscape-focus.png")});
+   await shot(page,vp.name+"-02-landscape-focus.png");
    // Full-size artwork opens in a local dialog, preserving the active
    // underwater museum state instead of navigating off the island.
    const bounds=await canvas.boundingBox();
@@ -79,7 +95,7 @@ try{
    assert.equal(result.lightbox.image,true);
    assert.equal(result.lightbox.link,true);
    assert.ok(page.url().includes('/world?gallery=photos'));
-   await page.screenshot({path:path.join(out,vp.name+"-03-photo-inspection-dialog.png")});
+   await shot(page,vp.name+"-03-photo-inspection-dialog.png");
    if(vp.name==="mobile"){
     // A modal owns focus and pauses WebGL, but E still resumes snorkeling.
     await page.keyboard.press("e");
@@ -119,13 +135,13 @@ try{
    assert.deepEqual(result.exit.player.split(",").map(Number),[-62,7],
     "return location must be the real shrine swim position regardless of telemetry formatting");
    assert.ok(result.exit.depth>=.52&&result.exit.depth<4);
-   await page.screenshot({path:path.join(out,vp.name+"-03-gallery-return-to-sea.png")});
+   await shot(page,vp.name+"-03-gallery-return-to-sea.png");
    assert.deepEqual(errors,[]);
    result.passed=true;
    console.log("GALLERY-WALL-ORIENTATION-PASS",JSON.stringify(result));
   }catch(e){
    result.error=String(e);
-   try{await page.screenshot({path:path.join(out,vp.name+"-failure.png")});}catch{}
+   try{await shot(page,vp.name+"-failure.png");}catch{}
    console.error("GALLERY-WALL-ORIENTATION-FAIL",JSON.stringify(result));
   }finally{
    result.errors=errors;results.push(result);await page.close();
