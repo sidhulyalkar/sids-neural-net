@@ -13,7 +13,12 @@ export function visitorReferences(references: ReadonlyArray<{ url: string }>): V
     seen.add(key);
     output.push({ url: key, label: referenceLabel(key) });
   }
-  return output;
+  const counts = new Map<string, number>();
+  for (const entry of output) counts.set(entry.label, (counts.get(entry.label) ?? 0) + 1);
+  return output.map((entry) => {
+    if ((counts.get(entry.label) ?? 0) < 2) return entry;
+    return { ...entry, label: `${entry.label} · ${referenceHint(entry.url)}` };
+  });
 }
 
 export function referenceLabel(url: string): string {
@@ -24,15 +29,20 @@ export function referenceLabel(url: string): string {
     return 'Reference page';
   }
   const path = parsed.pathname.toLowerCase();
-  const host = parsed.hostname.replace(/^www\./, '');
-  if (path.endsWith('.pdf') || path.includes('user_guide') || path.includes('userguide') || path.includes('/um_')) {
-    return `User guide (${host})`;
+  if (path.endsWith('.pdf')) return 'Manual (PDF)';
+  if (path.includes('helpdesk_manual') || path.includes('user_guide') || path.includes('userguide') || path.includes('/manual') || path.includes('instruction-manual')) {
+    return 'Manual';
   }
-  if (path.includes('helpdesk_manual') || path.includes('/manual')) {
-    return `Manual (${host})`;
+  if (path.includes('/spec')) return 'Spec sheet';
+  return 'Product page';
+}
+
+function referenceHint(url: string): string {
+  try {
+    const path = new URL(url).pathname.replace(/\/+$/, '');
+    const slug = path.split('/').filter(Boolean).at(-1) ?? path;
+    return slug.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ');
+  } catch {
+    return url;
   }
-  if (path.includes('/spec')) {
-    return `Spec sheet (${host})`;
-  }
-  return `Product page (${host})`;
 }

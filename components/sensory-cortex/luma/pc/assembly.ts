@@ -1,6 +1,7 @@
 import { assertContractVersion } from '@/lib/sensory-cortex/contracts';
 import type { SensoryCatalog } from '@/lib/sensory-cortex/contracts';
 import rearRouting from './rear-routing.json';
+import { sampleSpline } from './ribbon';
 import type { PcAssembly, PcCameraPose, PcCaseFrame, PcMaterialId, PcMeshKind, PcNode, ScaleSource, Vec3, MeshProvenance, PcView } from './types';
 
 const MM = 0.001;
@@ -648,14 +649,13 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     strandCount: 24,
     ribbon: true,
     hideInRear: true,
-    cableSamplesM: polyline([
-      [0.072, 0.338, 0.158],
-      [0.062, 0.356, 0.14],
-      [0.052, 0.362, 0.112],
-      [0.048, 0.344, 0.084],
-      [0.05, 0.32, 0.072],
-      [0.056, 0.302, 0.09],
-      [0.062, 0.292, 0.108],
+    cableSamplesM: sampleSpline([
+      [0.088, 0.350, 0.150],
+      [0.055, 0.342, 0.174],
+      [0.042, 0.328, 0.160],
+      [0.040, 0.314, 0.130],
+      [0.044, 0.304, 0.110],
+      [0.052, 0.296, 0.096],
     ], 48),
   });
   add(nodes, present, {
@@ -668,18 +668,17 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'cable',
     sizeM: [0.024, 0.1, 0.2],
     explodedOffsetM: cableOffset,
-    cableWidthM: 0.022,
+    cableWidthM: 0.02,
     cableThicknessM: 0.003,
     strandCount: 10,
     ribbon: true,
     hideInRear: true,
-    cableSamplesM: polyline([
-      [-0.004, 0.144, 0.152],
-      [-0.014, 0.164, 0.158],
-      [-0.018, 0.186, 0.136],
-      [-0.012, 0.206, 0.104],
-      [0.0, 0.218, 0.072],
-      [0.014, 0.216, 0.042],
+    cableSamplesM: sampleSpline([
+      [-0.072, 0.156, 0.150],
+      [-0.078, 0.174, 0.132],
+      [-0.074, 0.192, 0.104],
+      [-0.066, 0.206, 0.078],
+      [-0.058, 0.212, 0.058],
     ], 36),
   });
   pushRearRouting(nodes, present, W, H, D);

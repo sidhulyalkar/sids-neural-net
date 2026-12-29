@@ -24,6 +24,7 @@ import { adaptPcQuality, adaptPcQualityAllowingRecovery } from '../components/se
 import { pcFocusCameraFromSeed, referenceCameraFromSeed } from '../components/sensory-cortex/luma/scene/camera';
 import { visitorReferences } from '../components/sensory-cortex/luma/interaction/references';
 import { buildPcAssembly, cameraForView } from '../components/sensory-cortex/luma/pc/assembly';
+import { ribbonFrames } from '../components/sensory-cortex/luma/pc/ribbon';
 
 const seed = parseSensorySeed(JSON.parse(readFileSync(new URL('../data/sensory-cortex/seed.json', import.meta.url), 'utf8')));
 const catalog = projectSeedCatalog(seed);
@@ -240,6 +241,53 @@ test('portrait exploded framing stays farther back than the landscape fit', () =
   assert.ok(distance(portrait) < 7.2);
 });
 
+test('Strimer ribbons keep one continuous width axis along the spline', () => {
+  const assembly = buildPcAssembly(catalog);
+  for (const meshId of ['rgb-cables-board', 'rgb-cables-gpu']) {
+    const cable = assembly.nodes.find((entry) => entry.meshId === meshId);
+    assert.ok(cable?.cableSamplesM && cable.cableSamplesM.length > 8);
+    const frames = ribbonFrames(cable.cableSamplesM, -1);
+    assert.equal(frames.length, cable.cableSamplesM.length);
+    let minDot = 1;
+    for (let index = 1; index < frames.length; index += 1) {
+      const previous = frames[index - 1].side;
+      const side = frames[index].side;
+      const dot = previous[0] * side[0] + previous[1] * side[1] + previous[2] * side[2];
+      minDot = Math.min(minDot, dot);
+    }
+    assert.ok(minDot > 0.92, `${meshId} width axis flipped or twisted (${minDot})`);
+  }
+  const boardCable = assembly.nodes.find((entry) => entry.meshId === 'rgb-cables-board');
+  const gpuCable = assembly.nodes.find((entry) => entry.meshId === 'rgb-cables-gpu');
+  assert.equal(boardCable?.cableWidthM, 0.04);
+  assert.equal(gpuCable?.cableWidthM, 0.02);
+  assert.equal(boardCable?.strandCount, 24);
+  assert.ok((gpuCable?.strandCount ?? 0) >= 8 && (gpuCable?.strandCount ?? 0) <= 12);
+});
+
+test('no component renders duplicate reference URLs', () => {
+  for (const component of catalog.components) {
+    const rendered = visitorReferences(component.references);
+    const urls = rendered.map((entry) => entry.url);
+    assert.equal(new Set(urls).size, urls.length, `${component.id} repeats a reference URL`);
+    const labels = rendered.map((entry) => entry.label);
+    assert.equal(new Set(labels).size, labels.length, `${component.id} repeats a reference label`);
+  }
+  const cables = catalog.components.find((component) => component.id === 'rgb-cables');
+  assert.ok(cables);
+  const cableLinks = visitorReferences([
+    ...cables.references,
+    cables.references[0],
+  ]);
+  assert.equal(cableLinks.length, cables.references.length);
+  assert.ok(cableLinks.every((entry) => entry.label === 'Product page' || entry.label.startsWith('Product page')));
+  const page = readFileSync(new URL('../app/sensory-cortex/luma/page.tsx', import.meta.url), 'utf8');
+  const experience = readFileSync(new URL('../components/sensory-cortex/luma/interaction/LumaExperience.tsx', import.meta.url), 'utf8');
+  assert.match(page, /visitorReferences/);
+  assert.match(experience, /visitorReferences/);
+  assert.equal(page.includes('Official reference'), false);
+});
+
 test('family reference links use document labels and drop duplicate URLs', () => {
   const gpu = catalog.components.find((component) => component.id === 'gpu');
   assert.ok(gpu);
@@ -249,8 +297,8 @@ test('family reference links use document labels and drop duplicate URLs', () =>
   ]);
   assert.equal(labels.length, gpu.references.length);
   assert.equal(new Set(labels.map((entry) => entry.url)).size, labels.length);
-  assert.ok(labels.some((entry) => entry.label.startsWith('Product page')));
-  assert.ok(labels.some((entry) => entry.label.startsWith('User guide')));
+  assert.ok(labels.some((entry) => entry.label === 'Product page' || entry.label.startsWith('Product page')));
+  assert.ok(labels.some((entry) => entry.label === 'Manual (PDF)' || entry.label.startsWith('Manual')));
   const experience = readTree('components/sensory-cortex/luma/interaction');
   const exhibit = readFileSync(new URL('../components/sensory-cortex/luma/pc/PcExhibit.tsx', import.meta.url), 'utf8');
   assert.match(experience + exhibit, /Back to room/);

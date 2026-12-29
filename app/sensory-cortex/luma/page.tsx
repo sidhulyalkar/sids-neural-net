@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import seed from '@/data/sensory-cortex/seed.json';
 import { LumaExperience } from '@/components/sensory-cortex/luma/interaction';
+import { visitorReferences } from '@/components/sensory-cortex/luma/interaction/references';
 import { parseLumaSearchParams } from '@/components/sensory-cortex/luma/interaction/urlState';
 import {
   experiencePolicy,
@@ -53,9 +54,9 @@ export default async function LumaPage({ searchParams }: { searchParams: Promise
               <p className="mt-3 text-xs font-medium text-text-muted">To verify</p>
               <p className="mt-1 text-sm text-text-secondary">{part.verificationNeeded.join('; ')}</p>
               <div className="mt-3 flex flex-col gap-2">
-                {part.references.length ? part.references.map((reference, index) => (
+                {visitorReferences(part.references).length ? visitorReferences(part.references).map((reference) => (
                   <a key={reference.url} href={reference.url} className="break-words text-sm text-cyan underline underline-offset-4">
-                    Official reference {index + 1} ({new URL(reference.url).hostname})
+                    {reference.label}
                   </a>
                 )) : <p className="text-sm text-text-muted">Exact model documentation pending.</p>}
               </div>
