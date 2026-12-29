@@ -20,7 +20,7 @@ Branch new work from the tip of `sensory-cortex/luma-foundation`, which is this 
 | LU-01 | draft | SC-00 | historical room scene | https://github.com/sidhulyalkar/sids-neural-net/pull/248 | local suites and Chromium captures below |
 | LU-02 | draft | SC-00 | PC geometry | #250 | local typecheck, lint, and npm test passed; fidelity recapture in artifacts/lu-02 |
 | LU-04 | draft | SC-00 | seed content and evidence notes | #246 | local suites and Chromium captures recorded below |
-| LU-03 | draft | LU-01, LU-02, LU-04, SC-01 | Luma interaction and `luma/page.tsx` | pending draft PR | local suites and Chrome captures below; production build blocked by pre-existing `/frontier` prerender |
+| LU-03 | draft | LU-01, LU-02, LU-04, SC-01 | Luma interaction and `luma/page.tsx` | [#260](https://github.com/sidhulyalkar/sids-neural-net/pull/260) | local suites and Chrome captures below; production build blocked by pre-existing `/frontier` prerender |
 | LU-05 | blocked | LU-03 | `lib/sensory-cortex/dsp/**` | none | do not start until the LU-03 slice is reviewed |
 | LU-06 | blocked | SC-00, LU-01, LU-03 slice | editor | none | do not start until the LU-03 slice is reviewed |
 | LU-07 | waiting on owner | Raspberry Pi image | private recovery, not this repo's public tree | none | frontend is not blocked |
@@ -190,7 +190,7 @@ Chromium screenshots and SwiftShader frame samples are in `docs/sensory-cortex/a
 
 ## LU-03 acceptance
 
-Draft on `cursor/lu-03-luma-integration-b324`. Not merged. Not deployed.
+Draft on `cursor/lu-03-luma-integration-b324`, PR [#260](https://github.com/sidhulyalkar/sids-neural-net/pull/260). Not merged. Not deployed.
 
 Pinned inputs:
 
@@ -203,24 +203,27 @@ Pinned inputs:
 
 The public page `/sensory-cortex/luma` keeps a server-rendered introduction and inventory, then mounts one lazy experience. Room and PC canvases are not mounted together. URL state includes `view=pc` and `part=gpu`. Escape walks part, then PC, then room selection. Exact SKUs stay null.
 
-Commands observed after the slice and the framing fixes:
+Commands observed after the slice, the framing fixes, and the home-control hide at `d6ff5866`:
 
 | Command | Result |
 |---|---|
 | `npx tsc --noEmit --pretty false` | exit 0 |
 | `npx eslint . --max-warnings=0` | exit 0 |
 | `npm test` | exit 0, 702 pass, 0 fail |
-| `npx next build` | exit 1. Compile and TypeScript succeeded. Prerender failed on `/frontier` because `content/frontier/latest.json` is the 2026-12-05 snapshot and the feed drops items older than 10 days, leaving `FrontierFocusReader` to read `sliderDraft.value` on an empty list. Frontier code was not changed. |
+| `npx next build` | exit 1. Compile and TypeScript succeeded. Prerender failed on `/frontier` because `content/frontier/latest.json` is the 2026-12-05 snapshot and `frontierRecentItems` drops items older than 10 days, leaving `FrontierFocusReader` to read `sliderDraft.value` on an empty list. This is a pre-existing failure on the luma-foundation lineage. Frontier code was not changed. |
 
-Build artifacts observed after that failure:
+Build artifacts observed after that failure. Not every `/sensory-cortex` route produced HTML:
 
 - `.next/server/app/sensory-cortex.html` exists
 - `.next/server/app/sensory-cortex/luma/dev/room.html` exists
+- `.next/server/app/sensory-cortex/luma/page.js` exists, and `luma.html` was not present. The public Luma page reads `searchParams`
+- `.next/server/app/sensory-cortex/luma/dev/pc/page.js` exists, and `pc.html` was not present. That harness also reads `searchParams`
 - `.next/server/app/photography.html`, `rotation.html`, and `perceptual-cortex.html` exist
-- `.next/server/app/sensory-cortex/luma.html` was not present. The public Luma page reads `searchParams`, and the build stopped at `/frontier` before a full static export could be claimed
 - `.next/server/app/frontier.html` was not present
 
-Browser: Chrome 157 headless, SwiftShader. Captures and the flow notes are in `docs/sensory-cortex/artifacts/lu-03/`. Desktop 1440×900 frame time was NOT MEASURED. Narrow SwiftShader samples are in `CAPTURES.md`.
+The production build is not clean. The `/frontier` prerender error stopped the export.
+
+Browser: Chrome 157 headless, SwiftShader. Captures and the flow notes are in `docs/sensory-cortex/artifacts/lu-03/`, labeled `d6ff5866`. Desktop 1440×900 frame time was NOT MEASURED. Narrow SwiftShader samples are in `CAPTURES.md`.
 
 Not run, and not claimed: a clean production build, `npm run check:bundle`, WebKit, a physical GPU, merge, or deploy.
 
