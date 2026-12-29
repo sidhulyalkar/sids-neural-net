@@ -107,7 +107,8 @@ import {southCoastEntry,SOUTH_ENTRY_SURFACE_Y} from "@/lib/world/southCoastAcces
 import {constrainSouthRockMove,southRockClearance} from "@/lib/world/southChannelCollision";
 import { ringSurface, ribbon } from "./worldGeometry";
 import { drainagePoints, downstreamPoints, waterfallProfile, waterfallCrownRings } from "@/lib/world/hydrology";
-import { biomeAt, BIOME_COLORS } from "@/lib/world/biomes";
+import {advanceSwimDepth,swimStepBlocked} from "@/lib/world/swimDepth";
+import { biomeAt, BIOME_COLORS, smooth as biomeSmooth } from "@/lib/world/biomes";
 import { backsideLogs,timberTop,timberExit,timberLanding,timberTransfer,stepAirborne, rampSurface, sportClearance, activityLanding, BOULDER_HOLDS, effectiveActivity, FALLEN_LOGS, grindStyleForApproach, groundHeight, nearestGrind, nextHold, onSnow, rampImpulseCrossing, RIDE_RAMPS, stepSwim, stepTravel, terrainContact, type Activity, type AquaticMode, type GrindStyle, type GrindRail, type Travel } from "@/lib/world/activities";
 import { LAND_WILDLIFE, LAND_WILDLIFE_COLORS } from "@/lib/world/ecology";
 import {stepCritterLocomotion} from "@/lib/world/landWildlifeMotion";
@@ -612,7 +613,17 @@ export function createWorld(
   const pos = terrain.attributes.position;
   const colors: number[] = [];
   const naturalColors: number[] = [];
-  const groundColor = new THREE.Color();
+  const snowColor = new THREE.Color(), natural = new THREE.Color();
+  const palette = (Object.keys(BIOME_COLORS) as (keyof typeof BIOME_COLORS)[])
+    .map(id=>({id,color:new THREE.Color(BIOME_COLORS[id])}));
+  const pigment = new THREE.Color(), rock = new THREE.Color();
+  const granite = new THREE.Color("#a79c7c"), talus = new THREE.Color("#8a8468");
+  const pathTone = new THREE.Color("#b6a684"), sandTone = new THREE.Color("#e6c797");
+  const treadTone = new THREE.Color("#9c7951"), caveTone = new THREE.Color("#626766");
+  function tintTerrain(tone:THREE.Color,amount:number){
+    snowColor.lerp(tone,amount);
+    natural.lerp(tone,amount);
+  }
   function lineDistance(x: number, z: number, a: Point, b: Point) {
     const dx = b.x - a.x,
       dz = b.z - a.z;
@@ -635,33 +646,33 @@ export function createWorld(
       ),
     );
     const biome = biomeAt({x,z});
-    groundColor.setRGB(0,0,0);
-    for (const [id,weight] of Object.entries(biome.weights)) groundColor.add(new THREE.Color(BIOME_COLORS[id as keyof typeof BIOME_COLORS]).multiplyScalar(weight));
-    if (!wet && (trail < 1.7 || distance({ x, z }, REGIONS[0].point) < 4)) groundColor.lerp(new THREE.Color("#b6a684"), .5);
-    if (beachBlend(x,z) > .02) groundColor.lerp(new THREE.Color("#e6c797"),beachBlend(x,z)*.94);
-    // Track pigment is bound to the modeled dirt tread, never a floating decal.
-    if (!wet) groundColor.lerp(new THREE.Color("#9c7951"), desertTrackTreadBlend({ x, z }) * 0.82);
-    const caveApproachMask = arcadeAccessTerrainMask(x, z);
-    if (caveApproachMask > 0) {
-      const caveApproachColor = new THREE.Color("#626766");
-      groundColor.lerp(caveApproachColor, Math.min(0.62, caveApproachMask * 0.62));
+    // Mix both bases before applying paths. Subtracting undiluted snow
+    // after tinting used to leave dark channels on high-elevation trails.
+    snowColor.setRGB(0,0,0);
+    natural.setRGB(0,0,0);
+    for(const {id,color} of palette){
+      const weight=biome.weights[id];
+      if(!weight) continue;
+      pigment.copy(color).multiplyScalar(weight);
+      snowColor.add(pigment);
+      natural.add(id==="alpine"
+        ? rock.copy(granite).lerp(talus,biome.substrate.rock).multiplyScalar(weight)
+        : pigment);
     }
-    const shade = 0.94 + random() * 0.12;
-    groundColor.multiplyScalar(shade);
-    colors.push(groundColor.r, groundColor.g, groundColor.b);
-    // Default mode reads as warm, sunlit granite and sage in the island's
-    // own palette (coastal scrub #a49b75, desert #c5b18b, beach #d5c3a0);
-    // the pale alpine pigment is the ski-mode snowfield and only fades in
-    // when skis are equipped. The natural tone is light enough that the
-    // fade to snow never passes through a dark intermediate.
-    const natural = groundColor.clone();
-    const alpineW = biome.weights.alpine;
-    if (alpineW > 0) {
-      const rock = new THREE.Color("#a79c7c")
-        .lerp(new THREE.Color("#8a8468"), Math.min(1, biome.slope));
-      natural.add(rock.multiplyScalar(alpineW * shade))
-        .sub(new THREE.Color(BIOME_COLORS.alpine).multiplyScalar(alpineW * shade));
+    if(!wet){
+      const path=Math.max(1-biomeSmooth(.8,2.4,trail),
+        1-biomeSmooth(3,5,distance({x,z},REGIONS[0].point)));
+      tintTerrain(pathTone,.5*path*(1-biome.weights.alpine)*(1-biome.substrate.rock));
     }
+    const beach=beachBlend(x,z);
+    if(beach>0)tintTerrain(sandTone,beach*.94);
+    if(!wet)tintTerrain(treadTone,desertTrackTreadBlend({x,z})*.82);
+    const approach=arcadeAccessTerrainMask(x,z);
+    if(approach>0)tintTerrain(caveTone,Math.min(.62,approach*.62));
+    const shade=1+(random()-.5)*(.12-.09*biome.weights.alpine);
+    snowColor.multiplyScalar(shade);
+    natural.multiplyScalar(shade);
+    colors.push(snowColor.r,snowColor.g,snowColor.b);
     naturalColors.push(natural.r, natural.g, natural.b);
   }
   terrain.setAttribute("color", new THREE.Float32BufferAttribute(naturalColors, 3));
@@ -5190,42 +5201,38 @@ export function createWorld(
           ?constrainSouthRockMove(player,canyonPoint,.75):canyonPoint;
         const nextTravel={
           ...swimAttempt,point:wetPoint,
-          speed:Math.hypot(wetPoint.x-player.x,wetPoint.z-player.z)<.001
+          speed:swimStepBlocked(distance(player,swimAttempt.point),distance(player,wetPoint))
             ?0:swimAttempt.speed,
         };
         if(shouldClearSwimDestination({hasDestination:!!destination,
           blocked:nextTravel.speed===0&&!!destination&&
             Math.hypot(destination.x-player.x,destination.z-player.z)>.05,
           divingExitBlocked:false}))destination=null;
-        if (!isWater(nextTravel.point)||jetSkiPierHeight(nextTravel.point)!==null) {
-          if (aquatic === "surface") {
-            travel = nextTravel;
-            player = nextTravel.point;
-            swimDepth = targetDepth = 0;
-            setAquaticMode("land");
-            playerY = groundHeight(player);
-          } else {
-            travel = { ...travel, point: player, speed: 0 };
-            targetDepth = 0;
-            if(shouldClearSwimDestination({hasDestination:!!destination,
-              blocked:false,divingExitBlocked:true}))destination=null;
+        const atExit=!isWater(nextTravel.point)||jetSkiPierHeight(nextTravel.point)!==null||
+          groveHalfpipeSurface(nextTravel.point)!==null;
+        const blockedExit=atExit && aquatic==="dive";
+        if(blockedExit){
+          travel={...travel,point:player,speed:0};
+          destination=null;
+        }else{
+          travel=nextTravel;
+          player=travel.point;
+        }
+        if(atExit && !blockedExit){
+          swimDepth=targetDepth=0;
+          setAquaticMode("land");
+          playerY=groundHeight(player);
+        }else{
+          if(aquatic==="dive"){
+            const vertical=advanceSwimDepth(swimDepth,targetDepth,maxDiveDepth(player),
+              blockedExit,rawDelta);
+            swimDepth=vertical.depth;
+            targetDepth=vertical.target;
+            if(vertical.surfaced)setAquaticMode("surface");
+          }else{
+            swimDepth=targetDepth=0;
           }
-        } else {
-          travel = nextTravel;
-          player = travel.point;
-          const availableDepth = maxDiveDepth(player);
-          targetDepth = THREE.MathUtils.clamp(targetDepth, 0, availableDepth);
-          if (aquatic === "dive") {
-            const depthStep = 2.1 * dt;
-            swimDepth += THREE.MathUtils.clamp(targetDepth - swimDepth, -depthStep, depthStep);
-            if (targetDepth <= 0.05 && swimDepth <= 0.12) {
-              swimDepth = 0;
-              setAquaticMode("surface");
-            }
-          } else {
-            swimDepth = targetDepth = 0;
-          }
-          playerY = SEA_SURFACE - (aquatic === "dive" ? Math.max(0.52, swimDepth) : 0.42);
+          playerY=SEA_SURFACE-(aquatic==="dive"?Math.max(.52,swimDepth):.42);
         }
         }
       } else if (useSkiRide) {
