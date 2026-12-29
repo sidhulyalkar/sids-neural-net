@@ -57,15 +57,24 @@ export async function GET(request: Request, { params }: RuntimeAssetRouteProps) 
   // Versioned bookmarks → canonical unversioned live-main URLs.
   if (requestedVersion) return redirectToCanonical(request, path);
 
-  const upstream = await fetch(`${SOURCE_ROOT}/${path}`, {
-    headers: {
-      Accept: 'text/plain,*/*;q=0.8',
-      'Cache-Control': 'no-cache',
-    },
-    cache: 'no-store',
-  });
+  let upstream: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      upstream = await fetch(`${SOURCE_ROOT}/${path}`, {
+        headers: {
+          Accept: 'text/plain,*/*;q=0.8',
+          'Cache-Control': 'no-cache',
+        },
+        cache: 'no-store',
+      });
+      if (upstream.ok) break;
+    } catch {
+      upstream = null;
+    }
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+  }
 
-  if (!upstream.ok) {
+  if (!upstream?.ok) {
     return new NextResponse('uniRico runtime asset is unavailable from GitHub main.', {
       status: 502,
       headers: { 'Cache-Control': 'no-store' },

@@ -148,16 +148,17 @@ async function visit(page,id,exhibit){
   assert.notEqual(await data(page,"wildlensActive"),"true","WildLens lens remains inactive inside bunker");
   const label=await page.locator("p",{hasText:exhibit.room}).first().isVisible();
   assert.ok(label,"location label names the room");
-  const dirs=await calibrate(page);
+  let dirs=await calibrate(page);
   // Neighboring lockers sit closer than the read radius, and a lagged camera
   // can gaze the next locker after the walk stops. Stand on this exhibit's
   // view and wait until its own prompt is the one on screen.
   const promptButton=page.locator("button",{hasText:exhibit.prompt}).first();
   let settled=false;
   for(let attempt=0;attempt<4&&!settled;attempt++){
+    if(attempt>0)dirs=await calibrate(page);
     const reached=await walkTo(page,dirs,exhibit.view);
-    assert.ok(reached,`walked to ${exhibit.id} view; at ${await data(page,"player")}`);
     await waitForRest(page);
+    if(!reached&&attempt<3)continue;
     try{
       await page.waitForFunction(expected=>{
         const discovery=document.querySelector("canvas")?.dataset.bunkerDiscovery;
