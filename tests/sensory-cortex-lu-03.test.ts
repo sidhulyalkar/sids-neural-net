@@ -63,10 +63,23 @@ test('rear cable view round-trips through pcView and the catalog keeps the Strim
   assert.equal(cables.name, 'Lian Li Strimer family (generation unverified)');
   assert.equal(cables.exactSku.value, null);
   const assembly = buildPcAssembly(catalog);
-  assert.ok(assembly.nodes.some((entry) => entry.meshId === 'rgb-cables-board' && entry.catalogId === 'rgb-cables'));
-  assert.ok(assembly.nodes.some((entry) => entry.meshId === 'rgb-cables-gpu' && entry.catalogId === 'rgb-cables'));
+  const boardCable = assembly.nodes.find((entry) => entry.meshId === 'rgb-cables-board');
+  const gpuCable = assembly.nodes.find((entry) => entry.meshId === 'rgb-cables-gpu');
+  assert.equal(boardCable?.catalogId, 'rgb-cables');
+  assert.equal(boardCable?.ribbon, true);
+  assert.equal(boardCable?.strandCount, 24);
+  assert.equal(boardCable?.cableWidthM, 0.04);
+  assert.equal(gpuCable?.catalogId, 'rgb-cables');
+  assert.equal(gpuCable?.ribbon, true);
+  assert.equal(gpuCable?.strandCount, 10);
   assert.ok(assembly.nodes.some((entry) => entry.rearOnly && entry.hoverLabel === 'EPS / CPU power'));
+  assert.ok(assembly.nodes.some((entry) => entry.meshId === 'rear-hub' && entry.rearOnly));
+  assert.ok(assembly.nodes.some((entry) => entry.meshId === 'rear-cutout-cpu' && entry.rearOnly));
   assert.equal(assembly.nodes.find((entry) => entry.meshId === 'case-right')?.hideInRear, true);
+  const rearPose = cameraForView(assembly, 'rear', { aspect: 1.55 });
+  const tray = assembly.nodes.find((entry) => entry.meshId === 'rear-tray-face');
+  assert.ok(tray);
+  assert.ok(Math.abs(rearPose.target[1] - tray.positionM[1]) < 0.08);
 });
 
 test('escape and back walk part, then PC, then room selection', () => {

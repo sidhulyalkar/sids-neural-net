@@ -25,9 +25,55 @@ export type PcResources = {
   };
   materials: Record<PcMaterialId, Material>;
   glassAlpha: Material;
+  trayPanel: Material;
   bag: DisposeBag;
   dispose: () => void;
 };
+
+function paintTray(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const context = canvas.getContext('2d');
+  if (!context) return canvas;
+  context.fillStyle = '#4a525a';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  for (let y = 0; y < canvas.height; y += 3) {
+    const shade = 68 + ((y * 17) % 16);
+    context.fillStyle = `rgba(${shade}, ${shade + 4}, ${shade + 8}, 0.2)`;
+    context.fillRect(0, y, canvas.width, 1);
+  }
+  const edge = context.createRadialGradient(256, 256, 120, 256, 256, 300);
+  edge.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  edge.addColorStop(1, 'rgba(8, 10, 14, 0.38)');
+  context.fillStyle = edge;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = '#12161b';
+  context.fillRect(196, 168, 120, 120);
+  context.strokeStyle = 'rgba(18, 22, 26, 0.7)';
+  context.lineWidth = 6;
+  context.strokeRect(196, 168, 120, 120);
+  context.fillStyle = '#1a1e24';
+  context.fillRect(248, 168, 28, 300);
+  const grommets: Array<[number, number, number, number]> = [
+    [368, 168, 28, 22],
+    [118, 52, 26, 22],
+    [392, 268, 24, 20],
+  ];
+  for (const [x, y, w, h] of grommets) {
+    context.fillStyle = '#0c0e12';
+    context.beginPath();
+    context.ellipse(x, y, w, h, 0, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = '#2a3138';
+    context.lineWidth = 4;
+    context.stroke();
+  }
+  context.strokeStyle = 'rgba(18, 22, 26, 0.45)';
+  context.lineWidth = 3;
+  context.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+  return canvas;
+}
 
 function paintBoard(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -158,12 +204,12 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
     color: '#e7f1f8',
     metalness: 0.02,
     roughness: 0.04,
-    transmission: 0.88,
-    thickness: 0.008,
-    ior: 1.45,
+    transmission: 0.62,
+    thickness: 0.004,
+    ior: 1.4,
     transparent: true,
     opacity: 1,
-    envMapIntensity: 1.35,
+    envMapIntensity: 0.55,
   });
   const glassAlpha = standard('#c5d5e6', {
     roughness: 0.08,
@@ -210,6 +256,15 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
   (materials.schematic as MeshStandardMaterial).depthWrite = false;
   (glassAlpha as MeshStandardMaterial).depthWrite = false;
 
+  const trayMap = bag.add(new CanvasTexture(paintTray()));
+  trayMap.anisotropy = 4;
+  const trayPanel = bag.add(new MeshStandardMaterial({
+    map: trayMap,
+    color: '#b7c0c8',
+    roughness: 0.58,
+    metalness: 0.32,
+  }));
+
   const box = bag.add(new BoxGeometry(1, 1, 1));
   const torus = bag.add(new TorusGeometry(0.044, 0.004, 12, 48));
   const blades = bag.add(createBlades());
@@ -223,6 +278,7 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
     geometries: { box, torus, blades, sphere, disc },
     materials,
     glassAlpha,
+    trayPanel,
     bag,
     dispose: () => bag.dispose(),
   };

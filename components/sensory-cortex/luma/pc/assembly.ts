@@ -49,6 +49,8 @@ type NodeInit = {
   cableSamplesM?: Vec3[];
   cableWidthM?: number;
   cableThicknessM?: number;
+  strandCount?: number;
+  ribbon?: boolean;
   spin?: number;
 };
 
@@ -77,6 +79,8 @@ function node(init: NodeInit): PcNode {
     cableSamplesM: init.cableSamplesM,
     cableWidthM: init.cableWidthM,
     cableThicknessM: init.cableThicknessM,
+    strandCount: init.strandCount,
+    ribbon: init.ribbon ?? false,
     spin: init.spin,
   };
 }
@@ -271,6 +275,17 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     hideInRear: true,
   });
   add(nodes, present, {
+    meshId: 'case-tray',
+    catalogId: 'case',
+    label: 'Motherboard tray',
+    materialId: 'tray',
+    positionM: [W / 2 - 0.024, H * 0.56, -0.01],
+    sizeM: [0.004, H * 0.62, D * 0.5],
+    scaleSource: shell,
+    hitTarget: false,
+    hideInRear: true,
+  });
+  add(nodes, present, {
     meshId: 'case-rear',
     catalogId: 'case',
     label: 'Rear panel',
@@ -288,16 +303,6 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     positionM: [0.01, H * 0.62, -D / 2 + panel + 0.001],
     sizeM: [0.09, 0.11, 0.004],
     explodedOffsetM: [0, 0, -0.34],
-    scaleSource: shell,
-    hitTarget: false,
-  });
-  add(nodes, present, {
-    meshId: 'case-tray',
-    catalogId: 'case',
-    label: 'Motherboard tray',
-    materialId: 'tray',
-    positionM: [W / 2 - 0.024, H * 0.56, -0.01],
-    sizeM: [0.004, H * 0.62, D * 0.5],
     scaleSource: shell,
     hitTarget: false,
   });
@@ -424,7 +429,7 @@ function pushRearRouting(nodes: PcNode[], present: Set<string>, W: number, H: nu
     catalogId: 'case',
     label: 'Motherboard tray',
     materialId: 'tray',
-    positionM: [W / 2 - 0.03, H / 2, 0],
+    positionM: [W / 2 - 0.018, H / 2, 0],
     sizeM: [0.004, H - 0.036, D - 0.036],
     scaleSource: 'manufacturer-family-envelope',
     rearOnly: true,
@@ -439,11 +444,13 @@ function pushRearRouting(nodes: PcNode[], present: Set<string>, W: number, H: nu
         callout: bundle.label,
         hoverLabel: bundle.label,
         kind: 'cable',
-        materialId: bundle.catalogId === 'rgb-cables' ? 'cable' : 'placeholder',
-        sizeM: [bundle.widthM ?? 0.008, 0.08, 0.12],
+        materialId: 'front',
+        sizeM: [bundle.widthM ?? 0.012, 0.08, 0.12],
         cableWidthM: bundle.widthM,
         cableThicknessM: bundle.thicknessM,
-        cableSamplesM: polyline(bundle.points as Vec3[], 16),
+        strandCount: 1,
+        ribbon: false,
+        cableSamplesM: polyline(bundle.points as Vec3[], 36),
         rearOnly: true,
       });
       continue;
@@ -454,7 +461,7 @@ function pushRearRouting(nodes: PcNode[], present: Set<string>, W: number, H: nu
       label: bundle.label,
       callout: bundle.label,
       hoverLabel: bundle.label,
-      materialId: bundle.id === 'rear-hub' ? 'pcb' : 'shell-edge',
+      materialId: bundle.id === 'rear-hub' ? 'pcb' : bundle.id.startsWith('rear-cutout') || bundle.id.startsWith('rear-grommet') || bundle.id === 'rear-drive-cage' ? 'gasket' : bundle.id === 'rear-channel' ? 'tray' : 'shell-edge',
       positionM: bundle.positionM as Vec3,
       sizeM: bundle.sizeM as Vec3,
       rearOnly: true,
@@ -630,15 +637,20 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'cable',
     sizeM: [0.028, 0.3, 0.22],
     explodedOffsetM: cableOffset,
-    cableWidthM: 0.01,
-    cableThicknessM: 0.007,
+    cableWidthM: 0.04,
+    cableThicknessM: 0.0032,
+    strandCount: 24,
+    ribbon: true,
+    hideInRear: true,
     cableSamplesM: polyline([
-      [0.02, 0.155, -0.08],
-      [0.01, 0.2, -0.14],
-      [-0.01, 0.28, -0.16],
-      [0.02, 0.36, -0.08],
-      [boardX - 0.03, boardY + boardSize[1] * 0.28, boardZ + 0.02],
-    ], 28),
+      [0.07, 0.3, 0.04],
+      [0.01, 0.286, 0.01],
+      [-0.06, 0.292, -0.02],
+      [-0.098, 0.312, 0.0],
+      [-0.05, 0.33, 0.02],
+      [0.02, 0.334, 0.04],
+      [0.07, 0.326, 0.05],
+    ], 42),
   });
   add(nodes, present, {
     meshId: 'rgb-cables-gpu',
@@ -650,14 +662,18 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'cable',
     sizeM: [0.024, 0.1, 0.2],
     explodedOffsetM: cableOffset,
-    cableWidthM: 0.009,
-    cableThicknessM: 0.006,
+    cableWidthM: 0.02,
+    cableThicknessM: 0.003,
+    strandCount: 10,
+    ribbon: true,
+    hideInRear: true,
     cableSamplesM: polyline([
-      [0.015, 0.155, -0.02],
-      [-0.01, 0.17, 0.04],
-      [-0.02, 0.195, 0.1],
-      [0.0, 0.205, 0.12],
-    ], 18),
+      [-0.018, 0.154, 0.028],
+      [-0.052, 0.166, 0.052],
+      [-0.058, 0.184, 0.078],
+      [-0.028, 0.198, 0.102],
+      [0.006, 0.208, 0.118],
+    ], 30),
   });
   pushRearRouting(nodes, present, W, H, D);
 
@@ -820,6 +836,7 @@ export function boundsForView(assembly: PcAssembly, view: PcView): { min: Vec3; 
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];
   for (const entry of assembly.nodes) {
     if (!visibleInView(entry, view)) continue;
+    if (view === 'rear' && entry.meshId !== 'rear-tray-face' && !entry.rearOnly) continue;
     contribute(entry, view, min, max);
   }
   if (!Number.isFinite(min[0])) {
@@ -834,7 +851,7 @@ const VIEW_DIRECTION: Record<PcView, Vec3> = {
   exterior: [-0.58, 0.42, 0.98],
   cutaway: [-1.02, 0.28, 0.38],
   exploded: [0.78, 0.4, 0.86],
-  rear: [1.12, 0.34, -0.22],
+  rear: [1, 0.08, -0.04],
 };
 
 /** Narrow canvases look more front-on so the exploded spread fits without shrinking the parts. */
@@ -928,9 +945,11 @@ export function cameraForView(
     ? (portrait ? 1.48 : 1.55)
     : view === 'exploded'
       ? (portrait ? 1.12 : 1.16)
-      : view === 'cutaway' || view === 'rear'
-        ? (portrait ? 1.34 : 1.28)
-        : (portrait ? 1.5 : 1.26);
+      : view === 'rear'
+        ? (portrait ? 1.46 : 1.42)
+        : view === 'cutaway'
+          ? (portrait ? 1.34 : 1.28)
+          : (portrait ? 1.5 : 1.26);
   const distance = fitDistance(target, box, direction, fov, aspect, margin);
   const unit = normalize(direction);
   return {

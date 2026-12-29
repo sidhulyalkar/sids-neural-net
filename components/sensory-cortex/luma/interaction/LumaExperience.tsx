@@ -298,7 +298,8 @@ function subscribeSearch(notify: () => void): () => void {
 
 function readShowStats(): boolean {
   const capture = new URLSearchParams(window.location.search).get('capture') === '1';
-  return process.env.NODE_ENV !== 'production' || capture;
+  if (capture) return false;
+  return process.env.NODE_ENV !== 'production';
 }
 
 function StagePlaceholder({ label }: { label: string }) {

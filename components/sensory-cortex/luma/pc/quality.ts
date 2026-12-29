@@ -64,29 +64,30 @@ export function bloomForTier(tier: PcQualityTier): 'selective' | 'off' {
   return tier === 'high' ? 'selective' : 'off';
 }
 
-export function lightRig(tier: PcQualityTier, lighting: PcLighting, _view: PcView): PcLight[] {
+export function lightRig(tier: PcQualityTier, lighting: PcLighting, view: PcView): PcLight[] {
   const night = lighting === 'night';
+  const rear = view === 'rear';
   const lights: PcLight[] = [
     {
       id: 'sky',
       type: 'hemisphere',
       sky: night ? '#1a2740' : '#f7f4ee',
       ground: night ? '#120e16' : '#2a241c',
-      intensity: night ? 0.26 : 0.34,
+      intensity: night ? 0.26 : rear ? 0.5 : 0.34,
     },
     {
       id: 'key',
       type: 'directional',
-      position: [1.8, 3.2, 2.1],
-      intensity: night ? 0.48 : 1.12,
+      position: rear ? [2.6, 1.15, 0.35] : [1.8, 3.2, 2.1],
+      intensity: night ? 0.48 : rear ? 1.42 : 1.12,
       color: night ? '#d5e2ff' : '#fff6ea',
       shadow: false,
     },
     {
       id: 'fill',
       type: 'directional',
-      position: [-2.4, 1.4, 1.6],
-      intensity: night ? 0.12 : 0.28,
+      position: rear ? [1.8, 0.9, -1.4] : [-2.4, 1.4, 1.6],
+      intensity: night ? 0.12 : rear ? 0.38 : 0.28,
       color: '#d7e4ff',
       shadow: false,
     },

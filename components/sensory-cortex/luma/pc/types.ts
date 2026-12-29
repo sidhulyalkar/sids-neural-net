@@ -99,6 +99,10 @@ export type PcNode = {
   cableSamplesM?: Vec3[];
   cableWidthM?: number;
   cableThicknessM?: number;
+  /** Parallel lit strands in a Strimer ribbon, or sleeved strands in a rear bundle. */
+  strandCount?: number;
+  /** Flat addressable ribbon. Rear bundles stay round sleeved tubes. */
+  ribbon?: boolean;
   spin?: number;
 };
 

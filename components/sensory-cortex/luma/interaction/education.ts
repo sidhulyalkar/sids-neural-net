@@ -8,7 +8,7 @@ export const PART_EDUCATION: Record<string, string> = {
   ssd: 'An SSD stores files in flash. Brand, interface, and mount stay unknown, so this exhibit shows a schematic rather than a seated drive.',
   hdd: 'A hard disk stores files on spinning platters. Brand, interface, and mount stay unknown, so this exhibit shows a schematic rather than a seated drive.',
   wifi: 'A PCIe wireless card adds Wi-Fi or Bluetooth. The download center needs a model and hardware revision before a manual can be chosen.',
-  'rgb-cables': 'Lian Li Strimer family (generation unverified). These sleeved extensions carry power on one circuit and addressable light on another. Generation, connector count, and controller stay unverified.',
+  'rgb-cables': 'Lian Li Strimer family (generation unverified). A wide translucent ribbon of parallel lit strands carries power on one circuit and addressable light on another. Generation, connector count, and controller stay unverified.',
   lucas: 'Lucas is a personal keepsake in the case, not a computer component. The figure is an original placeholder, not a game model.',
   'front-fans': 'The historical exterior shows three stacked illuminated rings. Fan model and count beyond that observation stay unverified.',
   psu: 'The power supply converts wall power for the rest of the system. No brand or model was reported, so no manual is linked.',
