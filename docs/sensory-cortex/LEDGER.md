@@ -20,7 +20,7 @@ Branch new work from the tip of `sensory-cortex/luma-foundation`, which is this 
 | LU-01 | draft | SC-00 | historical room scene | https://github.com/sidhulyalkar/sids-neural-net/pull/248 | local suites and Chromium captures below |
 | LU-02 | draft | SC-00 | PC geometry | #250 | local typecheck, lint, and npm test passed; fidelity recapture in artifacts/lu-02 |
 | LU-04 | draft | SC-00 | seed content and evidence notes | #246 | local suites and Chromium captures recorded below |
-| LU-03 | draft | LU-01, LU-02, LU-04, SC-01 | Luma interaction and `luma/page.tsx` | [#260](https://github.com/sidhulyalkar/sids-neural-net/pull/260) | local suites and Chrome captures below; production build blocked by pre-existing `/frontier` prerender |
+| LU-03 | draft | LU-01, LU-02, LU-04, SC-01 | Luma interaction and `luma/page.tsx` | [#260](https://github.com/sidhulyalkar/sids-neural-net/pull/260) | local suites, Chrome flow, and `npx next build` after the master snapshot and LU-02 Frontier fix |
 | LU-05 | blocked | LU-03 | `lib/sensory-cortex/dsp/**` | none | do not start until the LU-03 slice is reviewed |
 | LU-06 | blocked | SC-00, LU-01, LU-03 slice | editor | none | do not start until the LU-03 slice is reviewed |
 | LU-07 | waiting on owner | Raspberry Pi image | private recovery, not this repo's public tree | none | frontend is not blocked |
@@ -196,36 +196,36 @@ Pinned inputs:
 
 - Foundation tip `b9119a49fa02ac4af012166da61dd00f03352cb7` (`sensory-cortex/luma-foundation`, PR #244)
 - LU-01 `4ad844f4da9e74497b1bae2648d7316676264066` (PR #248)
-- LU-02 `c8c6f6b4de29c099b518214f375fa0613fd1d453` (PR #250)
+- LU-02 `a8ef5b2713ca8735a46ef69727cb22175f5853a4` (PR #250), including the owner Frontier prerender fix
 - LU-04 `916cfc4b1dc4b838c2ad8d1550b603d9c2dca4a4` (PR #246)
 - SC-01 `e29a6d6b6b46bf9180a662a30029b77a782b4e4e` (PR #247)
 - Contract version remains `sensory-cortex.v1`. Contracts and seed schema were not redesigned.
 
-The public page `/sensory-cortex/luma` keeps a server-rendered introduction and inventory, then mounts one lazy experience. Room and PC canvases are not mounted together. URL state includes `view=pc` and `part=gpu`. Escape walks part, then PC, then room selection. Exact SKUs stay null.
+The public page `/sensory-cortex/luma` keeps a server-rendered introduction and inventory, then mounts one lazy experience. Room and PC canvases are not mounted together. URL state includes `view=pc`, `part=gpu`, and `pcView=rear`. Escape walks part, then PC, then room selection. Exact SKUs stay null. The Lian Li cables stay labeled `Lian Li Strimer family (generation unverified)`. The rear view is marked `Illustrative routing, pending owner photos`, and the routing lives in `components/sensory-cortex/luma/pc/rear-routing.json`.
 
-Commands observed after the mobile framing, documentation layout, and return-control pass at `dee7aa91`:
+This branch merged `origin/master` at `f2a76879a9927ded233c206f3859c62a6a55d514` for the 2026-12-28 Frontier snapshot, and merged LU-02 `a8ef5b27` so the owner Frontier change stays as written. Frontier code was not edited on this branch beyond that merge. Dependencies were not upgraded.
+
+Commands observed after the PC polish, rear view, and those merges:
 
 | Command | Result |
 |---|---|
 | `npx tsc --noEmit --pretty false` | exit 0 |
 | `npx eslint . --max-warnings=0` | exit 0 |
-| `npm test` | exit 0, 705 pass, 0 fail |
-| `npx next build` | exit 1. Compile and TypeScript succeeded. Prerender failed on `/frontier` because `content/frontier/latest.json` is the 2026-12-05 snapshot and `frontierRecentItems` drops items older than 10 days, leaving `FrontierFocusReader` to read `sliderDraft.value` on an empty list. This is a pre-existing failure on the luma-foundation lineage. Frontier code was not changed. |
+| `npm test` | exit 0, 707 pass, 0 fail |
+| `npx next build` | exit 0. Compile, TypeScript, and static generation of 110 pages succeeded, including `/frontier`. The first invocation stopped after the successful export with Next.js `SecurityFatalError` asking to retry; the retry exited 0. Next.js also rewrote `tsconfig.json` during the build; that rewrite was discarded. |
 
-Build artifacts observed after that failure. Not every `/sensory-cortex` route produced HTML:
+Build artifacts observed after the successful retry:
 
+- `.next/server/app/frontier.html` exists
 - `.next/server/app/sensory-cortex.html` exists
 - `.next/server/app/sensory-cortex/luma/dev/room.html` exists
 - `.next/server/app/sensory-cortex/luma/page.js` exists, and `luma.html` was not present. The public Luma page reads `searchParams`
 - `.next/server/app/sensory-cortex/luma/dev/pc/page.js` exists, and `pc.html` was not present. That harness also reads `searchParams`
 - `.next/server/app/photography.html`, `rotation.html`, and `perceptual-cortex.html` exist
-- `.next/server/app/frontier.html` was not present
 
-The production build is not clean. The `/frontier` prerender error stopped the export.
+Browser: Chrome 157 headless, SwiftShader. The labeled capture set in `docs/sensory-cortex/artifacts/lu-03/` is still the `dee7aa91` pass. Desktop 1440×900 frame time was NOT MEASURED. Narrow SwiftShader samples are in `CAPTURES.md`.
 
-Browser: Chrome 157 headless, SwiftShader. Captures and the flow notes are in `docs/sensory-cortex/artifacts/lu-03/`, labeled `dee7aa91`. Desktop 1440×900 frame time was NOT MEASURED. Narrow SwiftShader samples are in `CAPTURES.md`.
-
-Not run, and not claimed: a clean production build, `npm run check:bundle`, WebKit, a physical GPU, merge, or deploy.
+Not run, and not claimed: `npm run check:bundle`, WebKit, a physical GPU, merge to the foundation branch, or a production deploy.
 
 LU-03 rollback: revert the LU-03 commits on this draft branch. The merged LU-01, LU-02, LU-04, and SC-01 commits can stay or be reverted with the branch. The foundation tip is unchanged. No production rollback is required.
 
