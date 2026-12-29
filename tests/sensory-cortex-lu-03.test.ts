@@ -123,7 +123,7 @@ test('PC focus camera is estimated and distinct from the overview', () => {
   const focus = pcFocusCameraFromSeed(20261206);
   assert.equal(focus.approximation, true);
   assert.notDeepEqual(focus.positionM, overview.positionM);
-  assert.deepEqual(focus.targetM, [0.8, 0.96, -1.26]);
+  assert.deepEqual(focus.targetM, [0.62, 1.02, -1.18]);
 });
 
 test('public Luma page mounts one experience, keeps inventory, and hides capture chrome', () => {

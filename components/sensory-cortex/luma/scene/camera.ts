@@ -29,8 +29,8 @@ export function pcFocusCameraFromSeed(seed: number = historicalUcsdRoomFixture.c
   const overview = referenceCameraFromSeed(seed);
   return {
     ...overview,
-    positionM: [1.42, 1.18, -0.22],
-    targetM: [0.8, 0.96, -1.26],
-    fovDeg: 36,
+    positionM: [1.62, 1.32, 0.42],
+    targetM: [0.62, 1.02, -1.18],
+    fovDeg: 40,
   };
 }

@@ -26,16 +26,12 @@ export default async function LumaPage({ searchParams }: { searchParams: Promise
   return (
     <main className="mx-auto max-w-6xl overflow-x-hidden px-5 py-12 sm:px-10">
       <Link href="/sensory-cortex" className="text-sm text-cyan underline-offset-4 hover:underline">Sensory Cortex</Link>
-      <header className="mb-8 mt-6 max-w-3xl">
+      <header className="mb-6 mt-6 max-w-3xl">
         <p className="font-mono text-xs uppercase tracking-widest text-cyan">Personal sensory laboratory</p>
         <h1 className="mt-3 text-4xl font-light text-text-primary sm:text-5xl">Luma</h1>
-        <p className="mt-4 text-xl text-text-secondary">From a waveform to a room full of light.</p>
-        <p className="mt-4 leading-7 text-text-secondary">
-          At UC San Diego I experimented with NeuroSky-derived metrics, modified an open-source Raspberry Pi audio visualizer, and tuned lighting responses to music. The historical room below is an estimated reconstruction of that audiovisual setup: a perimeter strip, seven hexagonal panels, dual displays, compact speakers, and a white tower. Geometry is estimated. The current home is a separate, unmeasured record.
-        </p>
-        <p className="mt-3 text-sm text-text-muted">
-          Galaxy light and the light bar react to sound on their own. A shared stimulus is not centralized control. This page does not send device commands.
-          Contract {catalog.contractVersion}. Canvas policy: one lazy canvas on this route.
+        <p className="mt-3 text-lg text-text-secondary sm:text-xl">From a waveform to a room full of light.</p>
+        <p className="mt-3 leading-7 text-text-secondary">
+          At UC San Diego I mapped NeuroSky-derived metrics, modified a Raspberry Pi audio visualizer, and tuned lights to music. The room below is an estimated reconstruction of that setup. Geometry is estimated. Galaxy light and the light bar stay autonomous.
         </p>
       </header>
 

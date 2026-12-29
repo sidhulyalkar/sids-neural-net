@@ -42,10 +42,10 @@ export const HEX_CELLS = [
  * just in front of the back and right wall inner faces.
  */
 export const STRIP = {
-  y: 2.455,
-  backZ: -1.568,
-  x0: -1.66,
-  x1: 1.705,
+  y: 2.468,
+  backZ: -1.574,
+  x0: -1.68,
+  x1: 1.712,
   z1: 0.55,
   spacing: 0.034,
 } as const;

@@ -203,7 +203,7 @@ export function LumaExperience({
 
       {state.view === 'room' ? (
         <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="node-shell relative h-[62vh] min-h-[420px] min-w-0 overflow-hidden lg:min-h-[480px]">
+          <div className="node-shell relative h-[68vh] min-h-[420px] min-w-0 overflow-hidden lg:min-h-[520px]">
             {webgl === 'unavailable' || webgl === 'lost' ? (
               <div className="flex h-full items-center p-6 text-sm leading-6 text-text-secondary">
                 The 3D view is unavailable. The object list is the same estimated room.
