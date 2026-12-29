@@ -103,6 +103,8 @@ export type PcNode = {
   strandCount?: number;
   /** Flat addressable ribbon. Rear bundles stay round sleeved tubes. */
   ribbon?: boolean;
+  /** Sleeve color for a rear cable-management bundle. */
+  sleeveColor?: string;
   spin?: number;
 };
 

@@ -36,29 +36,32 @@ function paintTray(): HTMLCanvasElement {
   canvas.height = 512;
   const context = canvas.getContext('2d');
   if (!context) return canvas;
-  context.fillStyle = '#8d969e';
+  context.fillStyle = '#b7c0c8';
   context.fillRect(0, 0, canvas.width, canvas.height);
   for (let y = 0; y < canvas.height; y += 3) {
-    const shade = 68 + ((y * 17) % 16);
-    context.fillStyle = `rgba(${shade}, ${shade + 4}, ${shade + 8}, 0.2)`;
+    const shade = 92 + ((y * 17) % 18);
+    context.fillStyle = `rgba(${shade}, ${shade + 4}, ${shade + 8}, 0.22)`;
     context.fillRect(0, y, canvas.width, 1);
   }
-  const edge = context.createRadialGradient(256, 256, 120, 256, 256, 300);
+  const edge = context.createRadialGradient(256, 256, 140, 256, 256, 310);
   edge.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  edge.addColorStop(1, 'rgba(8, 10, 14, 0.38)');
+  edge.addColorStop(1, 'rgba(8, 10, 14, 0.46)');
   context.fillStyle = edge;
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.fillStyle = '#12161b';
-  context.fillRect(196, 168, 120, 120);
-  context.strokeStyle = 'rgba(18, 22, 26, 0.7)';
-  context.lineWidth = 6;
-  context.strokeRect(196, 168, 120, 120);
-  context.fillStyle = '#1a1e24';
-  context.fillRect(248, 168, 28, 300);
+  context.fillStyle = '#10141a';
+  context.fillRect(188, 160, 136, 136);
+  context.strokeStyle = 'rgba(28, 34, 40, 0.85)';
+  context.lineWidth = 8;
+  context.strokeRect(188, 160, 136, 136);
+  context.fillStyle = '#2a3138';
+  context.fillRect(318, 86, 54, 340);
+  context.fillStyle = 'rgba(8, 10, 14, 0.28)';
+  context.fillRect(318, 86, 10, 340);
   const grommets: Array<[number, number, number, number]> = [
-    [368, 168, 28, 22],
-    [118, 52, 26, 22],
-    [392, 268, 24, 20],
+    [392, 176, 30, 24],
+    [132, 48, 28, 22],
+    [404, 276, 26, 20],
+    [408, 96, 24, 18],
   ];
   for (const [x, y, w, h] of grommets) {
     context.fillStyle = '#0c0e12';
@@ -204,7 +207,7 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
     color: '#e7f1f8',
     metalness: 0.02,
     roughness: 0.04,
-    transmission: 0.62,
+    transmission: 0.78,
     thickness: 0.004,
     ior: 1.4,
     transparent: true,
@@ -260,9 +263,9 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
   trayMap.anisotropy = 4;
   const trayPanel = bag.add(new MeshStandardMaterial({
     map: trayMap,
-    color: '#d5dde4',
-    roughness: 0.62,
-    metalness: 0.28,
+    color: '#e4ebf1',
+    roughness: 0.54,
+    metalness: 0.34,
   }));
 
   const box = bag.add(new BoxGeometry(1, 1, 1));

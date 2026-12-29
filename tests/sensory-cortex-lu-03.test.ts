@@ -76,22 +76,52 @@ test('rear cable view round-trips through pcView and the catalog keeps the Strim
   const boardEnd = boardCable?.cableSamplesM?.at(-1);
   const gpuStart = gpuCable?.cableSamplesM?.[0];
   const gpuEnd = gpuCable?.cableSamplesM?.at(-1);
-  assert.ok(boardStart && boardStart[0] > 0.04);
-  assert.ok(boardEnd && boardEnd[0] > 0.05);
-  assert.ok(boardCable?.cableSamplesM?.some((point) => point[0] < -0.03));
-  assert.ok(gpuStart && gpuStart[0] < -0.03);
-  assert.ok(gpuStart && gpuStart[1] < 0.17);
-  assert.ok(gpuEnd && gpuEnd[1] > 0.2);
+  const board = assembly.nodes.find((entry) => entry.meshId === 'board');
+  const gpu = assembly.nodes.find((entry) => entry.meshId === 'gpu');
+  assert.ok(board && gpu && boardStart && boardEnd && gpuStart && gpuEnd);
+  assert.ok(boardStart[0] > board.positionM[0] - 0.01);
+  assert.ok(boardStart[2] > 0.06);
+  assert.ok(boardEnd[0] < board.positionM[0]);
+  assert.ok(Math.abs(boardEnd[1] - board.positionM[1]) < 0.08);
+  const boardZs = boardCable.cableSamplesM!.map((point) => point[2]);
+  assert.ok(Math.max(...boardZs) - Math.min(...boardZs) > 0.04);
+  assert.ok(boardCable.cableSamplesM!.some((point, index, samples) => {
+    if (index === 0 || index === samples.length - 1) return false;
+    const prev = samples[index - 1];
+    const next = samples[index + 1];
+    return (point[2] - prev[2]) * (next[2] - point[2]) < 0;
+  }));
+  assert.ok(gpuStart[1] < 0.17);
+  assert.ok(gpuEnd[1] > gpu.positionM[1]);
+  assert.ok(Math.abs(gpuEnd[2] - gpu.positionM[2]) < 0.12);
   assert.ok(assembly.nodes.some((entry) => entry.rearOnly && entry.hoverLabel === 'EPS / CPU power'));
+  assert.ok(assembly.nodes.some((entry) => entry.rearOnly && entry.hoverLabel === '24-pin'));
+  assert.ok(assembly.nodes.some((entry) => entry.rearOnly && entry.hoverLabel === 'GPU power'));
+  assert.ok(assembly.nodes.some((entry) => entry.rearOnly && entry.hoverLabel === 'SATA to the drives'));
+  assert.ok(assembly.nodes.some((entry) => entry.rearOnly && entry.hoverLabel === 'Front-panel headers'));
+  assert.ok(assembly.nodes.some((entry) => entry.rearOnly && entry.hoverLabel === 'Fan and RGB headers'));
   assert.ok(assembly.nodes.some((entry) => entry.meshId === 'rear-grommet-24' && entry.kind === 'disc'));
   assert.ok(assembly.nodes.some((entry) => entry.meshId === 'rear-tie-1' && entry.rearOnly));
   assert.ok(assembly.nodes.some((entry) => entry.meshId === 'rear-hub' && entry.rearOnly));
   assert.ok(assembly.nodes.some((entry) => entry.meshId === 'rear-cutout-cpu' && entry.rearOnly));
+  assert.ok(assembly.nodes.some((entry) => entry.meshId === 'rear-channel' && entry.rearOnly));
   assert.equal(assembly.nodes.find((entry) => entry.meshId === 'case-right')?.hideInRear, true);
-  const rearPose = cameraForView(assembly, 'rear', { aspect: 1.55 });
+  const rearPose = cameraForView(assembly, 'rear', { aspect: 1.04 });
   const tray = assembly.nodes.find((entry) => entry.meshId === 'rear-tray-face');
   assert.ok(tray);
   assert.ok(Math.abs(rearPose.target[1] - tray.positionM[1]) < 0.08);
+  const trayHeight = tray.sizeM[1];
+  const trayDepth = tray.sizeM[2];
+  const distance = Math.hypot(
+    rearPose.position[0] - rearPose.target[0],
+    rearPose.position[1] - rearPose.target[1],
+    rearPose.position[2] - rearPose.target[2],
+  );
+  const halfFov = Math.tan((rearPose.fov * Math.PI) / 360);
+  const visibleHeight = 2 * distance * halfFov;
+  const visibleWidth = visibleHeight * 1.04;
+  const fill = Math.max(trayHeight / visibleHeight, trayDepth / visibleWidth);
+  assert.ok(fill > 0.64 && fill < 0.78);
 });
 
 test('escape and back walk part, then PC, then room selection', () => {

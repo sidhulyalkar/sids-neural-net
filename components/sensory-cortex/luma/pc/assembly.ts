@@ -51,6 +51,7 @@ type NodeInit = {
   cableThicknessM?: number;
   strandCount?: number;
   ribbon?: boolean;
+  sleeveColor?: string;
   spin?: number;
 };
 
@@ -81,6 +82,7 @@ function node(init: NodeInit): PcNode {
     cableThicknessM: init.cableThicknessM,
     strandCount: init.strandCount,
     ribbon: init.ribbon ?? false,
+    sleeveColor: init.sleeveColor,
     spin: init.spin,
   };
 }
@@ -450,6 +452,7 @@ function pushRearRouting(nodes: PcNode[], present: Set<string>, W: number, H: nu
         cableThicknessM: bundle.thicknessM,
         strandCount: 1,
         ribbon: false,
+        sleeveColor: bundle.sleeveColor,
         cableSamplesM: polyline(bundle.points as Vec3[], 36),
         rearOnly: true,
       });
@@ -646,13 +649,12 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     ribbon: true,
     hideInRear: true,
     cableSamplesM: polyline([
-      [0.058, 0.332, 0.07],
-      [0.02, 0.352, 0.03],
-      [-0.028, 0.358, -0.01],
-      [-0.05, 0.336, -0.04],
-      [-0.03, 0.312, -0.05],
-      [0.012, 0.304, -0.02],
-      [0.062, 0.318, 0.02],
+      [0.1, 0.352, 0.118],
+      [0.092, 0.362, 0.086],
+      [0.084, 0.344, 0.054],
+      [0.078, 0.322, 0.068],
+      [0.074, 0.308, 0.096],
+      [0.071, 0.3, 0.088],
     ], 48),
   });
   add(nodes, present, {
@@ -671,11 +673,11 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     ribbon: true,
     hideInRear: true,
     cableSamplesM: polyline([
-      [-0.05, 0.156, 0.08],
-      [-0.066, 0.172, 0.05],
-      [-0.062, 0.192, 0.02],
-      [-0.04, 0.21, 0.0],
-      [-0.012, 0.22, -0.01],
+      [0.018, 0.158, 0.128],
+      [0.028, 0.172, 0.112],
+      [0.036, 0.19, 0.09],
+      [0.04, 0.206, 0.068],
+      [0.034, 0.216, 0.046],
     ], 36),
   });
   pushRearRouting(nodes, present, W, H, D);
@@ -854,7 +856,7 @@ const VIEW_DIRECTION: Record<PcView, Vec3> = {
   exterior: [-0.58, 0.42, 0.98],
   cutaway: [-1.02, 0.28, 0.38],
   exploded: [0.78, 0.4, 0.86],
-  rear: [1, 0.08, -0.04],
+  rear: [1, 0.18, 0.02],
 };
 
 /** Narrow canvases look more front-on so the exploded spread fits without shrinking the parts. */
@@ -949,7 +951,7 @@ export function cameraForView(
     : view === 'exploded'
       ? (portrait ? 1.12 : 1.16)
       : view === 'rear'
-        ? (portrait ? 1.54 : 1.52)
+        ? (portrait ? 1.4 : 1.42)
         : view === 'cutaway'
           ? (portrait ? 1.34 : 1.28)
           : (portrait ? 1.5 : 1.26);
