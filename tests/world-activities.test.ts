@@ -14,6 +14,7 @@ import {
   rampImpulseAt,
   RIDE_RAMPS,
   stepSwim,
+  SWIM_FRAME_CAP,
   stepTravel,
   terrainContact,
   type Activity,
@@ -108,9 +109,14 @@ test("swimming keeps bounded wall-clock motion on slow frames", () => {
     speed: 4.6,
     heading: { x: -1, z: 0 },
   };
-  const next = stepSwim(start, { x: -1, z: 0 }, 10);
-  assert.ok(distance(next.point, start.point) <= 4.6 * 0.12 + 1e-8);
-  assert.ok(distance(next.point, start.point) > 4.6 * 0.1);
+  const hitch = stepSwim(start, { x: -1, z: 0 }, 10);
+  assert.ok(distance(hitch.point, start.point) <= 4.6 * SWIM_FRAME_CAP + 1e-8);
+  assert.ok(distance(hitch.point, start.point) > 4.6 * 0.4);
+  // A 633 ms software-WebGL frame must keep most of its wall-clock swim,
+  // otherwise the west-coast dive cannot reach deeper water inside 12 s.
+  const slowFrame = stepSwim(start, { x: -1, z: 0 }, 0.633);
+  assert.ok(distance(slowFrame.point, start.point) > 4.6 * 0.45);
+  assert.ok(distance(slowFrame.point, start.point) <= 4.6 * SWIM_FRAME_CAP + 1e-8);
 });
 
 test("swimming uses bounded movement and dive depth always leaves clearance above the reef", () => {

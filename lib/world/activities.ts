@@ -362,6 +362,10 @@ export type AquaticMode = "land" | "surface" | "dive";
 export type GrindStyle = "fifty-fifty" | "boardslide";
 export type GrindRail = SkateRail | (typeof FALLEN_LOGS)[number];
 export const SWIM_SPEED = 4.6;
+/** Slow software-WebGL frames are often 500–650 ms. Cap hitch catch-up, but
+ * keep enough of that frame so a 12 s offshore swim still covers wall-clock
+ * distance. The previous 0.12 s cap turned those frames into slow motion. */
+export const SWIM_FRAME_CAP = 0.5;
 
 export function groundHeight(p: Point) {
   const halfpipe=groveHalfpipeSurface(p);
@@ -506,7 +510,7 @@ export function stepSwim(
   // Swimming has no trunk/ledge collision and uses swept world-bound clamping,
   // so it can safely retain more wall-clock time on a slow renderer than land
   // locomotion. This prevents low-FPS devices from turning the ocean into slow motion.
-  dt = Math.max(0, Math.min(dt, 0.12));
+  dt = Math.max(0, Math.min(dt, SWIM_FRAME_CAP));
   const length = Math.hypot(input.x, input.z);
   const moving = length > 0.001;
   const heading = moving
