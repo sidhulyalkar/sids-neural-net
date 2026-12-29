@@ -9,6 +9,9 @@ import {joshuaTreeSites,joshuaHabitat} from "../lib/world/joshuaTrees";
 import {refineRideTerrain,rideTerrainHeight} from "../lib/world/rideTerrain";
 import {isSnowBank,snowBankSurface} from "../lib/world/snowBank";
 import {distance,terrainHeight,WORLD_BOUNDS} from "../lib/world/model";
+import {resolveBikeTerrainSightline,terrainSightlineClear} from "../lib/world/terrainCameraSightline";
+import {diveOrbit,oceanOpacity,SOUTH_PEAK_Z} from "../lib/world/swimView";
+import {isWater,seaFloorHeight,SEA_SURFACE,SOUTH_CHANNEL_MIN_Z} from "../lib/world/model";
 import {advanceSwimDepth,swimStepBlocked} from "../lib/world/swimDepth";
 
 test("course stands stay below granite and outside ride, bypass and disc lanes",()=>{
@@ -114,4 +117,32 @@ test("local ride refinement preserves winding, coverage, and shared edges",()=>{
     else assert.equal(count,2);
   }
   assert.equal(border,2*(142+132));
+});
+
+test("dive camera clears four coasts without losing its follow distance",()=>{
+  for(const p of [{x:-37,z:10},{x:64,z:15},{x:7,z:-110},{x:7,z:-165},
+    {x:0,z:90},{x:-67,z:-65.2}]){
+    assert.ok(isWater(p));
+    for(let i=0;i<36;i++){
+      const angle=i*Math.PI/18;
+      const desired={x:p.x+11*Math.cos(angle),z:p.z+11*Math.sin(angle)};
+      const lens=diveOrbit(p,desired);
+      assert.ok(isWater(lens)&&lens.z>=SOUTH_CHANNEL_MIN_Z);
+      assert.ok(Math.abs(distance(p,lens)-11)<1e-6);
+      assert.ok(seaFloorHeight(lens.x,lens.z)<=SEA_SURFACE-1.8);
+    }
+  }
+  assert.ok(SOUTH_PEAK_Z+27+14<SOUTH_CHANNEL_MIN_Z);
+  assert.equal(oceanOpacity(true,false,false),.48);
+  assert.equal(oceanOpacity(false,true,false),.58);
+  assert.equal(oceanOpacity(false,false,true),.76*.48);
+});
+
+test("the classic descent stays in sight over the crest and first kicker",()=>{
+  for(let z=-54;z<=-40;z+=.25){
+    const focus={x:8,y:rideTerrainHeight(8,z)+.68,z};
+    const lens={x:8,y:Math.max(focus.y+5,rideTerrainHeight(8,z-11)+3.5),z:z-11};
+    const shot=resolveBikeTerrainSightline(lens,focus,rideTerrainHeight);
+    assert.ok(shot.clear&&terrainSightlineClear(shot.point,focus,rideTerrainHeight));
+  }
 });

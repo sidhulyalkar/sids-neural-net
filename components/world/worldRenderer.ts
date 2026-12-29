@@ -108,6 +108,7 @@ import {southCoastEntry,SOUTH_ENTRY_SURFACE_Y} from "@/lib/world/southCoastAcces
 import {constrainSouthRockMove,southRockClearance} from "@/lib/world/southChannelCollision";
 import { ringSurface, ribbon } from "./worldGeometry";
 import { drainagePoints, downstreamPoints, waterfallProfile, waterfallCrownRings } from "@/lib/world/hydrology";
+import {diveOrbit,oceanOpacity,SOUTH_PEAK_Z} from "@/lib/world/swimView";
 import {advanceSwimDepth,swimStepBlocked} from "@/lib/world/swimDepth";
 import { biomeAt, BIOME_COLORS, smooth as biomeSmooth } from "@/lib/world/biomes";
 import { backsideLogs,timberTop,timberExit,timberLanding,timberTransfer,stepAirborne, rampSurface, sportClearance, activityLanding, BOULDER_HOLDS, effectiveActivity, FALLEN_LOGS, grindStyleForApproach, groundHeight, nearestGrind, nextHold, onSnow, rampImpulseCrossing, RIDE_RAMPS, stepSwim, stepTravel, terrainContact, type Activity, type AquaticMode, type GrindStyle, type GrindRail, type Travel } from "@/lib/world/activities";
@@ -893,7 +894,6 @@ export function createWorld(
   // Clear near-shore water by reducing opacity of the existing ocean surface
   // locally in the view (the far ocean keeps its original treatment).
   // Sand remains visible because the floor is the real sculpted terrain mesh.
-  const baseOceanOpacity=waterMaterial.opacity;
 
   const skimShape=new THREE.Shape();
   skimShape.moveTo(0,-.97);
@@ -948,7 +948,7 @@ export function createWorld(
     snow: Instance[] = [];
   for (let i = 0; i < 15; i++) {
     const x = -58 + i * 11,
-      z = -150 - random() * 38,
+      z = SOUTH_PEAK_Z - random() * 24,
       h = 28 + random() * 38;
     peaks.push({
       x,
@@ -4944,7 +4944,7 @@ export function createWorld(
             player={...b.entry};playerY=b.floorY;
             travel={point:player,speed:0,heading:{x:1,z:0}};
             explorer.rotation.y=Math.PI/2;
-            yaw=-Math.PI/2;pitch=.2;zoom=Math.min(zoom,3.6);
+            yaw=-Math.PI/2;pitch=.2; // Indoor camera clamps its own boom. Preserve outdoor zoom.
             bunkerVeil.style.transition="opacity 420ms ease-out";bunkerVeil.style.opacity="0";
           }else if(!down&&bunker.t<=0){
             cliffBunkers.releaseVine(b.id,elapsed);
@@ -6837,36 +6837,10 @@ export function createWorld(
       } else if (aquatic === "surface") {
         targetCamera.y = Math.min(targetCamera.y, SEA_SURFACE + 4.8);
       } else if (aquatic === "dive") {
-        // Preserve a useful third-person boom underwater. If the requested orbit
-        // places the camera beneath the beach, mirror that horizontal boom offshore
-        // rather than collapsing it onto the diver.
-        const cameraDx = targetCamera.x - player.x;
-        const cameraDz = targetCamera.z - player.z;
-        if (!isWater({ x: targetCamera.x, z: targetCamera.z })) {
-          const mirrored = {
-            x: player.x - cameraDx,
-            z: player.z - cameraDz,
-          };
-          if (isWater(mirrored)) {
-            targetCamera.x = mirrored.x;
-            targetCamera.z = mirrored.z;
-          } else {
-            const horizontalBoom = Math.max(7.5, Math.hypot(cameraDx, cameraDz) * 0.88);
-            targetCamera.x = player.x - horizontalBoom;
-            targetCamera.z = player.z + THREE.MathUtils.clamp(cameraDz * 0.2, -3, 3);
-          }
-          if (!isWater({ x: targetCamera.x, z: targetCamera.z })) {
-            const zone = waterZone(player);
-            if(zone==="north-shore"){
-              // A diver behind the north beach must stay seaward in Z,
-              // not teleport the camera sideways to the cold-water coast.
-              targetCamera.z=northShoreZ(targetCamera.x)+1.3;
-            }else{
-              targetCamera.x=zone==="lagoon"
-                ? eastCoastlineX(targetCamera.z)+1.3
-                : coastlineX(targetCamera.z)-1.3;
-            }
-          }
+        if(galleryPhase==="outside"){
+          const orbit=diveOrbit(player,targetCamera);
+          targetCamera.x=orbit.x;
+          targetCamera.z=orbit.z;
         }
         const floor = seaFloorHeight(targetCamera.x, targetCamera.z);
         targetCamera.y = THREE.MathUtils.clamp(
@@ -7815,6 +7789,18 @@ export function createWorld(
     }
     canvas.dataset.northShoreRenderedCameraClear=shoreCameraActive?
       String(!northShoreLogBlocksView(camera.position,look)):"n/a";
+    if(aquatic==="dive"&&galleryPhase==="outside"){
+      // A safe destination alone does not protect intermediate frames
+      // from cutting through a headland or the shallow entry shelf.
+      const floor=seaFloorHeight(camera.position.x,camera.position.z);
+      if(!isWater(camera.position)||floor+1.05>SEA_SURFACE-.28){
+        camera.position.copy(targetCamera);
+        look.copy(targetLook);
+      }else{
+        camera.position.y=THREE.MathUtils.clamp(camera.position.y,floor+1.05,SEA_SURFACE-.28);
+        look.y=Math.min(look.y,SEA_SURFACE-.3);
+      }
+    }
     // South snorkel lens must not interpolate above the water plane after
     // diving, nor slip below the sampled seabed. Other regions are untouched.
     if(aquatic==="dive"&&waterZone(player)==="south-channel"&&
@@ -7959,10 +7945,29 @@ export function createWorld(
     const bikeViewActive=state.activity==="bike"&&aquatic==="land"&&
       caveLayer==="surface"&&galleryPhase==="outside"&&discGolf.phase==="off"&&
       bigAir.phase==="idle"&&!jetSki;
+    // The classic camera can clear the ground yet lose the skier behind
+    // the crest. Check the final interpolated shot against the ride surface.
+    const ridgeView=state.entered&&aquatic==="land"&&caveLayer==="surface"&&
+      galleryPhase==="outside"&&discGolf.phase==="off"&&bigAir.phase==="idle"&&
+      !jetSki&&!nativeScooter&&!skiCameraActive&&skimHeat.phase==="off"&&
+      (state.activity==="ski"||(player.z< -19&&playerY>6&&
+        (state.activity==="run"||state.activity==="skate")));
+    if(ridgeView){
+      skiFootFocus.set(player.x,playerY+.68,player.z);
+      const sight=resolveBikeTerrainSightline(camera.position,skiFootFocus,rideTerrainHeight);
+      if(sight.adjusted&&sight.clear)camera.position.set(sight.point.x,sight.point.y,sight.point.z);
+      skiFocus.set(player.x,playerY+1.1,player.z);
+      look.lerp(skiFocus,1-Math.exp(-dt*12));
+      camera.lookAt(look);
+      camera.updateMatrixWorld();
+      skiProbe.copy(skiFocus).project(camera);
+      if(Math.abs(skiProbe.x)>.56||Math.abs(skiProbe.y)>.52||Math.abs(skiProbe.z)>1)
+        look.copy(skiFocus);
+      canvas.dataset.ridgeSightlineClear=String(sight.clear);
+    }else canvas.dataset.ridgeSightlineClear="n/a";
     if(bikeViewActive){
       bikeCameraFocus.set(player.x,playerY+1.25,player.z);
-      const shot=resolveBikeTerrainSightline(camera.position,bikeCameraFocus,
-        (x,z)=>worldFloorHeight(x,z));
+      const shot=resolveBikeTerrainSightline(camera.position,bikeCameraFocus,rideTerrainHeight);
       if(shot.adjusted&&shot.clear)
         camera.position.set(shot.point.x,shot.point.y,shot.point.z);
       look.lerp(bikeCameraFocus,1-Math.exp(-Math.min(dt,.1)*9));
@@ -8065,7 +8070,6 @@ export function createWorld(
     const dogCanAttend=!underwater&&currentWaterZone!=="south-channel";
     shasta.visible=dogCanAttend;
     dogContact.visible=dogCanAttend;
-    waterMaterial.opacity = underwater ? 0.48 : aquatic === "surface" ? 0.58 : 0.76;
     const underwaterColor =
       currentWaterZone === "south-channel" ? "#145c7a" :
       currentWaterZone === "lagoon" ? "#167f91" : "#0b6170";
@@ -8336,7 +8340,7 @@ export function createWorld(
     // Rendering resumes from the current shared surf clock on return.
     const surfVisible=aquatic!=="dive"&&Math.abs(player.x)<38&&player.z>northShoreZ(player.x)-18;
     skimSurf.update(surfClock,surfVisible);
-    waterMaterial.opacity=baseOceanOpacity*(1-(surfVisible?.52:0));
+    waterMaterial.opacity=oceanOpacity(underwater,aquatic==="surface",surfVisible);
     canvas.dataset.skimSurfVisible=String(surfVisible);
     shoreFoam.position.x = Math.sin(elapsed * 0.7) * 0.11;
     shoreFoam.position.y = Math.sin(elapsed * 1.25) * 0.018;
@@ -8954,7 +8958,7 @@ export function createWorld(
           yaw=Math.PI;
           if(skiPresentation)snapSkiCamera=true;
           pitch=.34;
-          zoom=Math.min(zoom,17);
+          zoom=Math.min(zoom,11);
         } else {
           yaw =
             // The reef entry is south of the canyon: W faces north (+Z),
@@ -8972,6 +8976,16 @@ export function createWorld(
                   : r.id === "neural"
                     ? -0.6
                     : 0.25;
+        }
+        if((arrivalSouthShore||arrivalIsCanyon)&&!jetPierStart){
+          // Do not blend across the island on a direct ocean arrival.
+          pitch=.32;
+          zoom=11;
+          const lensZ=player.z+(arrivalSouthShore?9:-9);
+          camera.position.set(player.x,arrivalSouthShore?SEA_SURFACE+4.4:
+            Math.max(playerY+.8,seaFloorHeight(player.x,lensZ)+1.05),lensZ);
+          look.set(player.x,playerY+.65,player.z);
+          camera.lookAt(look);
         }
         if (r.id === "cavern") {
           yaw = Math.PI;
