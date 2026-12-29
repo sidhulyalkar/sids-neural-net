@@ -114,7 +114,6 @@ These stay unknown. Later tasks may not fill them without new evidence that pass
 
 Revert the SC-00 commits on the draft branch. Keep `b36774e8ec1fa0bfdafbc62776e7fbddaac246c1` if the seed and narrative docs should remain. No production rollback is required.
 
-<<<<<<< HEAD
 ## LU-04 acceptance
 
 Appended 2026-12-06 by LU-04. Base remains `b9119a49fa02ac4af012166da61dd00f03352cb7`. Contract baseline remains `52b1feb683b366725ae9299bc6c99dee1639ebff`. Evidence commit `fcbc0307380196b7de630067c24fed6541e389fc`.

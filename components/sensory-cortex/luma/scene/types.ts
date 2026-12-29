@@ -38,6 +38,8 @@ export type LumaRoomCanvasProps = {
   /** Freezes emissive animation without forcing the camera to snap. */
   paused?: boolean;
   quality?: LumaQualityPreference;
+  /** Estimated camera: room overview, or a close pose on the historical tower. */
+  cameraFocus?: 'overview' | 'pc';
   /** Controlled highlight. Omit to let the canvas track clicks itself. */
   selectedObjectId?: string | null;
   onSelect?: (selection: LumaRoomSelection | null) => void;

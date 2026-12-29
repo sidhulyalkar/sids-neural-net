@@ -23,3 +23,14 @@ export function referenceCameraFromSeed(seed: number = historicalUcsdRoomFixture
     far: 24,
   };
 }
+
+/** Estimated close pose on the historical tower. Not a measured camera. */
+export function pcFocusCameraFromSeed(seed: number = historicalUcsdRoomFixture.camera.seed): EstimatedViewPose {
+  const overview = referenceCameraFromSeed(seed);
+  return {
+    ...overview,
+    positionM: [1.42, 1.18, -0.22],
+    targetM: [0.8, 0.96, -1.26],
+    fovDeg: 36,
+  };
+}

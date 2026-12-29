@@ -36,11 +36,16 @@ export const HEX_CELLS = [
   { q: 2, r: 0, plastic: '#8d7ac2', glow: '#8b6cf0' },
 ] as const;
 
+/**
+ * Estimated strip path, composition only. Pixel count stays unknown.
+ * The run sits on the wall/ceiling edge: just below the ceiling plane and
+ * just in front of the back and right wall inner faces.
+ */
 export const STRIP = {
-  y: 2.22,
-  backZ: -1.52,
-  x0: -1.48,
-  x1: 1.52,
+  y: 2.455,
+  backZ: -1.568,
+  x0: -1.66,
+  x1: 1.705,
   z1: 0.55,
   spacing: 0.034,
 } as const;

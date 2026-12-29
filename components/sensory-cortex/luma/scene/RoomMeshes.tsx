@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
-import { COMPOSITION, FAN_GLOWS, HEX_FACE_RADIUS, HEX_THICKNESS, hexAxialToLocal } from './composition';
+import { COMPOSITION, FAN_GLOWS, HEX_FACE_RADIUS, HEX_THICKNESS, STRIP, hexAxialToLocal } from './composition';
 import { galaxySelfDrivenSample, keyboardKeySample, perimeterStripSample } from './drivers';
 import { buildEstimatedHistoricalRoom, hexPanelCells } from './layout';
 import { ledSamplesLocal } from './leds';
@@ -285,8 +285,8 @@ function PerimeterStrip({
     const pools = wash.current;
     if (!pools) return;
     samples.forEach((point, index) => {
-      const onSide = point[0] > 2.85;
-      dummy.position.set(point[0] + (onSide ? -0.02 : 0), point[1] - 0.05, point[2] + (onSide ? 0 : 0.015));
+      const onSide = point[0] > (STRIP.x1 - STRIP.x0) - 0.08;
+      dummy.position.set(point[0] + (onSide ? -0.012 : 0), point[1] - 0.028, point[2] + (onSide ? 0 : 0.01));
       dummy.rotation.set(0, onSide ? -Math.PI / 2 : 0, 0);
       dummy.scale.set(0.22, 0.34, 1);
       dummy.updateMatrix();
@@ -310,12 +310,12 @@ function PerimeterStrip({
   });
   return (
     <Anchored id="perimeter-led-strip" selected={selected} onSelect={onSelect}>
-      <mesh position={[1.5, 0.004, -0.004]}>
-        <boxGeometry args={[3.04, 0.004, 0.008]} />
+      <mesh position={[(STRIP.x1 - STRIP.x0) / 2, 0.003, -0.003]}>
+        <boxGeometry args={[STRIP.x1 - STRIP.x0 + 0.02, 0.004, 0.008]} />
         <meshStandardMaterial color="#3a3e44" metalness={0.35} roughness={0.55} />
       </mesh>
-      <mesh position={[3.0, 0.004, 1.03]}>
-        <boxGeometry args={[0.008, 0.004, 2.08]} />
+      <mesh position={[STRIP.x1 - STRIP.x0, 0.003, (STRIP.z1 - STRIP.backZ) / 2]}>
+        <boxGeometry args={[0.008, 0.004, STRIP.z1 - STRIP.backZ + 0.02]} />
         <meshStandardMaterial color="#3a3e44" metalness={0.35} roughness={0.55} />
       </mesh>
       <instancedMesh ref={wash} args={[undefined, undefined, samples.length]} frustumCulled={false}>

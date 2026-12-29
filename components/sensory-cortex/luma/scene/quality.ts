@@ -28,3 +28,25 @@ export function adaptQualityTier(current: LumaQualityTier, averageFrameMs: numbe
   }
   return current;
 }
+
+/**
+ * Same drop rule as `adaptQualityTier`, with a climb after a sustained fast window.
+ * LU-03 uses this so a recovered frame budget can restore bloom and DPR.
+ */
+export function adaptQualityTierAllowingRecovery(
+  current: LumaQualityTier,
+  averageFrameMs: number,
+  fastWindows: number,
+): { tier: LumaQualityTier; fastWindows: number } {
+  if (averageFrameMs > 34) {
+    return { tier: adaptQualityTier(current, averageFrameMs), fastWindows: 0 };
+  }
+  if (averageFrameMs < 18 && current !== 'high') {
+    const nextWindows = fastWindows + 1;
+    if (nextWindows >= 4) {
+      return { tier: current === 'low' ? 'medium' : 'high', fastWindows: 0 };
+    }
+    return { tier: current, fastWindows: nextWindows };
+  }
+  return { tier: current, fastWindows: 0 };
+}

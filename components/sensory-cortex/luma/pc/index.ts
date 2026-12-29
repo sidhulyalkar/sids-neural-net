@@ -13,6 +13,7 @@ export { createDisposeBag } from './disposeBag';
 export {
   PC_GPU_BUDGET,
   adaptPcQuality,
+  adaptPcQualityAllowingRecovery,
   devicePixelRatioCap,
   glassMode,
   initialPcQuality,

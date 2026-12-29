@@ -30,6 +30,25 @@ export function adaptPcQuality(current: PcQualityTier, frameMs: number): PcQuali
   return current;
 }
 
+/** Drop on a long frame; climb after four consecutive frames under 18 ms. */
+export function adaptPcQualityAllowingRecovery(
+  current: PcQualityTier,
+  frameMs: number,
+  fastWindows: number,
+): { tier: PcQualityTier; fastWindows: number } {
+  if (frameMs > 34) {
+    return { tier: adaptPcQuality(current, frameMs), fastWindows: 0 };
+  }
+  if (frameMs < 18 && current !== 'high') {
+    const nextWindows = fastWindows + 1;
+    if (nextWindows >= 4) {
+      return { tier: current === 'low' ? 'medium' : 'high', fastWindows: 0 };
+    }
+    return { tier: current, fastWindows: nextWindows };
+  }
+  return { tier: current, fastWindows: 0 };
+}
+
 export function devicePixelRatioCap(tier: PcQualityTier): number {
   if (tier === 'high') return PC_GPU_BUDGET.maxDevicePixelRatio;
   if (tier === 'medium') return 1.25;
@@ -59,7 +78,7 @@ export function lightRig(tier: PcQualityTier, lighting: PcLighting, _view: PcVie
       id: 'key',
       type: 'directional',
       position: [1.8, 3.2, 2.1],
-      intensity: night ? 0.62 : 1.55,
+      intensity: night ? 0.48 : 1.12,
       color: night ? '#d5e2ff' : '#fff6ea',
       shadow: false,
     },
@@ -67,7 +86,7 @@ export function lightRig(tier: PcQualityTier, lighting: PcLighting, _view: PcVie
       id: 'fill',
       type: 'directional',
       position: [-2.4, 1.4, 1.6],
-      intensity: night ? 0.16 : 0.42,
+      intensity: night ? 0.12 : 0.28,
       color: '#d7e4ff',
       shadow: false,
     },
@@ -77,7 +96,7 @@ export function lightRig(tier: PcQualityTier, lighting: PcLighting, _view: PcVie
       id: 'rim',
       type: 'directional',
       position: [0.4, 1.8, -2.6],
-      intensity: night ? 0.48 : 0.72,
+      intensity: night ? 0.32 : 0.46,
       color: '#9eb6ff',
       shadow: false,
     });

@@ -3,7 +3,7 @@
 /* WebGL materials, the camera, and the scene environment are mutable three.js objects. */
 /* eslint-disable react-hooks/immutability */
 
-import { ContactShadows, OrbitControls, RoundedBox } from '@react-three/drei';
+import { ContactShadows, Html, OrbitControls, RoundedBox } from '@react-three/drei';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -33,7 +33,7 @@ import {
   writePositionForView,
 } from './assembly';
 import type { PcAssembly, PcFrameStats, PcLighting, PcNode, PcQualityTier, PcView, Vec3 } from './types';
-import { adaptPcQuality, bloomForTier, devicePixelRatioCap, glassMode, initialPcQuality, lightRig } from './quality';
+import { adaptPcQualityAllowingRecovery, bloomForTier, devicePixelRatioCap, glassMode, initialPcQuality, lightRig } from './quality';
 import { createLabelTexture, createPcResources, type PcResources } from './resources';
 
 const noopRaycast: Mesh['raycast'] = () => undefined;
@@ -68,10 +68,15 @@ export function PcStage(props: StageProps) {
   const [initialCamera] = useState(() => pose);
   const onStats = props.onStats;
   const qualityLocked = props.quality !== undefined;
+  const fastWindows = useRef(0);
   const handleStats = useCallback((stats: PcFrameStats) => {
     onStats(stats);
     if (qualityLocked) return;
-    setTier((current) => adaptPcQuality(current, stats.frameMs));
+    setTier((current) => {
+      const next = adaptPcQualityAllowingRecovery(current, stats.frameMs, fastWindows.current);
+      fastWindows.current = next.fastWindows;
+      return next.tier;
+    });
   }, [onStats, qualityLocked]);
 
   return (
@@ -252,6 +257,7 @@ function StudioEnvironment() {
     const room = new RoomEnvironment();
     const target = pmrem.fromScene(room, 0.04);
     scene.environment = target.texture;
+    scene.environmentIntensity = 0.42;
     return () => {
       if (scene.environment === target.texture) scene.environment = null;
       target.texture.dispose();
@@ -290,6 +296,23 @@ function leaderAnchor(entry: PcNode): Vec3 {
 }
 
 function LeaderLines({ assembly }: { assembly: PcAssembly }) {
+  const labels = useMemo(() => {
+    const seen = new Set<string>();
+    const items: Array<{ catalogId: string; label: string; position: Vec3 }> = [];
+    for (const entry of assembly.nodes) {
+      if (seen.has(entry.catalogId) || entry.kind === 'fan-blades' || entry.kind === 'box-instances') continue;
+      const offset = entry.explodedOffsetM;
+      if (Math.hypot(offset[0], offset[1], offset[2]) < 0.04) continue;
+      seen.add(entry.catalogId);
+      const from = leaderAnchor(entry);
+      items.push({
+        catalogId: entry.catalogId,
+        label: entry.callout ?? entry.label,
+        position: [from[0] + offset[0], from[1] + offset[1] + entry.sizeM[1] / 2 + 0.05, from[2] + offset[2]],
+      });
+    }
+    return items;
+  }, [assembly]);
   const geometry = useMemo(() => {
     const positions: number[] = [];
     const seen = new Set<string>();
@@ -308,9 +331,28 @@ function LeaderLines({ assembly }: { assembly: PcAssembly }) {
   }, [assembly]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
-    <lineSegments geometry={geometry}>
-      <lineBasicMaterial color="#d5deea" transparent opacity={0.72} />
-    </lineSegments>
+    <>
+      <lineSegments geometry={geometry}>
+        <lineBasicMaterial color="#d5deea" transparent opacity={0.72} />
+      </lineSegments>
+      {labels.map((item) => (
+        <Html
+          key={item.catalogId}
+          position={item.position}
+          center
+          distanceFactor={1.6}
+          style={{ pointerEvents: 'none' }}
+          zIndexRange={[20, 0]}
+        >
+          <span
+            data-exploded-label={item.catalogId}
+            className="whitespace-nowrap rounded-full border border-white/20 bg-[#080c16]/85 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-[#e8eef8]"
+          >
+            {item.label}
+          </span>
+        </Html>
+      ))}
+    </>
   );
 }
 
@@ -318,7 +360,7 @@ function Exposure({ lighting }: { lighting: PcLighting }) {
   const gl = useThree((state) => state.gl);
   useEffect(() => {
     gl.toneMapping = ACESFilmicToneMapping;
-    gl.toneMappingExposure = lighting === 'night' ? 0.78 : 0.96;
+    gl.toneMappingExposure = lighting === 'night' ? 0.68 : 0.78;
   }, [gl, lighting]);
   return null;
 }

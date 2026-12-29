@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import {
+  AUTONOMOUS_DEVICE_IDS,
+  evaluateDeviceCommand,
+  experiencePolicy,
+  parseSensorySeed,
+  projectSeedCatalog,
+  publicDocumentIssues,
+  SENSORY_CONTRACT_VERSION,
+} from '../lib/sensory-cortex/contracts';
+import { educationForPart } from '../components/sensory-cortex/luma/interaction/education';
+import {
+  parentLumaState,
+  parseLumaSearchParams,
+  serializeLumaSearchParams,
+} from '../components/sensory-cortex/luma/interaction/urlState';
+import { COMPOSITION, STRIP } from '../components/sensory-cortex/luma/scene/composition';
+import { fullPerimeterPath, LED_REPRESENTATION } from '../components/sensory-cortex/luma/scene/leds';
+import { adaptQualityTier, adaptQualityTierAllowingRecovery } from '../components/sensory-cortex/luma/scene/quality';
+import { adaptPcQuality, adaptPcQualityAllowingRecovery } from '../components/sensory-cortex/luma/pc/quality';
+import { pcFocusCameraFromSeed, referenceCameraFromSeed } from '../components/sensory-cortex/luma/scene/camera';
+
+const seed = parseSensorySeed(JSON.parse(readFileSync(new URL('../data/sensory-cortex/seed.json', import.meta.url), 'utf8')));
+const catalog = projectSeedCatalog(seed);
+const catalogIds = catalog.components.map((component) => component.id);
+
+function readTree(dir: string): string {
+  return readdirSync(dir)
+    .filter((name) => name.endsWith('.ts') || name.endsWith('.tsx'))
+    .map((name) => readFileSync(join(dir, name), 'utf8'))
+    .join('\n');
+}
+
+test('deep links parse view, part, and reject unknown catalog ids', () => {
+  const parsed = parseLumaSearchParams({ view: 'pc', part: 'gpu', mode: 'exploded' }, catalogIds);
+  assert.equal(parsed.view, 'pc');
+  assert.equal(parsed.part, 'gpu');
+  assert.equal(parsed.mode, 'exploded');
+  assert.equal(parsed.select, 'pc-exterior');
+  assert.equal(serializeLumaSearchParams(parsed), '?view=pc&mode=exploded&part=gpu');
+  const unknown = parseLumaSearchParams({ view: 'pc', part: 'not-a-part' }, catalogIds);
+  assert.equal(unknown.part, null);
+  const room = parseLumaSearchParams({ select: 'pc-exterior' }, catalogIds);
+  assert.equal(room.view, 'room');
+  assert.equal(room.select, 'pc-exterior');
+  assert.equal(serializeLumaSearchParams(room), '?select=pc-exterior');
+});
+
+test('escape and back walk part, then PC, then room selection', () => {
+  const part = parseLumaSearchParams({ view: 'pc', part: 'gpu' }, catalogIds);
+  const cleared = parentLumaState(part);
+  assert.equal(cleared.view, 'pc');
+  assert.equal(cleared.part, null);
+  const room = parentLumaState(cleared);
+  assert.equal(room.view, 'room');
+  assert.equal(room.select, 'pc-exterior');
+  const overview = parentLumaState(room);
+  assert.equal(overview.select, null);
+});
+
+test('documentation keeps exact SKUs null and does not invent variants', () => {
+  for (const component of catalog.components) {
+    assert.equal(component.exactSku.value, null);
+    assert.equal(component.exactSku.status, 'unknown');
+    const blurb = educationForPart(component.id, component.role);
+    assert.equal(blurb.toLowerCase().includes('sku cc-'), false);
+    assert.match(blurb, /./);
+  }
+  assert.equal(publicDocumentIssues(catalog).length, 0);
+  assert.equal(catalog.contractVersion, SENSORY_CONTRACT_VERSION);
+});
+
+test('galaxy light and light bar stay autonomous and reject command frames', () => {
+  assert.deepEqual([...AUTONOMOUS_DEVICE_IDS], ['galaxy-light', 'light-bar']);
+  for (const deviceId of AUTONOMOUS_DEVICE_IDS) {
+    const device = catalog.devices.find((entry) => entry.id === deviceId);
+    assert.equal(device?.control.mode, 'autonomous-native');
+    assert.equal(device?.control.acceptsCentralCommand, false);
+    const result = evaluateDeviceCommand(catalog, { deviceId, channel: 'simulation', kind: 'set-frame' });
+    assert.equal(result.accepted, false);
+  }
+});
+
+test('LED strip sits on the wall and ceiling edge and stays instanced', () => {
+  assert.equal(LED_REPRESENTATION, 'instanced');
+  const path = fullPerimeterPath();
+  assert.ok(path.length > 8);
+  for (const point of path) {
+    assert.ok(COMPOSITION.ceilingY - point[1] < 0.04, `strip y ${point[1]} too far from ceiling ${COMPOSITION.ceilingY}`);
+    assert.ok(point[1] < COMPOSITION.ceilingY);
+  }
+  const back = path.filter((point) => Math.abs(point[2] - STRIP.backZ) < 1e-6);
+  assert.ok(back.length > 4);
+  for (const point of back) {
+    assert.ok(Math.abs(point[2] - COMPOSITION.backWallZ) < 0.03);
+  }
+  const side = path.filter((point) => Math.abs(point[0] - STRIP.x1) < 1e-6);
+  assert.ok(side.length > 2);
+  for (const point of side) {
+    assert.ok(COMPOSITION.rightWallX - point[0] < 0.03);
+  }
+});
+
+test('quality can step back up after a recovered frame budget', () => {
+  assert.equal(adaptQualityTier('medium', 12), 'medium');
+  assert.equal(adaptPcQuality('low', 10), 'low');
+  let room = adaptQualityTierAllowingRecovery('low', 12, 0);
+  room = adaptQualityTierAllowingRecovery(room.tier, 12, room.fastWindows);
+  room = adaptQualityTierAllowingRecovery(room.tier, 12, room.fastWindows);
+  room = adaptQualityTierAllowingRecovery(room.tier, 12, room.fastWindows);
+  assert.equal(room.tier, 'medium');
+  let pc = adaptPcQualityAllowingRecovery('medium', 10, 3);
+  assert.equal(pc.tier, 'high');
+  pc = adaptPcQualityAllowingRecovery('high', 40, 0);
+  assert.equal(pc.tier, 'medium');
+});
+
+test('PC focus camera is estimated and distinct from the overview', () => {
+  const overview = referenceCameraFromSeed(20261206);
+  const focus = pcFocusCameraFromSeed(20261206);
+  assert.equal(focus.approximation, true);
+  assert.notDeepEqual(focus.positionM, overview.positionM);
+  assert.deepEqual(focus.targetM, [0.8, 0.96, -1.26]);
+});
+
+test('public Luma page mounts one experience, keeps inventory, and hides capture chrome', () => {
+  const page = readFileSync(new URL('../app/sensory-cortex/luma/page.tsx', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../app/sensory-cortex/luma/layout.tsx', import.meta.url), 'utf8');
+  const experience = readTree('components/sensory-cortex/luma/interaction');
+  const pcStage = readFileSync(new URL('../components/sensory-cortex/luma/pc/PcStage.tsx', import.meta.url), 'utf8');
+  assert.match(page, /LumaExperience/);
+  assert.match(page, /Accessible inventory/);
+  assert.match(page, /historicalConfigurationVerified|exactSku/);
+  assert.equal(page.includes('luma/dev/'), false);
+  assert.match(layout, /data-gesture-ignore/);
+  assert.match(experience, /ssr:\s*false/);
+  assert.match(experience, /view === 'room'/);
+  assert.match(experience, /PcExhibit/);
+  assert.match(experience, /LumaRoomCanvas/);
+  assert.equal(experience.includes('<Canvas'), false);
+  assert.match(pcStage, /data-exploded-label/);
+  assert.match(pcStage, /toneMappingExposure = lighting === 'night' \? 0\.68 : 0\.78/);
+  assert.equal(experiencePolicy.canvasCountPerRoute, 1);
+  assert.equal(experience.includes('A2F59E80'), false);
+  assert.equal(page.includes('gpio'), false);
+});
+
+test('dev harness routes stay noindex and unlinked from the public page', () => {
+  const room = readFileSync(new URL('../app/sensory-cortex/luma/dev/room/page.tsx', import.meta.url), 'utf8');
+  const pc = readFileSync(new URL('../app/sensory-cortex/luma/dev/pc/page.tsx', import.meta.url), 'utf8');
+  const luma = readFileSync(new URL('../app/sensory-cortex/luma/page.tsx', import.meta.url), 'utf8');
+  assert.match(room, /index:\s*false/);
+  assert.match(pc, /index:\s*false/);
+  assert.equal(luma.includes('/dev/'), false);
+});

@@ -6,12 +6,12 @@ import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { historicalUcsdRoomFixture } from '@/lib/sensory-cortex/contracts';
-import { referenceCameraFromSeed } from './camera';
+import { pcFocusCameraFromSeed, referenceCameraFromSeed } from './camera';
 import { paintEnvironment } from './textures';
 import { resolveCameraMode, resolveLightingMotion } from './drivers';
 import { disposeRenderer, disposeSceneResources } from './dispose';
 import { HistoricalRoomScene } from './RoomMeshes';
-import { adaptQualityTier, initialQualityTier, qualityTiers, REALTIME_LIGHT_COUNT } from './quality';
+import { adaptQualityTierAllowingRecovery, initialQualityTier, qualityTiers, REALTIME_LIGHT_COUNT } from './quality';
 import { selectionFromObjectId } from './selection';
 import { useLumaRoomStore } from './store';
 import type { LumaQualityTier, LumaRoomCanvasProps, LumaRoomSelection } from './types';
@@ -34,25 +34,47 @@ function useMediaReducedMotion(): boolean {
 function SeededCamera({
   pose,
   snapToken,
+  reducedMotion,
 }: {
   pose: ReturnType<typeof referenceCameraFromSeed>;
   snapToken: string;
+  reducedMotion: boolean;
 }) {
   const applied = useRef('');
-  useFrame(({ camera, controls }) => {
-    if (applied.current === snapToken) return;
-    applied.current = snapToken;
-    camera.position.set(pose.positionM[0], pose.positionM[1], pose.positionM[2]);
-    if (camera instanceof THREE.PerspectiveCamera) {
-      camera.fov = pose.fovDeg;
-      camera.near = pose.near;
-      camera.far = pose.far;
+  const target = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera, controls }, delta) => {
+    const orbit = controls as { target?: THREE.Vector3; update?: () => void } | null;
+    if (reducedMotion) {
+      if (applied.current === snapToken) return;
+      applied.current = snapToken;
+      camera.position.set(pose.positionM[0], pose.positionM[1], pose.positionM[2]);
+      if (camera instanceof THREE.PerspectiveCamera) {
+        camera.fov = pose.fovDeg;
+        camera.near = pose.near;
+        camera.far = pose.far;
+        camera.updateProjectionMatrix();
+      }
+      camera.lookAt(pose.targetM[0], pose.targetM[1], pose.targetM[2]);
+      orbit?.target?.set(pose.targetM[0], pose.targetM[1], pose.targetM[2]);
+      orbit?.update?.();
+      return;
+    }
+    const ease = 1 - Math.exp(-delta * 3.4);
+    camera.position.x += (pose.positionM[0] - camera.position.x) * ease;
+    camera.position.y += (pose.positionM[1] - camera.position.y) * ease;
+    camera.position.z += (pose.positionM[2] - camera.position.z) * ease;
+    if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - pose.fovDeg) > 0.05) {
+      camera.fov += (pose.fovDeg - camera.fov) * ease;
       camera.updateProjectionMatrix();
     }
-    camera.lookAt(pose.targetM[0], pose.targetM[1], pose.targetM[2]);
-    const orbit = controls as { target?: THREE.Vector3; update?: () => void } | null;
-    orbit?.target?.set(pose.targetM[0], pose.targetM[1], pose.targetM[2]);
-    orbit?.update?.();
+    target.set(pose.targetM[0], pose.targetM[1], pose.targetM[2]);
+    if (orbit?.target) {
+      orbit.target.lerp(target, ease);
+      orbit.update?.();
+    } else {
+      camera.lookAt(target);
+    }
+    applied.current = snapToken;
   });
   return null;
 }
@@ -200,6 +222,7 @@ export function LumaRoomCanvas({
   reducedMotion,
   paused,
   quality = 'auto',
+  cameraFocus = 'overview',
   selectedObjectId,
   onSelect,
   onFrameSample,
@@ -227,8 +250,14 @@ export function LumaRoomCanvas({
   const tierConfig = qualityTiers[tier];
   const motion = resolveLightingMotion(resolvedReduced, resolvedPaused);
   const cameraMode = resolveCameraMode(resolvedReduced);
-  const pose = useMemo(() => referenceCameraFromSeed(historicalUcsdRoomFixture.camera.seed), []);
-  const snapToken = resolvedReduced ? `snap-${pose.seed}` : `orbit-${pose.seed}`;
+  const pose = useMemo(
+    () => (cameraFocus === 'pc'
+      ? pcFocusCameraFromSeed(historicalUcsdRoomFixture.camera.seed)
+      : referenceCameraFromSeed(historicalUcsdRoomFixture.camera.seed)),
+    [cameraFocus],
+  );
+  const snapToken = `${cameraFocus}-${resolvedReduced ? 'snap' : 'orbit'}-${pose.seed}`;
+  const fastWindows = useRef(0);
 
   useEffect(() => {
     const onChange = () => setHidden(document.visibilityState === 'hidden');
@@ -245,7 +274,11 @@ export function LumaRoomCanvas({
   const onSample = useCallback((sample: { averageFrameMs: number; drawCalls: number }) => {
     onFrameSample?.(sample);
     if (quality !== 'auto') return;
-    setAutoTier((current) => adaptQualityTier(current, sample.averageFrameMs));
+    setAutoTier((current) => {
+      const next = adaptQualityTierAllowingRecovery(current, sample.averageFrameMs, fastWindows.current);
+      fastWindows.current = next.fastWindows;
+      return next.tier;
+    });
   }, [onFrameSample, quality]);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -309,16 +342,16 @@ export function LumaRoomCanvas({
           selectedObjectId={resolvedSelected}
           onSelect={commit}
         />
-        <SeededCamera pose={pose} snapToken={snapToken} />
+        <SeededCamera pose={pose} snapToken={snapToken} reducedMotion={resolvedReduced || cameraFocus === 'overview'} />
         <OrbitControls
           makeDefault
           target={[pose.targetM[0], pose.targetM[1], pose.targetM[2]]}
           enablePan={false}
           enableDamping={cameraMode === 'orbit'}
-          enabled={cameraMode === 'orbit'}
+          enabled={cameraMode === 'orbit' && cameraFocus === 'overview'}
           autoRotate={false}
-          minDistance={1.35}
-          maxDistance={3.5}
+          minDistance={cameraFocus === 'pc' ? 0.7 : 1.35}
+          maxDistance={cameraFocus === 'pc' ? 2.2 : 3.5}
           minPolarAngle={0.95}
           maxPolarAngle={1.42}
           minAzimuthAngle={-0.7}
