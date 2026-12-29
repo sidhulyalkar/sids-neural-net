@@ -203,13 +203,13 @@ Pinned inputs:
 
 The public page `/sensory-cortex/luma` keeps a server-rendered introduction and inventory, then mounts one lazy experience. Room and PC canvases are not mounted together. URL state includes `view=pc` and `part=gpu`. Escape walks part, then PC, then room selection. Exact SKUs stay null.
 
-Commands observed after the slice, the framing fixes, and the home-control hide at `d6ff5866`:
+Commands observed after the mobile framing, documentation layout, and return-control pass at `dee7aa91`:
 
 | Command | Result |
 |---|---|
 | `npx tsc --noEmit --pretty false` | exit 0 |
 | `npx eslint . --max-warnings=0` | exit 0 |
-| `npm test` | exit 0, 702 pass, 0 fail |
+| `npm test` | exit 0, 705 pass, 0 fail |
 | `npx next build` | exit 1. Compile and TypeScript succeeded. Prerender failed on `/frontier` because `content/frontier/latest.json` is the 2026-12-05 snapshot and `frontierRecentItems` drops items older than 10 days, leaving `FrontierFocusReader` to read `sliderDraft.value` on an empty list. This is a pre-existing failure on the luma-foundation lineage. Frontier code was not changed. |
 
 Build artifacts observed after that failure. Not every `/sensory-cortex` route produced HTML:
@@ -223,7 +223,7 @@ Build artifacts observed after that failure. Not every `/sensory-cortex` route p
 
 The production build is not clean. The `/frontier` prerender error stopped the export.
 
-Browser: Chrome 157 headless, SwiftShader. Captures and the flow notes are in `docs/sensory-cortex/artifacts/lu-03/`, labeled `d6ff5866`. Desktop 1440×900 frame time was NOT MEASURED. Narrow SwiftShader samples are in `CAPTURES.md`.
+Browser: Chrome 157 headless, SwiftShader. Captures and the flow notes are in `docs/sensory-cortex/artifacts/lu-03/`, labeled `dee7aa91`. Desktop 1440×900 frame time was NOT MEASURED. Narrow SwiftShader samples are in `CAPTURES.md`.
 
 Not run, and not claimed: a clean production build, `npm run check:bundle`, WebKit, a physical GPU, merge, or deploy.
 
