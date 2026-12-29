@@ -149,9 +149,27 @@ async function visit(page,id,exhibit){
   const label=await page.locator("p",{hasText:exhibit.room}).first().isVisible();
   assert.ok(label,"location label names the room");
   const dirs=await calibrate(page);
-  const reached=await walkTo(page,dirs,exhibit.view,async()=>(await data(page,"bunkerDiscovery"))===exhibit.id);
-  assert.ok(reached,`walked to ${exhibit.id}; discovery is ${await data(page,"bunkerDiscovery")} at ${await data(page,"player")}`);
-  await page.waitForTimeout(500);
+  // Neighboring lockers sit closer than the read radius, and a lagged camera
+  // can gaze the next locker after the walk stops. Stand on this exhibit's
+  // view and wait until its own prompt is the one on screen.
+  const promptButton=page.locator("button",{hasText:exhibit.prompt}).first();
+  let settled=false;
+  for(let attempt=0;attempt<4&&!settled;attempt++){
+    const reached=await walkTo(page,dirs,exhibit.view);
+    assert.ok(reached,`walked to ${exhibit.id} view; at ${await data(page,"player")}`);
+    await waitForRest(page);
+    try{
+      await page.waitForFunction(expected=>{
+        const discovery=document.querySelector("canvas")?.dataset.bunkerDiscovery;
+        const button=[...document.querySelectorAll("button")].find(b=>b.textContent?.includes(expected));
+        return discovery&&button&&getComputedStyle(button).visibility!=="hidden"&&button.getClientRects().length>0;
+      },exhibit.prompt,{timeout:8000,polling:"raf"});
+      settled=(await data(page,"bunkerDiscovery"))===exhibit.id&&await promptButton.isVisible();
+    }catch{
+      settled=false;
+    }
+  }
+  assert.ok(settled,`stood at ${exhibit.id}; discovery is ${await data(page,"bunkerDiscovery")} at ${await data(page,"player")}`);
   await shot(page,`${id}-04-at-exhibit.png`);
   await prompt(page,exhibit.prompt);
   await page.getByRole("heading",{name:exhibit.title}).waitFor({timeout:10000});
