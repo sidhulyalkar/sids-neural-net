@@ -28,7 +28,8 @@ concurrency:
 
 jobs:
   reservoir-gate:
-    runs-on: ubuntu-latest
+    # Playwright 1.55 does not support ubuntu-26.04, which ubuntu-latest now resolves to.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}

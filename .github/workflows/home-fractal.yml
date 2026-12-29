@@ -39,7 +39,8 @@ concurrency:
 
 jobs:
   fractal-home-gate:
-    runs-on: ubuntu-latest
+    # Playwright 1.55 does not support ubuntu-26.04, which ubuntu-latest now resolves to.
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - name: Checkout
