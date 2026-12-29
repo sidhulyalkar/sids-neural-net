@@ -3,7 +3,7 @@ import { decodeDiscoveryFocus } from '@/lib/frontier/discoveryFocus';
 import { decorateFeedMedia } from '@/lib/frontier/media/proxySecurity';
 import type { FrontierObservableFeedResponse } from '@/lib/frontier/pipelineDiagnostics';
 import { frontierIsSharedPublicFocus } from '@/lib/frontier/liveFeedPolicy';
-import { getFrontierColdSnapshotFeed } from '@/lib/frontier/snapshotFeed';
+import { getFrontierColdSnapshotFeed, getFrontierArchivedSnapshotFeed } from '@/lib/frontier/snapshotFeed';
 import type { FrontierFeedResponse } from '@/lib/frontier/types';
 
 export const runtime = 'nodejs';
@@ -81,6 +81,7 @@ export async function GET(request: NextRequest) {
   const forceFresh = request.nextUrl.searchParams.get('fresh') === '1';
   const wantsLatest = request.nextUrl.searchParams.get('latest') === '1';
   const wantsCandidates = request.nextUrl.searchParams.get('candidates') === '1';
+  const wantsArchive = request.nextUrl.searchParams.get('archive') === '1';
 
   try {
     // Cold navigation is snapshot-first so useful cards paint immediately. The
@@ -88,6 +89,7 @@ export async function GET(request: NextRequest) {
     // refresh or focused query has a separate contract and lazy-loads the full
     // Internet discovery graph only after the request has opted into it.
     if (!requestedFocus.length && !forceFresh && !wantsLatest) {
+      if(wantsArchive)return NextResponse.json(decorateFeedMedia(getFrontierArchivedSnapshotFeed()),{headers:{'Cache-Control':'public, max-age=60','X-Frontier-Live':'archived-snapshot'}});
       const snapshot = getFrontierColdSnapshotFeed();
       // The first page sends just 36 complete articles. Returning readers may
       // ask for a larger, public, validated candidate slate in the background
