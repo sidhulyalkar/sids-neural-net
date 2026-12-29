@@ -27,7 +27,7 @@ export default async function PcDevPage({ searchParams }: { searchParams: Promis
   return (
     <PcDevHarness
       catalog={catalog}
-      initialView={view === 'cutaway' || view === 'exploded' || view === 'exterior' ? view : 'exterior'}
+      initialView={view === 'cutaway' || view === 'exploded' || view === 'exterior' || view === 'rear' ? view : 'exterior'}
       initialSelectedCatalogId={select && catalog.components.some((component) => component.id === select) ? select : null}
       initialLighting={lighting === 'night' ? 'night' : 'daylight'}
       reducedMotion={motion === 'reduce'}

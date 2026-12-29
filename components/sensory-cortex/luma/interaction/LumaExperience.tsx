@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { SensoryCatalog } from '@/lib/sensory-cortex/contracts';
 import { evaluateDeviceCommand } from '@/lib/sensory-cortex/contracts';
 import { SCENE_OBJECT_COPY } from '@/components/sensory-cortex/luma/scene/composition';
@@ -45,6 +45,7 @@ export function LumaExperience({
   const [webgl, setWebgl] = useState<'ready' | 'lost' | 'unavailable'>('ready');
   const [stats, setStats] = useState<FrameSample>({ averageFrameMs: 0, drawCalls: 0 });
   const [narrow, setNarrow] = useState(false);
+  const showStats = useSyncExternalStore(subscribeSearch, readShowStats, () => process.env.NODE_ENV !== 'production');
   const [roomFocus, setRoomFocus] = useState<'overview' | 'pc'>(
     initialState.view === 'room' && initialState.select === 'pc-exterior' ? 'pc' : 'overview',
   );
@@ -124,9 +125,8 @@ export function LumaExperience({
 
   useEffect(() => {
     if (!narrow || state.view !== 'pc') return;
-    const stage = document.getElementById('pc-stage');
-    stage?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
-    window.scrollBy(0, -8);
+    const exhibit = document.querySelector('[data-pc-exhibit]');
+    exhibit?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
   }, [narrow, reducedMotion, state.part, state.view]);
 
   useEffect(() => {
@@ -185,45 +185,39 @@ export function LumaExperience({
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       className="min-w-0"
     >
-      <div className={`mb-4 flex min-w-0 flex-wrap items-center gap-2 ${state.view === 'pc' ? 'sticky top-0 z-30 rounded-2xl bg-[#080c16]/95 py-2' : ''}`}>
-        <button
-          type="button"
-          data-action="open-pc"
-          onClick={() => enterPc()}
-          className="rounded-full border border-cyan/40 bg-cyan/10 px-3 py-1.5 text-sm text-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
-        >
-          Inspect the historical PC
-        </button>
-        {state.view === 'pc' ? (
+      {state.view === 'room' ? (
+        <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">
           <button
             type="button"
-            data-action="return-room"
-            onClick={returnToRoom}
-            className="rounded-full border border-cyan/40 bg-cyan/10 px-3 py-1.5 text-sm text-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
+            data-action="open-pc"
+            onClick={() => enterPc()}
+            className="rounded-full border border-cyan/40 bg-cyan/10 px-3 py-1.5 text-sm text-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
           >
-            Back to room
+            Inspect the historical PC
           </button>
-        ) : null}
-        <button
-          type="button"
-          aria-pressed={state.lighting === 'night'}
-          onClick={() => commit({ ...state, lighting: state.lighting === 'night' ? 'daylight' : 'night' }, 'replace')}
-          className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
-        >
-          {state.lighting === 'night' ? 'Night' : 'Daylight'}
-        </button>
-        <button
-          type="button"
-          aria-pressed={paused}
-          onClick={() => setPaused((value) => !value)}
-          className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
-        >
-          {paused ? 'Resume lights' : 'Pause lights'}
-        </button>
-        <p className="font-mono text-[11px] text-text-muted" data-luma-stats>
-          {stats.averageFrameMs ? `${stats.averageFrameMs.toFixed(1)} ms · ${stats.drawCalls} draws` : 'Measuring frames…'}
-        </p>
-      </div>
+          <button
+            type="button"
+            aria-pressed={state.lighting === 'night'}
+            onClick={() => commit({ ...state, lighting: state.lighting === 'night' ? 'daylight' : 'night' }, 'replace')}
+            className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
+          >
+            {state.lighting === 'night' ? 'Night' : 'Daylight'}
+          </button>
+          <button
+            type="button"
+            aria-pressed={paused}
+            onClick={() => setPaused((value) => !value)}
+            className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
+          >
+            {paused ? 'Resume lights' : 'Pause lights'}
+          </button>
+          {showStats ? (
+            <p className="font-mono text-[11px] text-text-muted" data-luma-stats>
+              {stats.averageFrameMs ? `${stats.averageFrameMs.toFixed(1)} ms · ${stats.drawCalls} draws` : 'Measuring frames…'}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {state.view === 'room' ? (
         <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -276,6 +270,10 @@ export function LumaExperience({
             onSelectCatalogId={(part) => commit({ ...state, part })}
             reducedMotion={reducedMotion}
             lighting={state.lighting}
+            onLightingChange={(lighting) => commit({ ...state, lighting }, 'replace')}
+            paused={paused}
+            onPausedChange={setPaused}
+            showStats={showStats}
             keepAwake
             sheet={narrow}
             onReturnToRoom={returnToRoom}
@@ -291,6 +289,16 @@ export function LumaExperience({
       )}
     </section>
   );
+}
+
+function subscribeSearch(notify: () => void): () => void {
+  window.addEventListener('popstate', notify);
+  return () => window.removeEventListener('popstate', notify);
+}
+
+function readShowStats(): boolean {
+  const capture = new URLSearchParams(window.location.search).get('capture') === '1';
+  return process.env.NODE_ENV !== 'production' || capture;
 }
 
 function StagePlaceholder({ label }: { label: string }) {

@@ -312,8 +312,6 @@ function LeaderLines({
   selectedCatalogId: string | null;
   hoveredCatalogId: string | null;
 }) {
-  // Viewport width decides label density. The desktop canvas itself can be nearly square.
-  const narrow = typeof window !== 'undefined' && window.innerWidth < 1024;
   const labels = useMemo(() => {
     const seen = new Set<string>();
     const items: Array<{ catalogId: string; label: string; position: Vec3 }> = [];
@@ -323,7 +321,7 @@ function LeaderLines({
       const offset = entry.explodedOffsetM;
       if (Math.hypot(offset[0], offset[1], offset[2]) < 0.04) continue;
       seen.add(entry.catalogId);
-      if (narrow && entry.catalogId !== focusId) continue;
+      if (entry.catalogId !== focusId) continue;
       const from = leaderAnchor(entry);
       items.push({
         catalogId: entry.catalogId,
@@ -332,7 +330,7 @@ function LeaderLines({
       });
     }
     return items;
-  }, [assembly, hoveredCatalogId, narrow, selectedCatalogId]);
+  }, [assembly, hoveredCatalogId, selectedCatalogId]);
   const geometry = useMemo(() => {
     const positions: number[] = [];
     const seen = new Set<string>();
@@ -560,13 +558,13 @@ function ExhibitNode({
       onHover(null);
     },
   } : {};
-  const showCallout = Boolean(entry.callout) && (selected || hovered) && (entry.kind === 'box' || entry.kind === 'sphere');
+  const showCallout = Boolean(entry.hoverLabel || entry.callout) && (selected || hovered) && (entry.kind === 'box' || entry.kind === 'sphere' || entry.kind === 'cable' || Boolean(entry.hoverLabel));
 
   return (
     <group ref={ref} visible={visible}>
       <NodeBody entry={entry} resources={resources} material={entry.materialId === 'glass' && glassMode(tier) === 'alpha' ? resources.glassAlpha : material} pickable={pickable} handlers={handlers} rgbSimulation={rgbSimulation} reducedMotion={reducedMotion} tier={tier} />
-      {showCallout && entry.callout ? (
-        <Callout text={entry.callout} tone={entry.schematic ? 'schematic' : entry.placeholder ? 'placeholder' : 'part'} offsetY={entry.sizeM[1] / 2 + 0.07} />
+      {showCallout && (entry.hoverLabel || entry.callout) ? (
+        <Callout text={entry.hoverLabel ?? entry.callout ?? ''} tone={entry.schematic ? 'schematic' : entry.placeholder ? 'placeholder' : 'part'} offsetY={entry.sizeM[1] / 2 + 0.07} />
       ) : null}
     </group>
   );
@@ -662,7 +660,7 @@ function NodeBody({
         thickness={entry.cableThicknessM}
         geometry={resources.geometries.box}
         material={material}
-        rgbSimulation={rgbSimulation}
+        rgbSimulation={rgbSimulation && entry.materialId === 'cable'}
         {...(raycast ? { raycast } : {})}
         handlers={handlers}
       />
@@ -743,29 +741,35 @@ function CableRibbon({
   raycast?: typeof noopRaycast;
   handlers: PickHandlers;
 }) {
-  const count = Math.max(1, samples.length - 1);
+  const segments = Math.max(1, samples.length - 1);
+  const strands = 3;
+  const count = segments * strands;
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
     const direction = new Vector3();
-    for (let index = 0; index < count; index += 1) {
-      const a = samples[index];
-      const b = samples[Math.min(index + 1, samples.length - 1)];
-      direction.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-      const length = Math.max(direction.length(), 0.001);
-      scratchObject.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-      scratchObject.scale.set(width, thickness, length);
-      scratchObject.lookAt(scratchObject.position.x + direction.x, scratchObject.position.y + direction.y, scratchObject.position.z + direction.z);
-      scratchObject.updateMatrix();
-      mesh.setMatrixAt(index, scratchObject.matrix);
-      scratchColor.set(rgbSimulation ? PALETTE[index % PALETTE.length] : '#8d93a0');
-      mesh.setColorAt(index, scratchColor);
+    for (let strand = 0; strand < strands; strand += 1) {
+      const lateral = (strand - 1) * width * 0.72;
+      for (let index = 0; index < segments; index += 1) {
+        const a = samples[index];
+        const b = samples[Math.min(index + 1, samples.length - 1)];
+        direction.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+        const length = Math.max(direction.length(), 0.001);
+        const slot = strand * segments + index;
+        scratchObject.position.set((a[0] + b[0]) / 2 + lateral, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+        scratchObject.scale.set(width * 0.42, thickness, length);
+        scratchObject.lookAt(scratchObject.position.x + direction.x, scratchObject.position.y + direction.y, scratchObject.position.z + direction.z);
+        scratchObject.updateMatrix();
+        mesh.setMatrixAt(slot, scratchObject.matrix);
+        scratchColor.set(rgbSimulation ? PALETTE[(index + strand) % PALETTE.length] : '#8d93a0');
+        mesh.setColorAt(slot, scratchColor);
+      }
     }
     mesh.count = count;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [count, rgbSimulation, samples, thickness, width]);
+  }, [count, rgbSimulation, samples, segments, thickness, width]);
   useFrame(({ clock }) => {
     const mesh = ref.current;
     if (!mesh || !rgbSimulation) return;

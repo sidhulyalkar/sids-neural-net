@@ -16,6 +16,7 @@ const VIEW_LABEL: Record<PcView, string> = {
   exterior: 'Exterior',
   cutaway: 'Cutaway',
   exploded: 'Exploded',
+  rear: 'Back / cable management',
 };
 
 export function PcExhibit({
@@ -38,6 +39,9 @@ export function PcExhibit({
   detailPanel,
   sheet = false,
   onReturnToRoom,
+  paused = false,
+  onPausedChange,
+  showStats = false,
 }: PcExhibitProps) {
   const assembly = useMemo(() => buildPcAssembly(catalog), [catalog]);
   const systemReduced = usePrefersReducedMotion();
@@ -78,8 +82,10 @@ export function PcExhibit({
     node.dataset.drawCalls = String(stats.drawCalls);
     node.dataset.triangles = String(stats.triangles);
     node.dataset.quality = stats.quality;
-    node.textContent = `${stats.frameMs.toFixed(1)} ms · ${stats.drawCalls} draws · ${stats.triangles.toLocaleString()} tris · ${stats.quality}`;
-  }, []);
+    node.textContent = showStats
+      ? `${stats.frameMs.toFixed(1)} ms · ${stats.drawCalls} draws · ${stats.triangles.toLocaleString()} tris · ${stats.quality}`
+      : '';
+  }, [showStats]);
 
   const onContextLost = useCallback(() => setContextLost(true), []);
 
@@ -112,15 +118,8 @@ export function PcExhibit({
       data-sheet={sheet ? 'true' : 'false'}
       className={`flex min-w-0 flex-col gap-4 ${sheet ? 'px-0' : 'px-5 sm:px-8'} ${className ?? ''}`}
     >
-      <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cyan">PC-01 · modular exhibit</p>
-          <h2 className="mt-1 text-2xl font-light text-text-primary sm:text-3xl">The computer as an instrument</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-text-secondary">
-            A Corsair 5000X-family envelope, used as presentation scale. Exact SKUs and installed dimensions stay unknown.
-          </p>
-        </div>
-        <div className="flex min-w-0 flex-wrap gap-2">
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2" data-pc-header>
           {onReturnToRoom ? (
             <button
               type="button"
@@ -184,6 +183,26 @@ export function PcExhibit({
           >
             {lighting === 'night' ? 'Night' : 'Daylight'}
           </button>
+          {onPausedChange ? (
+            <button
+              type="button"
+              aria-pressed={paused}
+              onClick={() => onPausedChange(!paused)}
+              className="rounded-full border border-white/10 px-3 py-1.5 text-sm text-text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan"
+            >
+              {paused ? 'Resume lights' : 'Pause lights'}
+            </button>
+          ) : null}
+        </div>
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cyan">PC-01 · modular exhibit</p>
+          <h2 className="mt-1 text-2xl font-light text-text-primary sm:text-3xl">The computer as an instrument</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-text-secondary">
+            A Corsair 5000X-family envelope, used as presentation scale. Exact SKUs and installed dimensions stay unknown.
+          </p>
+          {view === 'rear' ? (
+            <p className="mt-2 text-sm text-cyan" data-rear-note>Illustrative routing, pending owner photos</p>
+          ) : null}
         </div>
       </div>
 
@@ -220,14 +239,25 @@ export function PcExhibit({
             onStats={onStats}
             onContextLost={onContextLost}
           />
-          <p ref={statsRef} data-pc-stats className="pointer-events-none absolute bottom-3 left-3 font-mono text-[11px] text-text-muted" />
+          <p
+            ref={statsRef}
+            data-pc-stats
+            hidden={!showStats}
+            className="pointer-events-none absolute bottom-3 left-3 font-mono text-[11px] text-text-muted"
+          />
         </div>
 
         <div className={sheet && detailPanel
-          ? 'pointer-events-none absolute inset-x-0 bottom-0 z-10 flex max-h-[42%] flex-col justify-end p-2'
+          ? 'pointer-events-none absolute inset-x-0 bottom-0 z-10 flex max-h-[46%] flex-col justify-end p-2'
           : 'min-w-0'}
         >
-          <div className={`node-shell flex min-w-0 flex-col rounded-3xl p-3 ${sheet && detailPanel ? 'pointer-events-auto max-h-full overflow-auto bg-[#0b1220]/95' : ''}`}>
+          <div className={`node-shell flex min-w-0 flex-col rounded-3xl ${sheet && detailPanel ? 'pointer-events-auto max-h-full overflow-hidden bg-[#0b1220]/95' : 'p-3'}`}>
+            {sheet && detailPanel ? (
+              <div className="flex shrink-0 justify-center pt-2" aria-hidden="true">
+                <span data-sheet-handle className="h-1.5 w-12 rounded-full bg-white/40" />
+              </div>
+            ) : null}
+            <div className={sheet && detailPanel ? 'min-h-0 overflow-y-auto p-3 pt-2' : undefined}>
             {detailPanel ?? (
               <>
                 <div className="flex items-center justify-between px-2 pb-2">
@@ -275,6 +305,7 @@ export function PcExhibit({
                 </p>
               </>
             )}
+            </div>
           </div>
         </div>
       </div>

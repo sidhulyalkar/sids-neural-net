@@ -46,7 +46,7 @@ export function parseLumaSearchParams(
     return first(input[key]);
   };
   const view = read('view') === 'pc' ? 'pc' : 'room';
-  const modeRaw = read('mode');
+  const modeRaw = read('pcView') ?? read('mode');
   const mode: PcView = PC_VIEWS.includes(modeRaw as PcView) ? (modeRaw as PcView) : 'exterior';
   const partRaw = read('part');
   const part = partRaw && catalogIds.includes(partRaw) ? partRaw : null;
@@ -63,7 +63,8 @@ export function serializeLumaSearchParams(state: LumaUrlState): string {
   const params = new URLSearchParams();
   if (state.view === 'pc') {
     params.set('view', 'pc');
-    if (state.mode !== 'exterior') params.set('mode', state.mode);
+    if (state.mode === 'rear') params.set('pcView', 'rear');
+    else if (state.mode !== 'exterior') params.set('mode', state.mode);
     if (state.part) params.set('part', state.part);
   } else if (state.select) {
     params.set('select', state.select);

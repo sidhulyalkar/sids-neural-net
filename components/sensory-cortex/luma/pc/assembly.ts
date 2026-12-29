@@ -1,5 +1,6 @@
 import { assertContractVersion } from '@/lib/sensory-cortex/contracts';
 import type { SensoryCatalog } from '@/lib/sensory-cortex/contracts';
+import rearRouting from './rear-routing.json';
 import type { PcAssembly, PcCameraPose, PcCaseFrame, PcMaterialId, PcMeshKind, PcNode, ScaleSource, Vec3, MeshProvenance, PcView } from './types';
 
 const MM = 0.001;
@@ -13,7 +14,7 @@ const NOTES: Record<string, string> = {
   ssd: 'Schematic only. Manufacturer, interface, and mount are unknown.',
   hdd: 'Schematic only. Manufacturer, interface, and mount are unknown.',
   wifi: 'TP-Link PCIe card. Model, hardware revision, and slot are unknown.',
-  'rgb-cables': 'Lian Li RGB power-cable family. Generation, connector, and controller are unknown. The route is illustrative.',
+  'rgb-cables': 'Lian Li Strimer family (generation unverified). Generation, connector count, and controller are unverified. The visible route is illustrative.',
   lucas: 'Original generic placeholder. Not a game model and not a licensed figure.',
   'front-fans': 'Three front rings from the historical observation. Fan SKU, orientation, and the current configuration are unknown.',
   psu: 'Neutral placeholder. Brand, model, and wattage are unknown.',
@@ -40,6 +41,9 @@ type NodeInit = {
   scaleSource?: ScaleSource;
   provenance?: MeshProvenance;
   hideInCutaway?: boolean;
+  hideInRear?: boolean;
+  rearOnly?: boolean;
+  hoverLabel?: string | null;
   hitTarget?: boolean;
   instancePositionsM?: Vec3[];
   cableSamplesM?: Vec3[];
@@ -65,6 +69,9 @@ function node(init: NodeInit): PcNode {
     scaleSource: init.scaleSource ?? 'illustrative-placeholder',
     provenance: init.provenance ?? 'catalog-family',
     hideInCutaway: init.hideInCutaway ?? false,
+    hideInRear: init.hideInRear ?? false,
+    rearOnly: init.rearOnly ?? false,
+    hoverLabel: init.hoverLabel ?? null,
     hitTarget: init.hitTarget ?? true,
     instancePositionsM: init.instancePositionsM,
     cableSamplesM: init.cableSamplesM,
@@ -261,6 +268,7 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     sizeM: [panel, H - 0.016, D - 0.02],
     explodedOffsetM: [0.52, 0, 0],
     scaleSource: shell,
+    hideInRear: true,
   });
   add(nodes, present, {
     meshId: 'case-rear',
@@ -346,6 +354,7 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     explodedOffsetM: [glassX, 0, 0],
     scaleSource: shell,
     hideInCutaway: true,
+    hideInRear: true,
     hitTarget: false,
   });
 
@@ -407,6 +416,50 @@ function pushCase(nodes: PcNode[], present: Set<string>, W: number, H: number, D
     scaleSource: shell,
     hitTarget: false,
   });
+}
+
+function pushRearRouting(nodes: PcNode[], present: Set<string>, W: number, H: number, D: number) {
+  add(nodes, present, {
+    meshId: 'rear-tray-face',
+    catalogId: 'case',
+    label: 'Motherboard tray',
+    materialId: 'tray',
+    positionM: [W / 2 - 0.03, H / 2, 0],
+    sizeM: [0.004, H - 0.036, D - 0.036],
+    scaleSource: 'manufacturer-family-envelope',
+    rearOnly: true,
+    hitTarget: false,
+  });
+  for (const bundle of rearRouting.bundles) {
+    if (bundle.kind === 'cable' && bundle.points) {
+      add(nodes, present, {
+        meshId: bundle.id,
+        catalogId: bundle.catalogId,
+        label: bundle.label,
+        callout: bundle.label,
+        hoverLabel: bundle.label,
+        kind: 'cable',
+        materialId: bundle.catalogId === 'rgb-cables' ? 'cable' : 'placeholder',
+        sizeM: [bundle.widthM ?? 0.008, 0.08, 0.12],
+        cableWidthM: bundle.widthM,
+        cableThicknessM: bundle.thicknessM,
+        cableSamplesM: polyline(bundle.points as Vec3[], 16),
+        rearOnly: true,
+      });
+      continue;
+    }
+    add(nodes, present, {
+      meshId: bundle.id,
+      catalogId: bundle.catalogId,
+      label: bundle.label,
+      callout: bundle.label,
+      hoverLabel: bundle.label,
+      materialId: bundle.id === 'rear-hub' ? 'pcb' : 'shell-edge',
+      positionM: bundle.positionM as Vec3,
+      sizeM: bundle.sizeM as Vec3,
+      rearOnly: true,
+    });
+  }
 }
 
 function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: number, D: number) {
@@ -570,38 +623,43 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
   add(nodes, present, {
     meshId: 'rgb-cables-board',
     catalogId: 'rgb-cables',
-    label: 'Power ribbon',
-    callout: 'RGB cables — connector unknown',
+    label: '24-pin motherboard cable',
+    callout: 'Lian Li Strimer family (generation unverified)',
+    hoverLabel: '24-pin motherboard cable',
     kind: 'cable',
     materialId: 'cable',
-    sizeM: [0.02, 0.3, 0.2],
+    sizeM: [0.028, 0.3, 0.22],
     explodedOffsetM: cableOffset,
-    cableWidthM: 0.02,
-    cableThicknessM: 0.004,
+    cableWidthM: 0.01,
+    cableThicknessM: 0.007,
     cableSamplesM: polyline([
-      [0.04, 0.16, -0.16],
-      [0.055, 0.24, -0.18],
-      [0.06, 0.4, -0.12],
-      [boardX - 0.02, boardY + boardSize[1] * 0.36, boardZ],
-    ], 22),
+      [0.02, 0.155, -0.08],
+      [0.01, 0.2, -0.14],
+      [-0.01, 0.28, -0.16],
+      [0.02, 0.36, -0.08],
+      [boardX - 0.03, boardY + boardSize[1] * 0.28, boardZ + 0.02],
+    ], 28),
   });
   add(nodes, present, {
     meshId: 'rgb-cables-gpu',
     catalogId: 'rgb-cables',
-    label: 'GPU power ribbon',
+    label: 'GPU power cable',
+    callout: 'GPU power cable — connector unverified',
+    hoverLabel: 'GPU power cable',
     kind: 'cable',
     materialId: 'cable',
-    sizeM: [0.02, 0.08, 0.18],
+    sizeM: [0.024, 0.1, 0.2],
     explodedOffsetM: cableOffset,
-    cableWidthM: 0.016,
-    cableThicknessM: 0.004,
-    hitTarget: false,
+    cableWidthM: 0.009,
+    cableThicknessM: 0.006,
     cableSamplesM: polyline([
-      [0.03, 0.16, -0.04],
-      [0.01, 0.175, 0.04],
-      [-0.02, 0.19, 0.12],
-    ], 14),
+      [0.015, 0.155, -0.02],
+      [-0.01, 0.17, 0.04],
+      [-0.02, 0.195, 0.1],
+      [0.0, 0.205, 0.12],
+    ], 18),
   });
+  pushRearRouting(nodes, present, W, H, D);
 
   const fanYs = [0.28, 0.5, 0.72].map((t) => 0.02 + t * (H - 0.06));
   const fanColors: PcMaterialId[] = ['fan-ring-cyan', 'fan-ring-violet', 'fan-ring-rose'];
@@ -694,7 +752,10 @@ export function positionForView(entry: PcNode, view: PcView): Vec3 {
 }
 
 export function visibleInView(entry: PcNode, view: PcView): boolean {
-  return !(view === 'cutaway' && entry.hideInCutaway);
+  if (entry.rearOnly && view !== 'rear') return false;
+  if (view === 'cutaway' && entry.hideInCutaway) return false;
+  if (view === 'rear' && entry.hideInRear) return false;
+  return true;
 }
 
 export function selectionFromMesh(assembly: PcAssembly, meshId: string): { catalogId: string; meshId: string } | null {
@@ -773,6 +834,7 @@ const VIEW_DIRECTION: Record<PcView, Vec3> = {
   exterior: [-0.58, 0.42, 0.98],
   cutaway: [-1.02, 0.28, 0.38],
   exploded: [0.78, 0.4, 0.86],
+  rear: [1.12, 0.34, -0.22],
 };
 
 /** Narrow canvases look more front-on so the exploded spread fits without shrinking the parts. */
@@ -861,12 +923,12 @@ export function cameraForView(
   const direction = portrait && view === 'exploded' && !focus
     ? PORTRAIT_EXPLODED_DIRECTION
     : VIEW_DIRECTION[view];
-  const fov = view === 'cutaway' ? 32 : 30;
+  const fov = view === 'cutaway' || view === 'rear' ? 32 : 30;
   const margin = focus
     ? (portrait ? 1.48 : 1.55)
     : view === 'exploded'
       ? (portrait ? 1.12 : 1.16)
-      : view === 'cutaway'
+      : view === 'cutaway' || view === 'rear'
         ? (portrait ? 1.34 : 1.28)
         : (portrait ? 1.5 : 1.26);
   const distance = fitDistance(target, box, direction, fov, aspect, margin);

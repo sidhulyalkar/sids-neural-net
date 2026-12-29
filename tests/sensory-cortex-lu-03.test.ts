@@ -51,6 +51,24 @@ test('deep links parse view, part, and reject unknown catalog ids', () => {
   assert.equal(serializeLumaSearchParams(room), '?select=pc-exterior');
 });
 
+test('rear cable view round-trips through pcView and the catalog keeps the Strimer label', () => {
+  const rear = parseLumaSearchParams({ view: 'pc', pcView: 'rear' }, catalogIds);
+  assert.equal(rear.view, 'pc');
+  assert.equal(rear.mode, 'rear');
+  assert.equal(serializeLumaSearchParams(rear), '?view=pc&pcView=rear');
+  const fromMode = parseLumaSearchParams(new URLSearchParams('view=pc&mode=rear'), catalogIds);
+  assert.equal(fromMode.mode, 'rear');
+  const cables = catalog.components.find((component) => component.id === 'rgb-cables');
+  assert.ok(cables);
+  assert.equal(cables.name, 'Lian Li Strimer family (generation unverified)');
+  assert.equal(cables.exactSku.value, null);
+  const assembly = buildPcAssembly(catalog);
+  assert.ok(assembly.nodes.some((entry) => entry.meshId === 'rgb-cables-board' && entry.catalogId === 'rgb-cables'));
+  assert.ok(assembly.nodes.some((entry) => entry.meshId === 'rgb-cables-gpu' && entry.catalogId === 'rgb-cables'));
+  assert.ok(assembly.nodes.some((entry) => entry.rearOnly && entry.hoverLabel === 'EPS / CPU power'));
+  assert.equal(assembly.nodes.find((entry) => entry.meshId === 'case-right')?.hideInRear, true);
+});
+
 test('escape and back walk part, then PC, then room selection', () => {
   const part = parseLumaSearchParams({ view: 'pc', part: 'gpu' }, catalogIds);
   const cleared = parentLumaState(part);
@@ -179,7 +197,8 @@ test('family reference links use document labels and drop duplicate URLs', () =>
   assert.ok(labels.some((entry) => entry.label.startsWith('Product page')));
   assert.ok(labels.some((entry) => entry.label.startsWith('User guide')));
   const experience = readTree('components/sensory-cortex/luma/interaction');
-  assert.match(experience, /Back to room/);
+  const exhibit = readFileSync(new URL('../components/sensory-cortex/luma/pc/PcExhibit.tsx', import.meta.url), 'utf8');
+  assert.match(experience + exhibit, /Back to room/);
   assert.match(experience, /Reference pages describe the product family, not the exact installed part/);
   assert.equal(experience.includes('Link checks stay false'), false);
   assert.equal(experience.includes('Catalog {catalog.contractVersion}'), false);
@@ -203,13 +222,28 @@ test('public Luma page mounts one experience, keeps inventory, and hides capture
   assert.equal(experience.includes('<Canvas'), false);
   assert.match(pcStage, /data-exploded-label/);
   assert.match(pcStage, /selectedCatalogId \?\? hoveredCatalogId/);
-  assert.match(pcStage, /window\.innerWidth < 1024/);
+  assert.match(pcStage, /entry\.catalogId !== focusId/);
+  assert.equal(pcStage.includes('window.innerWidth < 1024'), false);
   assert.match(experience, /detailPanel/);
   assert.match(experience, /sheet=\{narrow\}/);
   assert.match(pcStage, /toneMappingExposure = lighting === 'night' \? 0\.68 : 0\.78/);
   assert.equal(experiencePolicy.canvasCountPerRoute, 1);
   assert.equal(experience.includes('A2F59E80'), false);
   assert.equal(page.includes('gpio'), false);
+});
+
+test('PC view uses one header and hides visitor frame-time readouts', () => {
+  const experience = readFileSync(new URL('../components/sensory-cortex/luma/interaction/LumaExperience.tsx', import.meta.url), 'utf8');
+  const exhibit = readFileSync(new URL('../components/sensory-cortex/luma/pc/PcExhibit.tsx', import.meta.url), 'utf8');
+  assert.match(experience, /state\.view === 'pc'/);
+  assert.equal(experience.includes("sticky top-0 z-30"), false);
+  assert.match(exhibit, /data-action="return-room"/);
+  assert.match(exhibit, /Pause lights/);
+  assert.match(exhibit, /data-sheet-handle/);
+  assert.match(exhibit, /overflow-y-auto/);
+  assert.match(experience, /capture.*=== '1'|capture=1/);
+  assert.match(exhibit, /showStats/);
+  assert.match(experience, /Measuring frames/);
 });
 
 test('dev harness routes stay noindex and unlinked from the public page', () => {

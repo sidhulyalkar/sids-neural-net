@@ -3,7 +3,7 @@ import type { SensoryCatalog } from '@/lib/sensory-cortex/contracts';
 /** Right-handed, Y-up, meters. +Z is the case front, toward the viewer at the neutral front. */
 export type Vec3 = [number, number, number];
 
-export type PcView = 'exterior' | 'cutaway' | 'exploded';
+export type PcView = 'exterior' | 'cutaway' | 'exploded' | 'rear';
 
 export type PcLighting = 'daylight' | 'night';
 
@@ -24,7 +24,7 @@ export type ScaleSource =
 
 export type MeshProvenance = 'original-procedural' | 'catalog-family' | 'neutral-placeholder';
 
-export const PC_VIEWS: readonly PcView[] = ['exterior', 'cutaway', 'exploded'];
+export const PC_VIEWS: readonly PcView[] = ['exterior', 'cutaway', 'exploded', 'rear'];
 
 export const PC_MATERIAL_IDS = [
   'shell',
@@ -85,6 +85,12 @@ export type PcNode = {
   scaleSource: ScaleSource;
   provenance: MeshProvenance;
   hideInCutaway: boolean;
+  /** Hidden in the rear cable-management view, which removes the right side panel. */
+  hideInRear: boolean;
+  /** Shown only in the rear cable-management view. */
+  rearOnly: boolean;
+  /** Short hover label for an illustrative rear bundle. */
+  hoverLabel: string | null;
   /** False for glass and other details that must not steal a pick from the part behind them. */
   hitTarget: boolean;
   /** Absolute case-space centers for `box-instances`. */
@@ -167,6 +173,10 @@ export type PcExhibitProps = {
   sheet?: boolean;
   /** Public Luma page uses this for the Back to room control beside the exhibit. */
   onReturnToRoom?: () => void;
+  paused?: boolean;
+  onPausedChange?: (paused: boolean) => void;
+  /** Frame-time readout. Public visitors leave this off. */
+  showStats?: boolean;
 };
 
 export type PcLight =

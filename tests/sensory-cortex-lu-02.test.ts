@@ -176,7 +176,7 @@ test('view changes snap under reduced motion and cameras fit the bounds', () => 
   for (const pose of [exterior, exploded, cutaway, portrait]) {
     for (const value of [...pose.position, ...pose.target, pose.fov]) assert.equal(Number.isFinite(value), true);
   }
-  assert.deepEqual(PC_VIEWS, ['exterior', 'cutaway', 'exploded']);
+  assert.deepEqual(PC_VIEWS, ['exterior', 'cutaway', 'exploded', 'rear']);
 });
 
 test('render budget stays inside the contract cap and disposal is repeatable', () => {
