@@ -2,7 +2,8 @@ import { createAlpineWildlife } from "./worldAlpineWildlife";
 import { createWildLensCapture } from "./wildlensCapture";
 import type { WildLensPort } from "@/lib/world/wildlens/contracts";
 import { WILDLENS_CAPTURE_CATALOG } from "@/lib/world/wildlens/captureRoster";
-import {bankEdgeOpacity,isSnowBank,snowBankSurface} from "@/lib/world/snowBank";
+import {refineRideTerrain,rideTerrainHeight} from "@/lib/world/rideTerrain";
+import {isSnowBank} from "@/lib/world/snowBank";
 import {createCoastalRayVisual} from "./worldCoastalRayVisual";
 import {shastaRampWaypoint,shastaSupport,stepShastaRamp} from "@/lib/world/shastaRamp";
 import {GROVE_HALFPIPE,HALFPIPE_GRIND_END_MARGIN,groveHalfpipeSurface,captureHalfpipeStall,releaseHalfpipeStall,type HalfpipeStall} from "@/lib/world/groveHalfpipe";
@@ -610,7 +611,13 @@ export function createWorld(
     0,
     (WORLD_BOUNDS.minZ + WORLD_BOUNDS.maxZ) / 2,
   );
-  const pos = terrain.attributes.position;
+  const originalCount=terrain.attributes.position.count;
+  const refined=refineRideTerrain(terrain.attributes.position.array,terrain.getIndex()!.array);
+  const pos=new THREE.Float32BufferAttribute(refined.xyz,3);
+  terrain.setAttribute("position",pos);
+  terrain.setIndex(refined.indices);
+  terrain.deleteAttribute("normal");
+  terrain.deleteAttribute("uv");
   const colors: number[] = [];
   const naturalColors: number[] = [];
   const snowColor = new THREE.Color(), natural = new THREE.Color();
@@ -655,7 +662,7 @@ export function createWorld(
     const x = pos.getX(i),
       z = pos.getZ(i);
     const wet = isWater({ x, z });
-    const y = worldFloorHeight(x, z);
+    const y = rideTerrainHeight(x,z);
     pos.setY(i, y);
     const trail = Math.min(
       ...REGIONS.slice(1).map((r) =>
@@ -673,7 +680,8 @@ export function createWorld(
     if(!wet)tintTerrain(treadTone,desertTrackTreadBlend({x,z})*.82);
     const approach=arcadeAccessTerrainMask(x,z);
     if(approach>0)tintTerrain(caveTone,Math.min(.62,approach*.62));
-    const shade=1+(random()-.5)*(.12-.09*biome.weights.alpine);
+    // Keep the random sequence for trees and wildlife independent of refinement.
+    const shade=i<originalCount?1+(random()-.5)*(.12-.09*biome.weights.alpine):1;
     snowColor.multiplyScalar(shade);
     natural.multiplyScalar(shade);
     colors.push(snowColor.r,snowColor.g,snowColor.b);
@@ -698,7 +706,6 @@ export function createWorld(
     }
     terrain.setIndex(keep);
   }
-  // Classic heightfield needs no halfpipe tessellation or artificial snow cut.
   terrain.computeVertexNormals();
   const ground = mesh(
     terrain,
@@ -1187,11 +1194,6 @@ export function createWorld(
   timberMaterial.vertexColors = true;
   instances(timberGeometry, timberMaterial, rideableTimbers);
 
-  // Banks have physical support for every visitor. Batch the five profiles
-  // and blend only the pigment when switching equipment.
-  const bankPositions:number[]=[], bankIndices:number[]=[];
-  const bankDry:number[]=[], bankSnow:number[]=[];
-  const frost=new THREE.Color("#f6faf8");
   // Timber kickers use the same positions/headings as the launch mechanic.
   // Individual planks plus two stringers read as a built feature instead of a
   // floating brown slab, while remaining only two instanced draw calls.
@@ -1199,27 +1201,7 @@ export function createWorld(
   for (const ramp of RIDE_RAMPS) {
     // Joshua basin uses a molded earthen lip; no timber planks above the tread.
     if (ramp.id.startsWith("desert-")) continue;
-    if(isSnowBank(ramp)){
-      const start=bankPositions.length/3,n=36;
-      const len=Math.hypot(ramp.heading.x,ramp.heading.z),fx=ramp.heading.x/len,fz=ramp.heading.z/len;
-      for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
-        const a=-5+9*j/n,b=-2.5+5*i/n;
-        const p={x:ramp.point.x+fx*a+fz*b,z:ramp.point.z+fz*a-fx*b};
-        const surface=snowBankSurface(ramp,p),base=terrainHeight(p.x,p.z);
-        const lift=THREE.MathUtils.clamp(((surface??base)-base)/1.05,0,1);
-        bankPositions.push(p.x,(surface??base)+.012,p.z);
-        const biome=terrainBases(p.x,p.z);
-        const alpha=bankEdgeOpacity(lift);
-        snowColor.lerp(frost,biome.weights.alpine*lift*.62);
-        bankDry.push(natural.r,natural.g,natural.b,alpha);
-        bankSnow.push(snowColor.r,snowColor.g,snowColor.b,alpha);
-        if(i<n&&j<n){
-          const k=start+j*(n+1)+i;
-          bankIndices.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);
-        }
-      }
-      continue;
-    }
+    if(isSnowBank(ramp))continue; // Sculpted into the indexed ground.
     const headingLength = Math.hypot(ramp.heading.x, ramp.heading.z);
     const forward = {
       x: ramp.heading.x / headingLength,
@@ -1260,16 +1242,6 @@ export function createWorld(
       rampStringers.push(segment(start, end, 0.08));
     }
   }
-  const banks=geo(new THREE.BufferGeometry());
-  const bankColorAttr=new THREE.Float32BufferAttribute(bankDry,4);
-  banks.setAttribute("position",new THREE.Float32BufferAttribute(bankPositions,3));
-  banks.setAttribute("color",bankColorAttr);
-  banks.setIndex(bankIndices);
-  banks.computeVertexNormals();
-  const bankMesh=mesh(banks,mat("#ffffff",{vertexColors:true,roughness:.92,
-    flatShading:false,transparent:true,alphaTest:.01}),[0,0,0],[1,1,1]);
-  bankMesh.name="mountain-ride-banks";
-  bankMesh.castShadow=false;
   instances(boxGeo, mat("#815536"), rampPlanks);
   instances(cylinder, mat("#5e3b28"), rampStringers);
   // Natural redwood skate grove: single authoritative riding heightfield.
@@ -5697,10 +5669,6 @@ export function createWorld(
         for (let i = 0; i < attr.length; i++)
           attr[i] = terrainNaturalColors[i] + (terrainSnowColors[i] - terrainNaturalColors[i]) * terrainSnowBlend;
         terrainColorAttr.needsUpdate = true;
-        const bankAttr=bankColorAttr.array;
-        for(let i=0;i<bankAttr.length;i++)
-          bankAttr[i]=bankDry[i]+(bankSnow[i]-bankDry[i])*terrainSnowBlend;
-        bankColorAttr.needsUpdate=true;
         canvas.dataset.mountainSnow = terrainSnowBlend.toFixed(2);
       }
       chalk.visible = !skimEquipped && !swimming && mode === "boulder";
@@ -8969,6 +8937,18 @@ export function createWorld(
         // into a sideways collision with an interior stone wall.
         if(galleryStart==="photos"||galleryStart==="papers"||bunkerStart){
           // yaw is already authored by the corresponding room entrance.
+        }else if(!next.command.activity && (r.id==="mountain"||r.id==="desert")){
+          // Face downhill or across the basin without flying through solid rock.
+          yaw=r.id==="mountain"?Math.PI:-Math.PI/2;
+          pitch=r.id==="mountain" ? .48 : .58;
+          zoom=12;
+          const dx=Math.sin(yaw),dz=Math.cos(yaw);
+          travel.heading={x:-dx,z:-dz};
+          explorer.rotation.y=Math.atan2(-dx,-dz);
+          look.set(player.x,playerY+1.4,player.z);
+          const cx=player.x+dx*zoom*Math.cos(pitch),cz=player.z+dz*zoom*Math.cos(pitch);
+          camera.position.set(cx,Math.max(look.y+zoom*Math.sin(pitch),rideTerrainHeight(cx,cz)+2),cz);
+          camera.lookAt(look);
         }else if (next.command.activity === "ski") {
           // Classic Granite Ridge spawn faces the original timber kicker.
           yaw=Math.PI;

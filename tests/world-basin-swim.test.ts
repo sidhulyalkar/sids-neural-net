@@ -6,8 +6,9 @@ import {CLIFF_BUNKERS,bunkerAtDoor} from "../lib/world/cliffBunkers";
 import {desertTrackClearance,desertBypassClearance} from "../lib/world/desertTrack";
 import {discGolfCourseClearance,discGolfOpeningClearance} from "../lib/world/discGolf";
 import {joshuaTreeSites,joshuaHabitat} from "../lib/world/joshuaTrees";
-import {bankEdgeOpacity,isSnowBank,snowBankSurface} from "../lib/world/snowBank";
-import {distance,terrainHeight} from "../lib/world/model";
+import {refineRideTerrain,rideTerrainHeight} from "../lib/world/rideTerrain";
+import {isSnowBank,snowBankSurface} from "../lib/world/snowBank";
+import {distance,terrainHeight,WORLD_BOUNDS} from "../lib/world/model";
 import {advanceSwimDepth,swimStepBlocked} from "../lib/world/swimDepth";
 
 test("course stands stay below granite and outside ride, bypass and disc lanes",()=>{
@@ -65,20 +66,52 @@ test("vine exit remains reachable at both doorway jambs",()=>{
   }
 });
 
-test("all five bank skirts disappear at the terrain seam and retain a solid crest",()=>{
+test("banks use the same terrain for walking, bike tires and ski contact",()=>{
   const banks=RIDE_RAMPS.filter(isSnowBank);
   assert.equal(banks.length,5);
   for(const ramp of banks){
-    const opacity=(x:number,z:number)=>{
-      const y=snowBankSurface(ramp,{x,z})??terrainHeight(x,z);
-      return bankEdgeOpacity((y-terrainHeight(x,z))/1.05);
-    };
-    const {x,z}=ramp.point;
-    assert.equal(opacity(x,z),1);
-    for(let i=0;i<=36;i++){
-      const a=z-5+9*i/36,b=x-2.5+5*i/36;
-      for(const edge of [opacity(x-2.5,a),opacity(x+2.5,a),opacity(b,z-5),opacity(b,z+4)])
-        assert.ok(edge<1e-8);
+    for(let i=0;i<=36;i++)for(let j=0;j<=20;j++){
+      const x=ramp.point.x-2.5+j/4,z=ramp.point.z-5+i/4;
+      assert.equal(rideTerrainHeight(x,z),snowBankSurface(ramp,{x,z})??terrainHeight(x,z));
     }
   }
+});
+
+test("local ride refinement preserves winding, coverage, and shared edges",()=>{
+  const {minX,maxX,minZ,maxZ}=WORLD_BOUNDS;
+  const vertices:number[]=[],faces:number[]=[];
+  for(let j=0;j<=132;j++)for(let i=0;i<=142;i++){
+    vertices.push(minX+i*(maxX-minX)/142,0,minZ+j*(maxZ-minZ)/132);
+    const a=j*143+i,b=a+143;
+    if(i<142&&j<132)faces.push(a,b,a+1,b,b+1,a+1);
+  }
+  const {xyz,indices}=refineRideTerrain(vertices,faces);
+  assert.ok(xyz.length>vertices.length&&xyz.length<30000*3);
+  const edges=new Map<number,number>();
+  let area=0,maxError=0;
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2];
+    const x=xyz[3*a],z=xyz[3*a+2];
+    const bx=xyz[3*b],bz=xyz[3*b+2],cx=xyz[3*c],cz=xyz[3*c+2];
+    const twice=(bz-z)*(cx-x)-(bx-x)*(cz-z);
+    assert.ok(twice>0);
+    area+=twice/2;
+    for(const [u,v] of [[a,b],[b,c],[c,a]]){
+      const key=Math.min(u,v)*30000+Math.max(u,v);
+      edges.set(key,(edges.get(key)??0)+1);
+    }
+    const mx=(x+bx+cx)/3,mz=(z+bz+cz)/3;
+    if(Math.abs(mx+2)<1.6&&Math.abs(mz+51)<4.5){
+      const surface=(rideTerrainHeight(x,z)+rideTerrainHeight(bx,bz)+rideTerrainHeight(cx,cz))/3;
+      maxError=Math.max(maxError,Math.abs(surface-rideTerrainHeight(mx,mz)));
+    }
+  }
+  assert.ok(maxError<.15,`Big Air interpolation error ${maxError}`);
+  assert.ok(Math.abs(area-(maxX-minX)*(maxZ-minZ))<1e-6);
+  let border=0;
+  for(const count of edges.values()){
+    if(count===1)border++;
+    else assert.equal(count,2);
+  }
+  assert.equal(border,2*(142+132));
 });
