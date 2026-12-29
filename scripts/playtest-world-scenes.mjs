@@ -126,7 +126,12 @@ try {
   await click('Surface');
   await scene('resurface', { aquatic: 'surface' });
   await visit('01 Redwood grove A little about me');
-  await scene('return', { aquatic: 'land', underwaterDrawCalls: '' });
+  await scene('return', { currentRegion: 'grove', aquatic: 'land', underwaterDrawCalls: '' }, true);
+  assert.equal(await canvas.getAttribute('data-cliff-details'), '0', 'distant cliff dressing leaked into grove');
+  const returned = new Map(JSON.parse(report.scenes.at(-1).groups));
+  for (const name of returned.keys()) {
+    assert.doesNotMatch(name, /^bunker-(ground-detail|worn-path|dapple|butterfly)-/);
+  }
   assert.ok(report.firstSurfOpacity > 0 && report.firstSurfOpacity < 0.55, 'stale surf opacity');
 } catch (error) {
   report.failure = String(error);

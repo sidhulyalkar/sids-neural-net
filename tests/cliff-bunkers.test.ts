@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {existsSync} from "node:fs";
 import test from "node:test";
 import {
-  BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_ROCK, cliffRockBlocks, cliffRockSample, rockBlockOffset, CLIFF_FALLS, LOCKER, bunkerMouth, cliffFaceBaseX, cliffLip,
+  bunkerDetailVisible, BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_ROCK, cliffRockBlocks, cliffRockSample, rockBlockOffset, CLIFF_FALLS, LOCKER, bunkerMouth, cliffFaceBaseX, cliffLip,
   cliffRockOffset, inBunkerMouth, bunkerAtDoor, bunkerAtMouth, bunkerById, bunkerVinePose, bunkerVineRig,
   createDiscoveryStabilizer, bunkerConstrain, bunkerDoorwayAssembly,
   bunkerHatchNear, bunkerObstacles, bunkerStepWalk, cliffCell, listeningRoomFurniture, listeningRoomPosterSlots,
@@ -343,5 +343,19 @@ test("the doorway portal seals by overlap, with a flush threshold", () => {
     // Threshold flush with the floor and ending at the wall face.
     assert.ok(a.threshold.y1 - rm.floorY <= .01, `${b.id} threshold flush`);
     assert.ok(a.threshold.x1 - rm.x0 <= .03, `${b.id} threshold does not ramp into the room`);
+  }
+});
+
+test("Grove return clears both distant dressing groups and each approach restores its own detail", () => {
+  for (const {top} of CLIFF_BUNKERS) {
+    // PR 264 failed at player (0, 11), with an 8.5-unit camera boom.
+    for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      const camera = {x: 8.5 * Math.cos(angle), z: 11 + 8.5 * Math.sin(angle)};
+      assert.equal(bunkerDetailVisible(camera, top, true), false);
+    }
+    const boundary = {x: top.x + 45, z: top.z};
+    assert.equal(bunkerDetailVisible(boundary, top, false), false);
+    assert.equal(bunkerDetailVisible(top, top, false), true);
+    assert.equal(bunkerDetailVisible(boundary, top, true), true);
   }
 });

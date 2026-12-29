@@ -42,9 +42,11 @@ jobs:
         run: |
           npm start -- --hostname 127.0.0.1 > artifacts/server.log 2>&1 &
           curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/world >/dev/null
-          node scripts/playtest-world-scenes.mjs
-          node scripts/playtest-wildlens-budget.mjs
-          node scripts/playtest-wildlens-island.mjs
+          failed=0
+          for suite in world-scenes wildlens-budget wildlens-island; do
+            node "scripts/playtest-$suite.mjs" || { echo "::error::$suite failed"; failed=1; }
+          done
+          exit "$failed"
       - if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -8440,6 +8440,8 @@ export function createWorld(
     canvas.dataset.hiddenGalleryHdFade=hiddenShrineGallery.transitionOpacity(focusedPhotoId).toFixed(2);
     hiddenShrineGallery.interior.visible=galleryPhase!=="outside";
     applyLensView();
+    const cliffDetails = cliffBunkers.updateDetail(camera.position);
+    if (renderAudit) canvas.dataset.cliffDetails = String(cliffDetails);
     placeContactShadow(1, dog.x, shastaSupport(dog) + 0.04, dog.z, 0.5, 0.85, dogContactVisible);
     contactShadows.instanceMatrix.needsUpdate = true;
     phaseEnd("environment");

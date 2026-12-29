@@ -792,3 +792,9 @@ export function bunkerClimbCycle(u: number) {
   void u;
   return {armL: 0, armR: 0, legL: 0, legR: 0, hipShift: 0};
 }
+
+/** Keep fine foliage and ground decals local. Separate radii prevent flicker
+ * when the camera follows the player along the visibility boundary. */
+export function bunkerDetailVisible(camera: Point, site: Point, visible: boolean) {
+  return Math.hypot(camera.x - site.x, camera.z - site.z) < (visible ? 48 : 42);
+}
