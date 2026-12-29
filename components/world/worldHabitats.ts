@@ -9,7 +9,7 @@ import { discGolfOpeningClearance, discGolfCourseClearance } from "@/lib/world/d
 import { RAINFOREST_CANOPY_WILDLIFE, RAINFOREST_REPTILES, DESERT_ECOLOGY_ANCHORS } from "@/lib/world/ecology";
 import { skimBeachClearance } from "@/lib/world/skimboarding";
 import { DESERT_JUMPS, desertGapBypassPoints, jumpWorld } from "@/lib/world/desertTrack";
-import {joshuaTreeSites} from "@/lib/world/joshuaTrees";
+import {joshuaHabitat,joshuaTreeSites} from "@/lib/world/joshuaTrees";
 import {
   terrainHeight,
   distance,
@@ -242,6 +242,12 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
         upper = z < -22;
       if (upper && i % 2 === 0) {
         const h = 2.5 + random() * 2;
+        const arms = 2 + (Math.floor(i / 3) + row) % 3;
+        if(!joshuaHabitat(sample)||plantedJoshua.some(t=>distance(t,p)<3.3)){
+          // Preserve the downstream seeded forest and wildlife placements.
+          for(let k=0;k<2*arms;k++)random();
+          continue;
+        }
         stem(b, "#847666", V(x, y, z), V(x, y + h, z), 0.19);
         // Bark ribs on irregular branching trunks, blue-green spiky crowns.
         for(let rib=0;rib<5;rib++){
@@ -250,7 +256,6 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
             V(x+Math.cos(a)*.17,y+.3,z+Math.sin(a)*.17),
             V(x+Math.cos(a)*.17,y+h*.74,z+Math.sin(a)*.17),.018);
         }
-        const arms = 2 + (Math.floor(i / 3) + row) % 3; // Juvenile through sparse multi-arm crowns.
         for (let a = 0; a < arms; a++) {
           const angle = a * 2.3 + i,
             reach = arms === 0 ? 0 : 0.65 + random() * 0.6,

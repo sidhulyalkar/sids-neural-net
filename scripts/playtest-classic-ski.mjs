@@ -22,6 +22,7 @@ const state=page=>page.locator('canvas[role="application"]').first().evaluate(c=
  bigAir:c.dataset.bigAirPhase,
  authorized:c.dataset.mountainSkiJumpAuthorized,
  snow:c.dataset.snowing,
+ clear:c.dataset.ridgeSightlineClear,
 }));
 try{
  for(const spec of [
@@ -52,6 +53,7 @@ try{
   assert.equal(start.bigAir,"idle","normal skiing must not arm Ski Jump");
   assert.equal(start.authorized,"false");
   assert.ok(start.drawCalls>0);
+  assert.equal(start.clear,"true","the ridge must not hide the skier on arrival");
   await page.screenshot({path:path.join(out,`classic-${spec.name}-entry.png`)});
   if(!spec.touch){
    await page.keyboard.down("w");
@@ -68,6 +70,7 @@ try{
      `classic skis must move from Granite Ridge: ${JSON.stringify({start,moving})}`);
    assert.equal(moving.skiRidePhase,"");
    assert.equal(moving.bigAir,"idle");
+   assert.equal(moving.clear,"true","the skier stays visible on descent");
    await page.screenshot({path:path.join(out,"classic-desktop-moving.png")});
    await page.getByRole("button",{name:"Show sport shortcuts"}).click();
    await page.getByRole("button",{name:"Ski jump",exact:true}).click();

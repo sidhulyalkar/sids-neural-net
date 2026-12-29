@@ -1084,7 +1084,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     v.leaves.computeBoundingSphere();
   }
   return {
-    root, targets,
+    root, exterior, targets,
     slotFor: (id: string) => targetSlots.get(id) ?? null,
     get postersLoaded() {return postersLoaded;},
     get bannersLoaded() {return bannersLoaded;},

@@ -25,7 +25,7 @@ try {
   const storage = await readFile(path.join(temp, 'lib/world/wildlens/visitorJournal.js'), 'utf8');
   // Isolated synthetic HTTPS origin; no actual website or external network.
   const origin = 'https://wildlens-journal.test';
-  browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  browser = await chromium.launch({ executablePath: process.env.WORLD_BROWSER_EXECUTABLE, headless: true, args: ['--no-sandbox'] });
   const context = await browser.newContext();
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
