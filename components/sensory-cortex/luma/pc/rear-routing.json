@@ -7,76 +7,76 @@
       "catalogId": "rgb-cables",
       "label": "24-pin",
       "kind": "cable",
-      "widthM": 0.024,
-      "thicknessM": 0.02,
+      "widthM": 0.016,
+      "thicknessM": 0.014,
       "strandCount": 1,
-      "sleeveColor": "#0c0e12",
-      "points": [[0.118, 0.338, 0.176], [0.126, 0.33, 0.14], [0.13, 0.3, 0.1], [0.13, 0.25, 0.096], [0.129, 0.2, 0.09], [0.124, 0.16, -0.07]]
+      "sleeveColor": "#4a5562",
+      "points": [[0.122, 0.342, 0.198], [0.128, 0.342, 0.172], [0.13, 0.31, 0.156], [0.13, 0.24, 0.154], [0.128, 0.18, 0.146], [0.124, 0.154, 0.078]]
     },
     {
       "id": "rear-eps",
       "catalogId": "board",
       "label": "EPS / CPU power",
       "kind": "cable",
-      "widthM": 0.016,
-      "thicknessM": 0.014,
+      "widthM": 0.012,
+      "thicknessM": 0.011,
       "strandCount": 1,
-      "sleeveColor": "#14110e",
-      "points": [[0.118, 0.468, -0.148], [0.124, 0.45, -0.08], [0.129, 0.4, 0.02], [0.13, 0.33, 0.078], [0.13, 0.25, 0.082], [0.129, 0.19, 0.074], [0.124, 0.156, -0.076]]
+      "sleeveColor": "#5a4a3c",
+      "points": [[0.124, 0.472, -0.152], [0.128, 0.458, -0.09], [0.13, 0.43, -0.02], [0.13, 0.36, 0.07], [0.13, 0.28, 0.078], [0.128, 0.2, 0.074], [0.124, 0.154, 0.04]]
     },
     {
       "id": "rear-gpu-power",
       "catalogId": "rgb-cables",
       "label": "GPU power",
       "kind": "cable",
-      "widthM": 0.016,
-      "thicknessM": 0.014,
+      "widthM": 0.013,
+      "thicknessM": 0.012,
       "strandCount": 1,
-      "sleeveColor": "#0a0c10",
-      "points": [[0.118, 0.228, 0.178], [0.126, 0.22, 0.14], [0.13, 0.206, 0.104], [0.13, 0.184, 0.092], [0.124, 0.158, -0.058]]
+      "sleeveColor": "#3e4854",
+      "points": [[0.122, 0.232, 0.2], [0.128, 0.232, 0.172], [0.13, 0.21, 0.138], [0.13, 0.18, 0.132], [0.126, 0.154, 0.07]]
     },
     {
       "id": "rear-front-panel",
       "catalogId": "case",
       "label": "Front-panel headers",
       "kind": "cable",
-      "widthM": 0.011,
-      "thicknessM": 0.01,
+      "widthM": 0.01,
+      "thicknessM": 0.009,
       "strandCount": 1,
-      "sleeveColor": "#16120e",
-      "points": [[0.118, 0.4, 0.188], [0.126, 0.38, 0.15], [0.13, 0.34, 0.108], [0.13, 0.27, 0.104], [0.129, 0.2, 0.098], [0.124, 0.158, -0.048]]
+      "sleeveColor": "#5c5348",
+      "points": [[0.122, 0.424, 0.198], [0.128, 0.4, 0.168], [0.13, 0.35, 0.12], [0.13, 0.27, 0.118], [0.128, 0.196, 0.11], [0.124, 0.156, 0.058]]
     },
     {
       "id": "rear-fan-rgb",
       "catalogId": "front-fans",
       "label": "Fan and RGB headers",
       "kind": "cable",
-      "widthM": 0.011,
-      "thicknessM": 0.01,
+      "widthM": 0.01,
+      "thicknessM": 0.009,
       "strandCount": 1,
-      "sleeveColor": "#10161a",
-      "points": [[0.118, 0.432, 0.168], [0.126, 0.41, 0.136], [0.13, 0.36, 0.112], [0.13, 0.28, 0.108], [0.129, 0.206, 0.102], [0.124, 0.16, -0.04]]
+      "sleeveColor": "#3d5558",
+      "points": [[0.122, 0.438, 0.186], [0.128, 0.416, 0.15], [0.13, 0.36, 0.102], [0.13, 0.28, 0.1], [0.128, 0.2, 0.092], [0.124, 0.158, 0.046]]
     },
     {
       "id": "rear-sata",
       "catalogId": "ssd",
       "label": "SATA to the drives",
       "kind": "cable",
-      "widthM": 0.013,
-      "thicknessM": 0.011,
+      "widthM": 0.011,
+      "thicknessM": 0.01,
       "strandCount": 1,
-      "sleeveColor": "#12151a",
-      "points": [[0.118, 0.252, -0.196], [0.124, 0.236, -0.14], [0.127, 0.21, -0.06], [0.126, 0.178, -0.02], [0.122, 0.154, -0.088]]
+      "sleeveColor": "#46505a",
+      "points": [[0.124, 0.252, -0.198], [0.128, 0.232, -0.15], [0.13, 0.2, -0.08], [0.128, 0.168, -0.02], [0.124, 0.15, 0.02]]
     },
     {
       "id": "rear-channel",
       "catalogId": "case",
       "label": "Cable channel",
       "kind": "box",
-      "materialId": "gasket",
+      "materialId": "tray",
       "hitTarget": false,
-      "positionM": [0.112, 0.292, 0.09],
-      "sizeM": [0.01, 0.34, 0.078]
+      "positionM": [0.112, 0.292, 0.116],
+      "sizeM": [0.008, 0.33, 0.092]
     },
     {
       "id": "rear-channel-wall-a",
@@ -85,8 +85,8 @@
       "kind": "box",
       "materialId": "shell-edge",
       "hitTarget": false,
-      "positionM": [0.118, 0.292, 0.132],
-      "sizeM": [0.012, 0.34, 0.008]
+      "positionM": [0.118, 0.292, 0.166],
+      "sizeM": [0.01, 0.33, 0.006]
     },
     {
       "id": "rear-channel-wall-b",
@@ -95,38 +95,38 @@
       "kind": "box",
       "materialId": "shell-edge",
       "hitTarget": false,
-      "positionM": [0.118, 0.292, 0.048],
-      "sizeM": [0.012, 0.34, 0.008]
+      "positionM": [0.118, 0.292, 0.066],
+      "sizeM": [0.01, 0.33, 0.006]
     },
     {
       "id": "rear-tie-1",
       "catalogId": "case",
       "label": "Velcro strap",
       "kind": "box",
-      "materialId": "front",
+      "materialId": "shell-edge",
       "hitTarget": false,
-      "positionM": [0.138, 0.36, 0.1],
-      "sizeM": [0.014, 0.022, 0.112]
+      "positionM": [0.14, 0.36, 0.116],
+      "sizeM": [0.008, 0.016, 0.108]
     },
     {
       "id": "rear-tie-2",
       "catalogId": "case",
       "label": "Velcro strap",
       "kind": "box",
-      "materialId": "front",
+      "materialId": "shell-edge",
       "hitTarget": false,
-      "positionM": [0.138, 0.286, 0.1],
-      "sizeM": [0.014, 0.022, 0.112]
+      "positionM": [0.14, 0.286, 0.116],
+      "sizeM": [0.008, 0.016, 0.108]
     },
     {
       "id": "rear-tie-3",
       "catalogId": "case",
       "label": "Velcro strap",
       "kind": "box",
-      "materialId": "front",
+      "materialId": "shell-edge",
       "hitTarget": false,
-      "positionM": [0.138, 0.214, 0.098],
-      "sizeM": [0.014, 0.022, 0.112]
+      "positionM": [0.14, 0.214, 0.114],
+      "sizeM": [0.008, 0.016, 0.108]
     },
     {
       "id": "rear-hub",
@@ -134,8 +134,8 @@
       "label": "Fan and RGB hub",
       "kind": "box",
       "materialId": "pcb",
-      "positionM": [0.122, 0.148, -0.112],
-      "sizeM": [0.018, 0.05, 0.086]
+      "positionM": [0.124, 0.142, 0.028],
+      "sizeM": [0.016, 0.046, 0.078]
     },
     {
       "id": "rear-hub-port",
@@ -144,8 +144,8 @@
       "kind": "box",
       "materialId": "gasket",
       "hitTarget": false,
-      "positionM": [0.134, 0.148, -0.112],
-      "sizeM": [0.008, 0.03, 0.056]
+      "positionM": [0.134, 0.142, 0.028],
+      "sizeM": [0.006, 0.026, 0.052]
     },
     {
       "id": "rear-shroud-lip",
@@ -154,8 +154,8 @@
       "kind": "box",
       "materialId": "shell-edge",
       "hitTarget": false,
-      "positionM": [0.114, 0.118, -0.01],
-      "sizeM": [0.014, 0.022, 0.46]
+      "positionM": [0.116, 0.112, -0.01],
+      "sizeM": [0.016, 0.028, 0.46]
     },
     {
       "id": "rear-cutout-rim",
@@ -164,8 +164,8 @@
       "kind": "box",
       "materialId": "shell-edge",
       "hitTarget": false,
-      "positionM": [0.1074, 0.318, -0.03],
-      "sizeM": [0.003, 0.132, 0.132]
+      "positionM": [0.108, 0.318, -0.03],
+      "sizeM": [0.004, 0.14, 0.14]
     },
     {
       "id": "rear-cutout-cpu",
@@ -174,8 +174,8 @@
       "kind": "box",
       "materialId": "gasket",
       "hitTarget": false,
-      "positionM": [0.1092, 0.318, -0.03],
-      "sizeM": [0.004, 0.112, 0.112]
+      "positionM": [0.111, 0.318, -0.03],
+      "sizeM": [0.006, 0.118, 0.118]
     },
     {
       "id": "rear-grommet-24",
@@ -185,8 +185,8 @@
       "materialId": "gasket",
       "hitTarget": false,
       "rotationRad": [0, 1.5708, 0],
-      "positionM": [0.11, 0.338, 0.176],
-      "sizeM": [0.04, 0.03, 0.004]
+      "positionM": [0.112, 0.342, 0.198],
+      "sizeM": [0.042, 0.032, 0.004]
     },
     {
       "id": "rear-grommet-eps",
@@ -196,8 +196,8 @@
       "materialId": "gasket",
       "hitTarget": false,
       "rotationRad": [0, 1.5708, 0],
-      "positionM": [0.11, 0.468, -0.148],
-      "sizeM": [0.038, 0.028, 0.004]
+      "positionM": [0.112, 0.472, -0.152],
+      "sizeM": [0.04, 0.03, 0.004]
     },
     {
       "id": "rear-grommet-gpu",
@@ -207,8 +207,8 @@
       "materialId": "gasket",
       "hitTarget": false,
       "rotationRad": [0, 1.5708, 0],
-      "positionM": [0.11, 0.228, 0.178],
-      "sizeM": [0.034, 0.026, 0.004]
+      "positionM": [0.112, 0.232, 0.2],
+      "sizeM": [0.036, 0.028, 0.004]
     },
     {
       "id": "rear-grommet-front",
@@ -218,8 +218,8 @@
       "materialId": "gasket",
       "hitTarget": false,
       "rotationRad": [0, 1.5708, 0],
-      "positionM": [0.11, 0.412, 0.186],
-      "sizeM": [0.032, 0.024, 0.004]
+      "positionM": [0.112, 0.424, 0.198],
+      "sizeM": [0.034, 0.026, 0.004]
     },
     {
       "id": "rear-drive-cage",
@@ -227,8 +227,8 @@
       "label": "Drive cage",
       "kind": "box",
       "materialId": "front",
-      "positionM": [0.116, 0.25, -0.2],
-      "sizeM": [0.018, 0.084, 0.054]
+      "positionM": [0.118, 0.25, -0.2],
+      "sizeM": [0.02, 0.09, 0.058]
     }
   ]
 }

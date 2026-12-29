@@ -649,12 +649,13 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     ribbon: true,
     hideInRear: true,
     cableSamplesM: polyline([
-      [0.1, 0.352, 0.118],
-      [0.092, 0.362, 0.086],
-      [0.084, 0.344, 0.054],
-      [0.078, 0.322, 0.068],
-      [0.074, 0.308, 0.096],
-      [0.071, 0.3, 0.088],
+      [0.072, 0.338, 0.158],
+      [0.062, 0.356, 0.14],
+      [0.052, 0.362, 0.112],
+      [0.048, 0.344, 0.084],
+      [0.05, 0.32, 0.072],
+      [0.056, 0.302, 0.09],
+      [0.062, 0.292, 0.108],
     ], 48),
   });
   add(nodes, present, {
@@ -667,17 +668,18 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     materialId: 'cable',
     sizeM: [0.024, 0.1, 0.2],
     explodedOffsetM: cableOffset,
-    cableWidthM: 0.02,
+    cableWidthM: 0.022,
     cableThicknessM: 0.003,
     strandCount: 10,
     ribbon: true,
     hideInRear: true,
     cableSamplesM: polyline([
-      [0.018, 0.158, 0.128],
-      [0.028, 0.172, 0.112],
-      [0.036, 0.19, 0.09],
-      [0.04, 0.206, 0.068],
-      [0.034, 0.216, 0.046],
+      [-0.004, 0.144, 0.152],
+      [-0.014, 0.164, 0.158],
+      [-0.018, 0.186, 0.136],
+      [-0.012, 0.206, 0.104],
+      [0.0, 0.218, 0.072],
+      [0.014, 0.216, 0.042],
     ], 36),
   });
   pushRearRouting(nodes, present, W, H, D);
@@ -853,7 +855,7 @@ export function boundsForView(assembly: PcAssembly, view: PcView): { min: Vec3; 
 }
 
 const VIEW_DIRECTION: Record<PcView, Vec3> = {
-  exterior: [-0.58, 0.42, 0.98],
+  exterior: [-0.9, 0.34, 0.7],
   cutaway: [-1.02, 0.28, 0.38],
   exploded: [0.78, 0.4, 0.86],
   rear: [1, 0.18, 0.02],
@@ -951,7 +953,7 @@ export function cameraForView(
     : view === 'exploded'
       ? (portrait ? 1.12 : 1.16)
       : view === 'rear'
-        ? (portrait ? 1.4 : 1.42)
+        ? (portrait ? 1.5 : 1.52)
         : view === 'cutaway'
           ? (portrait ? 1.34 : 1.28)
           : (portrait ? 1.5 : 1.26);

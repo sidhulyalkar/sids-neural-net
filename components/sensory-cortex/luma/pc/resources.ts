@@ -53,15 +53,15 @@ function paintTray(): HTMLCanvasElement {
   context.strokeStyle = 'rgba(28, 34, 40, 0.85)';
   context.lineWidth = 8;
   context.strokeRect(188, 160, 136, 136);
-  context.fillStyle = '#2a3138';
-  context.fillRect(318, 86, 54, 340);
-  context.fillStyle = 'rgba(8, 10, 14, 0.28)';
-  context.fillRect(318, 86, 10, 340);
+  context.fillStyle = '#8d98a3';
+  context.fillRect(330, 78, 62, 348);
+  context.fillStyle = 'rgba(40, 48, 56, 0.28)';
+  context.fillRect(330, 78, 8, 348);
   const grommets: Array<[number, number, number, number]> = [
-    [392, 176, 30, 24],
-    [132, 48, 28, 22],
-    [404, 276, 26, 20],
-    [408, 96, 24, 18],
+    [404, 168, 28, 22],
+    [128, 46, 26, 20],
+    [408, 268, 24, 18],
+    [410, 92, 22, 16],
   ];
   for (const [x, y, w, h] of grommets) {
     context.fillStyle = '#0c0e12';
@@ -204,21 +204,20 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
     envMapIntensity: 0.92,
   });
   const glass = new MeshPhysicalMaterial({
-    color: '#e7f1f8',
+    color: '#d5e4f0',
     metalness: 0.02,
-    roughness: 0.04,
-    transmission: 0.78,
-    thickness: 0.004,
-    ior: 1.4,
+    roughness: 0.06,
+    transmission: 0,
     transparent: true,
-    opacity: 1,
-    envMapIntensity: 0.55,
+    opacity: 0.1,
+    depthWrite: false,
+    envMapIntensity: 0.35,
   });
-  const glassAlpha = standard('#c5d5e6', {
-    roughness: 0.08,
-    metalness: 0.06,
+  const glassAlpha = standard('#d5e4f0', {
+    roughness: 0.06,
+    metalness: 0.02,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.1,
   });
 
   const materials: Record<PcMaterialId, Material> = {
@@ -258,14 +257,15 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
   };
   (materials.schematic as MeshStandardMaterial).depthWrite = false;
   (glassAlpha as MeshStandardMaterial).depthWrite = false;
+  glass.depthWrite = false;
 
   const trayMap = bag.add(new CanvasTexture(paintTray()));
   trayMap.anisotropy = 4;
   const trayPanel = bag.add(new MeshStandardMaterial({
     map: trayMap,
-    color: '#e4ebf1',
-    roughness: 0.54,
-    metalness: 0.34,
+    color: '#eef3f7',
+    roughness: 0.62,
+    metalness: 0.18,
   }));
 
   const box = bag.add(new BoxGeometry(1, 1, 1));
