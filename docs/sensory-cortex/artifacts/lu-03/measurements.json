@@ -1,15 +1,14 @@
 {
   "task": "LU-03",
-  "sha": "dee7aa9155b88b0083c6710baa6d7edf63581b8a",
+  "sha": "1be8b4e44601f21ef547390ef4f6733d3df2b135",
   "browser": "Chrome/157.0.8103.50",
   "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
   "renderer": "headless Chrome SwiftShader/ANGLE. Not a discrete GPU measurement.",
-  "note": "Captures scroll the live canvas into view. Probe values were read at capture time. SwiftShader frame times are not a discrete GPU measurement.",
   "measurements": [
     {
       "step": "room-overview",
       "viewport": "1440x900",
-      "file": "room-overview-1440x900-chrome157-dee7aa91.png",
+      "file": "room-overview-1440x900-chrome157-1be8b4e4.png",
       "view": "room",
       "mode": "exterior",
       "part": null,
@@ -24,18 +23,16 @@
       "pcDrawCalls": null,
       "explodedLabels": [],
       "doc": null,
-      "links": [],
       "href": "http://127.0.0.1:3000/sensory-cortex/luma",
       "framed": {
         "scrollY": 0,
-        "canvasTop": 383,
-        "backVisible": false
+        "canvasTop": 383
       }
     },
     {
       "step": "pc-selected-room",
       "viewport": "1440x900",
-      "file": "pc-selected-room-1440x900-chrome157-dee7aa91.png",
+      "file": "pc-selected-room-1440x900-chrome157-1be8b4e4.png",
       "view": "room",
       "mode": "exterior",
       "part": null,
@@ -50,18 +47,16 @@
       "pcDrawCalls": null,
       "explodedLabels": [],
       "doc": null,
-      "links": [],
       "href": "http://127.0.0.1:3000/sensory-cortex/luma?select=pc-exterior",
       "framed": {
         "scrollY": 0,
-        "canvasTop": 383,
-        "backVisible": false
+        "canvasTop": 383
       }
     },
     {
       "step": "pc-exterior",
       "viewport": "1440x900",
-      "file": "pc-exterior-1440x900-chrome157-dee7aa91.png",
+      "file": "pc-exterior-1440x900-chrome157-1be8b4e4.png",
       "view": "pc",
       "mode": "exterior",
       "part": null,
@@ -76,18 +71,16 @@
       "pcDrawCalls": null,
       "explodedLabels": [],
       "doc": null,
-      "links": [],
       "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc",
       "framed": {
         "scrollY": 0,
-        "canvasTop": 540.875,
-        "backVisible": true
+        "canvasTop": 528.875
       }
     },
     {
       "step": "exploded",
       "viewport": "1440x900",
-      "file": "exploded-1440x900-chrome157-dee7aa91.png",
+      "file": "exploded-1440x900-chrome157-1be8b4e4.png",
       "view": "pc",
       "mode": "exploded",
       "part": null,
@@ -100,34 +93,18 @@
       "stats": null,
       "pcFrameMs": null,
       "pcDrawCalls": null,
-      "explodedLabels": [
-        "case",
-        "board",
-        "cpu",
-        "cooler",
-        "ram",
-        "gpu",
-        "wifi",
-        "psu",
-        "ssd",
-        "hdd",
-        "rgb-cables",
-        "front-fans",
-        "lucas"
-      ],
+      "explodedLabels": [],
       "doc": null,
-      "links": [],
       "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&mode=exploded",
       "framed": {
         "scrollY": 0,
-        "canvasTop": 540.875,
-        "backVisible": true
+        "canvasTop": 528.875
       }
     },
     {
       "step": "component-doc",
       "viewport": "1440x900",
-      "file": "component-doc-1440x900-chrome157-dee7aa91.png",
+      "file": "component-doc-1440x900-chrome157-1be8b4e4.png",
       "view": "pc",
       "mode": "cutaway",
       "part": "gpu",
@@ -142,21 +119,40 @@
       "pcDrawCalls": null,
       "explodedLabels": [],
       "doc": "gpu",
-      "links": [
-        "Product page (nvidia.com)",
-        "User guide (nvidia.com)"
-      ],
       "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&mode=cutaway&part=gpu",
       "framed": {
         "scrollY": 0,
-        "canvasTop": 574.875,
-        "backVisible": true
+        "canvasTop": 562.875
+      }
+    },
+    {
+      "step": "pc-rear",
+      "viewport": "1440x900",
+      "file": "pc-rear-1440x900-chrome157-1be8b4e4.png",
+      "view": "pc",
+      "mode": "rear",
+      "part": null,
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": null,
+      "pcFrameMs": null,
+      "pcDrawCalls": null,
+      "explodedLabels": [],
+      "doc": null,
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&pcView=rear",
+      "framed": {
+        "scrollY": 0,
+        "canvasTop": 556.875
       }
     },
     {
       "step": "returned-room",
       "viewport": "1440x900",
-      "file": "returned-room-1440x900-chrome157-dee7aa91.png",
+      "file": "returned-room-1440x900-chrome157-1be8b4e4.png",
       "view": "room",
       "mode": "exterior",
       "part": null,
@@ -171,18 +167,16 @@
       "pcDrawCalls": null,
       "explodedLabels": [],
       "doc": null,
-      "links": [],
       "href": "http://127.0.0.1:3000/sensory-cortex/luma?select=pc-exterior",
       "framed": {
-        "scrollY": 462,
-        "canvasTop": -79,
-        "backVisible": false
+        "scrollY": 0,
+        "canvasTop": 383
       }
     },
     {
       "step": "room-overview",
       "viewport": "390x844",
-      "file": "room-overview-390x844-chrome157-dee7aa91.png",
+      "file": "room-overview-390x844-chrome157-1be8b4e4.png",
       "view": "room",
       "mode": "exterior",
       "part": null,
@@ -192,289 +186,27 @@
       "cameraSignalsVisible": false,
       "homeLinkVisible": false,
       "overflow": 0,
-      "stats": null,
+      "stats": {
+        "averageFrameMs": 562.400000000062,
+        "drawCalls": 1,
+        "view": "room",
+        "mode": "exterior",
+        "part": null
+      },
       "pcFrameMs": null,
       "pcDrawCalls": null,
       "explodedLabels": [],
       "doc": null,
-      "links": [],
       "href": "http://127.0.0.1:3000/sensory-cortex/luma",
       "framed": {
         "scrollY": 0,
-        "canvasTop": 417,
-        "backVisible": false
+        "canvasTop": 417
       }
     },
     {
       "step": "pc-selected-room",
       "viewport": "390x844",
-      "file": "pc-selected-room-390x844-chrome157-dee7aa91.png",
-      "view": "room",
-      "mode": "exterior",
-      "part": null,
-      "select": "pc-exterior",
-      "canvases": 2,
-      "experienceCanvases": 1,
-      "cameraSignalsVisible": false,
-      "homeLinkVisible": false,
-      "overflow": 0,
-      "stats": null,
-      "pcFrameMs": null,
-      "pcDrawCalls": null,
-      "explodedLabels": [],
-      "doc": null,
-      "links": [],
-      "href": "http://127.0.0.1:3000/sensory-cortex/luma?select=pc-exterior",
-      "framed": {
-        "scrollY": 0,
-        "canvasTop": 417,
-        "backVisible": false
-      }
-    },
-    {
-      "step": "pc-exterior",
-      "viewport": "390x844",
-      "file": "pc-exterior-390x844-chrome157-dee7aa91.png",
-      "view": "pc",
-      "mode": "exterior",
-      "part": null,
-      "select": "pc-exterior",
-      "canvases": 2,
-      "experienceCanvases": 1,
-      "cameraSignalsVisible": false,
-      "homeLinkVisible": false,
-      "overflow": 0,
-      "stats": null,
-      "pcFrameMs": "91.46",
-      "pcDrawCalls": "47",
-      "explodedLabels": [],
-      "doc": null,
-      "links": [],
-      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc",
-      "framed": {
-        "scrollY": 0,
-        "canvasTop": 736.875,
-        "backVisible": true
-      }
-    },
-    {
-      "step": "exploded",
-      "viewport": "390x844",
-      "file": "exploded-390x844-chrome157-dee7aa91.png",
-      "view": "pc",
-      "mode": "exploded",
-      "part": null,
-      "select": "pc-exterior",
-      "canvases": 2,
-      "experienceCanvases": 1,
-      "cameraSignalsVisible": false,
-      "homeLinkVisible": false,
-      "overflow": 0,
-      "stats": null,
-      "pcFrameMs": "79.23",
-      "pcDrawCalls": "48",
-      "explodedLabels": [],
-      "doc": null,
-      "links": [],
-      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&mode=exploded",
-      "framed": {
-        "scrollY": 0,
-        "canvasTop": 736.875,
-        "backVisible": true
-      }
-    },
-    {
-      "step": "component-doc",
-      "viewport": "390x844",
-      "file": "component-doc-390x844-chrome157-dee7aa91.png",
-      "view": "pc",
-      "mode": "cutaway",
-      "part": "gpu",
-      "select": "pc-exterior",
-      "canvases": 2,
-      "experienceCanvases": 1,
-      "cameraSignalsVisible": false,
-      "homeLinkVisible": false,
-      "overflow": 0,
-      "stats": null,
-      "pcFrameMs": "177.30",
-      "pcDrawCalls": "44",
-      "explodedLabels": [],
-      "doc": "gpu",
-      "links": [
-        "Product page (nvidia.com)",
-        "User guide (nvidia.com)"
-      ],
-      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&mode=cutaway&part=gpu",
-      "framed": {
-        "scrollY": 0,
-        "canvasTop": 770.875,
-        "backVisible": true
-      }
-    },
-    {
-      "step": "returned-room",
-      "viewport": "390x844",
-      "file": "returned-room-390x844-chrome157-dee7aa91.png",
-      "view": "room",
-      "mode": "exterior",
-      "part": null,
-      "select": "pc-exterior",
-      "canvases": 2,
-      "experienceCanvases": 1,
-      "cameraSignalsVisible": false,
-      "homeLinkVisible": false,
-      "overflow": 0,
-      "stats": null,
-      "pcFrameMs": null,
-      "pcDrawCalls": null,
-      "explodedLabels": [],
-      "doc": null,
-      "links": [],
-      "href": "http://127.0.0.1:3000/sensory-cortex/luma?select=pc-exterior",
-      "framed": {
-        "scrollY": 658,
-        "canvasTop": -241,
-        "backVisible": false
-      }
-    },
-    {
-      "step": "room-overview",
-      "viewport": "320x640",
-      "file": "room-overview-320x640-chrome157-dee7aa91.png",
-      "view": "room",
-      "mode": "exterior",
-      "part": null,
-      "select": null,
-      "canvases": 2,
-      "experienceCanvases": 1,
-      "cameraSignalsVisible": false,
-      "homeLinkVisible": false,
-      "overflow": 0,
-      "stats": null,
-      "pcFrameMs": null,
-      "pcDrawCalls": null,
-      "explodedLabels": [],
-      "doc": null,
-      "links": [],
-      "href": "http://127.0.0.1:3000/sensory-cortex/luma",
-      "framed": {
-        "scrollY": 0,
-        "canvasTop": 441,
-        "backVisible": false
-      }
-    },
-    {
-      "step": "pc-selected-room",
-      "viewport": "320x640",
-      "file": "pc-selected-room-320x640-chrome157-dee7aa91.png",
-      "view": "room",
-      "mode": "exterior",
-      "part": null,
-      "select": "pc-exterior",
-      "canvases": 2,
-      "experienceCanvases": 1,
-      "cameraSignalsVisible": false,
-      "homeLinkVisible": false,
-      "overflow": 0,
-      "stats": null,
-      "pcFrameMs": null,
-      "pcDrawCalls": null,
-      "explodedLabels": [],
-      "doc": null,
-      "links": [],
-      "href": "http://127.0.0.1:3000/sensory-cortex/luma?select=pc-exterior",
-      "framed": {
-        "scrollY": 0,
-        "canvasTop": 441,
-        "backVisible": false
-      }
-    },
-    {
-      "step": "pc-exterior",
-      "viewport": "320x640",
-      "file": "pc-exterior-320x640-chrome157-dee7aa91.png",
-      "view": "pc",
-      "mode": "exterior",
-      "part": null,
-      "select": "pc-exterior",
-      "canvases": 2,
-      "experienceCanvases": 1,
-      "cameraSignalsVisible": false,
-      "homeLinkVisible": false,
-      "overflow": 0,
-      "stats": null,
-      "pcFrameMs": "17.48",
-      "pcDrawCalls": "47",
-      "explodedLabels": [],
-      "doc": null,
-      "links": [],
-      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc",
-      "framed": {
-        "scrollY": 0,
-        "canvasTop": 834.875,
-        "backVisible": true
-      }
-    },
-    {
-      "step": "exploded",
-      "viewport": "320x640",
-      "file": "exploded-320x640-chrome157-dee7aa91.png",
-      "view": "pc",
-      "mode": "exploded",
-      "part": null,
-      "select": "pc-exterior",
-      "canvases": 2,
-      "experienceCanvases": 1,
-      "cameraSignalsVisible": false,
-      "homeLinkVisible": false,
-      "overflow": 0,
-      "stats": null,
-      "pcFrameMs": "16.64",
-      "pcDrawCalls": "48",
-      "explodedLabels": [],
-      "doc": null,
-      "links": [],
-      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&mode=exploded",
-      "framed": {
-        "scrollY": 0,
-        "canvasTop": 834.875,
-        "backVisible": true
-      }
-    },
-    {
-      "step": "component-doc",
-      "viewport": "320x640",
-      "file": "component-doc-320x640-chrome157-dee7aa91.png",
-      "view": "pc",
-      "mode": "cutaway",
-      "part": "gpu",
-      "select": "pc-exterior",
-      "canvases": 2,
-      "experienceCanvases": 1,
-      "cameraSignalsVisible": false,
-      "homeLinkVisible": false,
-      "overflow": 0,
-      "stats": null,
-      "pcFrameMs": "724.96",
-      "pcDrawCalls": "93",
-      "explodedLabels": [],
-      "doc": "gpu",
-      "links": [
-        "Product page (nvidia.com)",
-        "User guide (nvidia.com)"
-      ],
-      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&mode=cutaway&part=gpu",
-      "framed": {
-        "scrollY": 0,
-        "canvasTop": 868.875,
-        "backVisible": true
-      }
-    },
-    {
-      "step": "returned-room",
-      "viewport": "320x640",
-      "file": "returned-room-320x640-chrome157-dee7aa91.png",
+      "file": "pc-selected-room-390x844-chrome157-1be8b4e4.png",
       "view": "room",
       "mode": "exterior",
       "part": null,
@@ -485,8 +217,8 @@
       "homeLinkVisible": false,
       "overflow": 0,
       "stats": {
-        "averageFrameMs": 607.0499999999689,
-        "drawCalls": 109,
+        "averageFrameMs": 535.4833333333954,
+        "drawCalls": 1,
         "view": "room",
         "mode": "exterior",
         "part": null
@@ -495,12 +227,322 @@
       "pcDrawCalls": null,
       "explodedLabels": [],
       "doc": null,
-      "links": [],
       "href": "http://127.0.0.1:3000/sensory-cortex/luma?select=pc-exterior",
       "framed": {
-        "scrollY": 756,
-        "canvasTop": -315,
-        "backVisible": false
+        "scrollY": 0,
+        "canvasTop": 417
+      }
+    },
+    {
+      "step": "pc-exterior",
+      "viewport": "390x844",
+      "file": "pc-exterior-390x844-chrome157-1be8b4e4.png",
+      "view": "pc",
+      "mode": "exterior",
+      "part": null,
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": null,
+      "pcFrameMs": "45.34",
+      "pcDrawCalls": "47",
+      "explodedLabels": [],
+      "doc": null,
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc",
+      "framed": {
+        "scrollY": 336,
+        "canvasTop": 308.875
+      }
+    },
+    {
+      "step": "exploded",
+      "viewport": "390x844",
+      "file": "exploded-390x844-chrome157-1be8b4e4.png",
+      "view": "pc",
+      "mode": "exploded",
+      "part": null,
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": null,
+      "pcFrameMs": "58.96",
+      "pcDrawCalls": "48",
+      "explodedLabels": [],
+      "doc": null,
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&mode=exploded",
+      "framed": {
+        "scrollY": 336,
+        "canvasTop": 308.875
+      }
+    },
+    {
+      "step": "component-doc",
+      "viewport": "390x844",
+      "file": "component-doc-390x844-chrome157-1be8b4e4.png",
+      "view": "pc",
+      "mode": "cutaway",
+      "part": "gpu",
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": null,
+      "pcFrameMs": "89.22",
+      "pcDrawCalls": "44",
+      "explodedLabels": [],
+      "doc": "gpu",
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&mode=cutaway&part=gpu",
+      "framed": {
+        "scrollY": 370,
+        "canvasTop": 308.875
+      }
+    },
+    {
+      "step": "pc-rear",
+      "viewport": "390x844",
+      "file": "pc-rear-390x844-chrome157-1be8b4e4.png",
+      "view": "pc",
+      "mode": "rear",
+      "part": null,
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": null,
+      "pcFrameMs": "89.50",
+      "pcDrawCalls": "56",
+      "explodedLabels": [],
+      "doc": null,
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&pcView=rear",
+      "framed": {
+        "scrollY": 336,
+        "canvasTop": 336.875
+      }
+    },
+    {
+      "step": "returned-room",
+      "viewport": "390x844",
+      "file": "returned-room-390x844-chrome157-1be8b4e4.png",
+      "view": "room",
+      "mode": "exterior",
+      "part": null,
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": {
+        "averageFrameMs": 636.9166666666666,
+        "drawCalls": 1,
+        "view": "room",
+        "mode": "exterior",
+        "part": null
+      },
+      "pcFrameMs": null,
+      "pcDrawCalls": null,
+      "explodedLabels": [],
+      "doc": null,
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?select=pc-exterior",
+      "framed": {
+        "scrollY": 0,
+        "canvasTop": 417
+      }
+    },
+    {
+      "step": "room-overview",
+      "viewport": "320x640",
+      "file": "room-overview-320x640-chrome157-1be8b4e4.png",
+      "view": "room",
+      "mode": "exterior",
+      "part": null,
+      "select": null,
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": {
+        "averageFrameMs": 462.575000000031,
+        "drawCalls": 108,
+        "view": "room",
+        "mode": "exterior",
+        "part": null
+      },
+      "pcFrameMs": null,
+      "pcDrawCalls": null,
+      "explodedLabels": [],
+      "doc": null,
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma",
+      "framed": {
+        "scrollY": 0,
+        "canvasTop": 441
+      }
+    },
+    {
+      "step": "pc-selected-room",
+      "viewport": "320x640",
+      "file": "pc-selected-room-320x640-chrome157-1be8b4e4.png",
+      "view": "room",
+      "mode": "exterior",
+      "part": null,
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": {
+        "averageFrameMs": 293.2416666666977,
+        "drawCalls": 63,
+        "view": "room",
+        "mode": "exterior",
+        "part": null
+      },
+      "pcFrameMs": null,
+      "pcDrawCalls": null,
+      "explodedLabels": [],
+      "doc": null,
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?select=pc-exterior",
+      "framed": {
+        "scrollY": 0,
+        "canvasTop": 441
+      }
+    },
+    {
+      "step": "pc-exterior",
+      "viewport": "320x640",
+      "file": "pc-exterior-320x640-chrome157-1be8b4e4.png",
+      "view": "pc",
+      "mode": "exterior",
+      "part": null,
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": null,
+      "pcFrameMs": "44.77",
+      "pcDrawCalls": "47",
+      "explodedLabels": [],
+      "doc": null,
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc",
+      "framed": {
+        "scrollY": 360,
+        "canvasTop": 340.875
+      }
+    },
+    {
+      "step": "exploded",
+      "viewport": "320x640",
+      "file": "exploded-320x640-chrome157-1be8b4e4.png",
+      "view": "pc",
+      "mode": "exploded",
+      "part": null,
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": null,
+      "pcFrameMs": "48.95",
+      "pcDrawCalls": "48",
+      "explodedLabels": [],
+      "doc": null,
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&mode=exploded",
+      "framed": {
+        "scrollY": 360,
+        "canvasTop": 340.875
+      }
+    },
+    {
+      "step": "component-doc",
+      "viewport": "320x640",
+      "file": "component-doc-320x640-chrome157-1be8b4e4.png",
+      "view": "pc",
+      "mode": "cutaway",
+      "part": "gpu",
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": null,
+      "pcFrameMs": "47.32",
+      "pcDrawCalls": "44",
+      "explodedLabels": [],
+      "doc": "gpu",
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&mode=cutaway&part=gpu",
+      "framed": {
+        "scrollY": 394,
+        "canvasTop": 340.875
+      }
+    },
+    {
+      "step": "pc-rear",
+      "viewport": "320x640",
+      "file": "pc-rear-320x640-chrome157-1be8b4e4.png",
+      "view": "pc",
+      "mode": "rear",
+      "part": null,
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": null,
+      "pcFrameMs": "58.91",
+      "pcDrawCalls": "56",
+      "explodedLabels": [],
+      "doc": null,
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?view=pc&pcView=rear",
+      "framed": {
+        "scrollY": 360,
+        "canvasTop": 368.875
+      }
+    },
+    {
+      "step": "returned-room",
+      "viewport": "320x640",
+      "file": "returned-room-320x640-chrome157-1be8b4e4.png",
+      "view": "room",
+      "mode": "exterior",
+      "part": null,
+      "select": "pc-exterior",
+      "canvases": 2,
+      "experienceCanvases": 1,
+      "cameraSignalsVisible": false,
+      "homeLinkVisible": false,
+      "overflow": 0,
+      "stats": {
+        "averageFrameMs": 218.32500000003105,
+        "drawCalls": 63,
+        "view": "room",
+        "mode": "exterior",
+        "part": null
+      },
+      "pcFrameMs": null,
+      "pcDrawCalls": null,
+      "explodedLabels": [],
+      "doc": null,
+      "href": "http://127.0.0.1:3000/sensory-cortex/luma?select=pc-exterior",
+      "framed": {
+        "scrollY": 0,
+        "canvasTop": 441
       }
     }
   ]

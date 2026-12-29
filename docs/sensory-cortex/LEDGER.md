@@ -223,7 +223,7 @@ Build artifacts observed after the successful retry:
 - `.next/server/app/sensory-cortex/luma/dev/pc/page.js` exists, and `pc.html` was not present. That harness also reads `searchParams`
 - `.next/server/app/photography.html`, `rotation.html`, and `perceptual-cortex.html` exist
 
-Browser: Chrome 157 headless, SwiftShader. The labeled capture set in `docs/sensory-cortex/artifacts/lu-03/` is still the `dee7aa91` pass. Desktop 1440×900 frame time was NOT MEASURED. Narrow SwiftShader samples are in `CAPTURES.md`.
+Browser: Chrome 157 headless, SwiftShader. Captures and the flow notes are in `docs/sensory-cortex/artifacts/lu-03/`, labeled `1be8b4e4`. Desktop 1440×900 frame time was NOT MEASURED. Narrow SwiftShader samples are in `CAPTURES.md`.
 
 Not run, and not claimed: `npm run check:bundle`, WebKit, a physical GPU, merge to the foundation branch, or a production deploy.
 
