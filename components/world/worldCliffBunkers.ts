@@ -614,11 +614,9 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     }
     const segments = new THREE.InstancedMesh(vineSegGeo, vineMat, VINE_SEGMENTS);
     segments.name = "bunker-vine-" + b.id;
-    segments.frustumCulled = false;
     exterior.add(segments);
     const leaves = new THREE.InstancedMesh(leafGeo, leafMat, VINE_LEAVES);
     leaves.name = "bunker-vine-leaves-" + b.id;
-    leaves.frustumCulled = false;
     exterior.add(leaves);
     vines.set(b.id, {rig, segments, leaves, hand: null, tail: null,
       releasedAt: -Infinity, releaseFrom: null, phase: b.z});
@@ -1070,6 +1068,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       v.segments.setMatrixAt(i, vM);
     }
     v.segments.instanceMatrix.needsUpdate = true;
+    v.segments.computeBoundingSphere();
     for (let i = 0; i < VINE_LEAVES; i++) {
       const t = (i + .5) / VINE_LEAVES;
       const idx = Math.min(VINE_SEGMENTS, Math.floor(t * VINE_SEGMENTS));
@@ -1082,6 +1081,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       v.leaves.setMatrixAt(i, vM);
     }
     v.leaves.instanceMatrix.needsUpdate = true;
+    v.leaves.computeBoundingSphere();
   }
   return {
     root, targets,

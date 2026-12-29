@@ -3830,20 +3830,24 @@ export function createWorld(
   materials.add(shadowMaterial);
   const contactGeometry = geo(new THREE.CircleGeometry(1, 16));
   contactGeometry.rotateX(-Math.PI / 2);
-  const explorerContact = mesh(
-    contactGeometry,
-    shadowMaterial,
-    [0, 0, 0],
-    [0.5, 1, 0.4],
-  );
-  explorerContact.castShadow = false;
-  const dogContact = mesh(
-    contactGeometry,
-    shadowMaterial,
-    [0, 0, 0],
-    [0.5, 1, 0.85],
-  );
-  dogContact.castShadow = false;
+  // One instanced draw covers both character contact shadows.
+  const contactShadows = new THREE.InstancedMesh(contactGeometry, shadowMaterial, 2);
+  contactShadows.name = "character-contact-shadows";
+  contactShadows.castShadow = false;
+  contactShadows.frustumCulled = false;
+  scene.add(contactShadows);
+  const contactPose = new THREE.Object3D();
+  const placeContactShadow = (index: number, x: number, y: number, z: number, sx: number, sz: number, visible: boolean) => {
+    contactPose.position.set(x, y, z);
+    contactPose.scale.set(visible ? sx : 0, 1, visible ? sz : 0);
+    contactPose.rotation.set(0, 0, 0);
+    contactPose.updateMatrix();
+    contactShadows.setMatrixAt(index, contactPose.matrix);
+  };
+  placeContactShadow(0, 0, 0, 0, 0.5, 0.4, false);
+  placeContactShadow(1, 0, 0, 0, 0.5, 0.85, false);
+  contactShadows.instanceMatrix.needsUpdate = true;
+  let dogContactVisible = true;
   // A submerged camera is separated from upland scenery by the water
   // surface. Cull ONLY static meshes whose entire world-space bounds sit
   // above that surface. Fog alone does not prevent GPU draw submissions.
@@ -3853,7 +3857,7 @@ export function createWorld(
     ground,shoreGround,water,tides,shoreFoam,northWetSand,northFoamSeam,
     skimSurf.root,
     ...skimProps,...skimTails,
-    grassMesh,markerHitMesh,explorerContact,dogContact,
+    grassMesh,markerHitMesh,contactShadows,
     critterBodies,critterHeads,critterEars,critterEyes,critterMuzzles,
     critterBeaks,critterLegs,critterPlumes,critterThinTails,
   ]);
@@ -7656,13 +7660,17 @@ export function createWorld(
     canvas.dataset.dogMaxAcceleration = dogMaxAcceleration.toFixed(3);
     canvas.dataset.dogTargetSwitches = String(dogTargetSwitches);
 
-    explorerContact.visible = aquatic === "land"&&!skateLoopRide&&!skateTunnelRide;
-    explorerContact.position.set(
+    const explorerShadowVisible = aquatic === "land"&&!skateLoopRide&&!skateTunnelRide;
+    placeContactShadow(
+      0,
       explorer.position.x,
       aquatic === "land" ? supportHeight(player) + 0.04 : SEA_SURFACE,
       explorer.position.z,
+      0.5,
+      0.4,
+      explorerShadowVisible,
     );
-    dogContact.position.set(dog.x, shastaSupport(dog) + 0.04, dog.z);
+    contactShadows.instanceMatrix.needsUpdate = true;
 
     // Simple straight legs, deliberately no inverse kinematics or knee
     // articulation. Each paw follows its own lightly filtered terrain
@@ -8073,7 +8081,7 @@ export function createWorld(
     // in South Shore; other land/coastal presence behavior is unchanged.
     const dogCanAttend=!underwater&&currentWaterZone!=="south-channel";
     shasta.visible=dogCanAttend;
-    dogContact.visible=dogCanAttend;
+    dogContactVisible=dogCanAttend;
     waterMaterial.opacity = underwater ? 0.48 : aquatic === "surface" ? 0.58 : 0.76;
     const underwaterColor =
       currentWaterZone === "south-channel" ? "#145c7a" :
@@ -8423,6 +8431,8 @@ export function createWorld(
     canvas.dataset.hiddenGalleryHdFade=hiddenShrineGallery.transitionOpacity(focusedPhotoId).toFixed(2);
     hiddenShrineGallery.interior.visible=galleryPhase!=="outside";
     applyLensView();
+    placeContactShadow(1, dog.x, shastaSupport(dog) + 0.04, dog.z, 0.5, 0.85, dogContactVisible);
+    contactShadows.instanceMatrix.needsUpdate = true;
     phaseEnd("environment");
     if(renderAudit)renderSubmissions.clear();
     renderer.render(scene, camera);
