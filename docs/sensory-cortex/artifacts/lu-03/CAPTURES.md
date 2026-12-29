@@ -1,6 +1,8 @@
 # LU-03 captures
 
-SHA for the labeled screenshots: `fb9f799af4eb6a4e40f0b27d8d18299f57d0c024`
+SHA for the latest cutaway and component-doc screenshots: `1f3bca9a4f47a00dde7364d5d66ec7c77e0e30a8`
+
+Earlier exterior, rear, and contact-sheet captures remain labeled `fb9f799a`.
 
 Browser: Chrome/157.0.8103.50, HeadlessChrome, SwiftShader/ANGLE. These are software-WebGL captures, not a discrete GPU measurement.
 
@@ -8,7 +10,12 @@ Each filename includes the step, viewport, browser, and short SHA. A label bar i
 
 ## Steps
 
-At 1440×900, 390×844, and 320×640:
+At 1440×900, 390×844, and 320×640, the latest recapture is:
+
+- `pc-cutaway-*-chrome157-1f3bca9a.png` and `pc-cutaway-*-exhibit-chrome157-1f3bca9a.png`
+- `component-doc-*-chrome157-1f3bca9a.png` and `component-doc-*-exhibit-chrome157-1f3bca9a.png`, with the Lian Li cable selected
+
+The earlier full set remains:
 
 - `pc-exterior-*-chrome157-fb9f799a.png`
 - `pc-cutaway-*-chrome157-fb9f799a.png`
