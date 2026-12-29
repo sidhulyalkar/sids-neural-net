@@ -1,6 +1,6 @@
 {
   "task": "LU-03",
-  "sha": "33578d21072ada1b0f3921d5910557413c274fc6",
+  "sha": "fb9f799af4eb6a4e40f0b27d8d18299f57d0c024",
   "browser": "Chrome/157.0.8103.50",
   "renderer": "headless Chrome SwiftShader/ANGLE. Not a discrete GPU measurement.",
   "server": "next start",
@@ -8,17 +8,17 @@
   "frameTime": "NOT MEASURED",
   "rearFill": {
     "desktop1440": {
-      "width": 0.72,
+      "width": 0.71,
       "height": 0.71,
-      "note": "Case and tray bounds on the canvas, measured on the same framing before this production capture."
+      "note": "Case and tray bounds on the canvas, measured on the same framing used for this production capture."
     },
     "mobile390": {
-      "width": 0.72,
-      "height": 0.48,
+      "width": 0.74,
+      "height": 0.47,
       "note": "Portrait canvas is taller than the tray, so width is the limiting dimension."
     },
     "mobile320": {
-      "width": 0.72,
+      "width": 0.74,
       "height": 0.5,
       "note": "Portrait canvas is taller than the tray, so width is the limiting dimension."
     }
@@ -27,7 +27,7 @@
     {
       "step": "pc-exterior",
       "viewport": "1440x900",
-      "file": "pc-exterior-1440x900-chrome157-33578d21.png",
+      "file": "pc-exterior-1440x900-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "exterior",
       "part": null,
@@ -43,7 +43,7 @@
     {
       "step": "pc-cutaway",
       "viewport": "1440x900",
-      "file": "pc-cutaway-1440x900-chrome157-33578d21.png",
+      "file": "pc-cutaway-1440x900-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "cutaway",
       "part": null,
@@ -59,7 +59,7 @@
     {
       "step": "pc-rear",
       "viewport": "1440x900",
-      "file": "pc-rear-1440x900-chrome157-33578d21.png",
+      "file": "pc-rear-1440x900-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "rear",
       "part": null,
@@ -75,7 +75,7 @@
     {
       "step": "component-doc",
       "viewport": "1440x900",
-      "file": "component-doc-1440x900-chrome157-33578d21.png",
+      "file": "component-doc-1440x900-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "cutaway",
       "part": "rgb-cables",
@@ -91,7 +91,7 @@
     {
       "step": "pc-exterior",
       "viewport": "390x844",
-      "file": "pc-exterior-390x844-chrome157-33578d21.png",
+      "file": "pc-exterior-390x844-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "exterior",
       "part": null,
@@ -107,7 +107,7 @@
     {
       "step": "pc-cutaway",
       "viewport": "390x844",
-      "file": "pc-cutaway-390x844-chrome157-33578d21.png",
+      "file": "pc-cutaway-390x844-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "cutaway",
       "part": null,
@@ -123,7 +123,7 @@
     {
       "step": "pc-rear",
       "viewport": "390x844",
-      "file": "pc-rear-390x844-chrome157-33578d21.png",
+      "file": "pc-rear-390x844-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "rear",
       "part": null,
@@ -139,7 +139,7 @@
     {
       "step": "component-doc",
       "viewport": "390x844",
-      "file": "component-doc-390x844-chrome157-33578d21.png",
+      "file": "component-doc-390x844-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "cutaway",
       "part": "rgb-cables",
@@ -155,7 +155,7 @@
     {
       "step": "pc-exterior",
       "viewport": "320x640",
-      "file": "pc-exterior-320x640-chrome157-33578d21.png",
+      "file": "pc-exterior-320x640-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "exterior",
       "part": null,
@@ -171,7 +171,7 @@
     {
       "step": "pc-cutaway",
       "viewport": "320x640",
-      "file": "pc-cutaway-320x640-chrome157-33578d21.png",
+      "file": "pc-cutaway-320x640-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "cutaway",
       "part": null,
@@ -187,7 +187,7 @@
     {
       "step": "pc-rear",
       "viewport": "320x640",
-      "file": "pc-rear-320x640-chrome157-33578d21.png",
+      "file": "pc-rear-320x640-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "rear",
       "part": null,
@@ -203,7 +203,7 @@
     {
       "step": "component-doc",
       "viewport": "320x640",
-      "file": "component-doc-320x640-chrome157-33578d21.png",
+      "file": "component-doc-320x640-chrome157-fb9f799a.png",
       "view": "pc",
       "mode": "cutaway",
       "part": "rgb-cables",

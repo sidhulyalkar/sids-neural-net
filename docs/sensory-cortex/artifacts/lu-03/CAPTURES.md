@@ -1,6 +1,6 @@
 # LU-03 captures
 
-SHA for the labeled screenshots: `33578d21072ada1b0f3921d5910557413c274fc6`
+SHA for the labeled screenshots: `fb9f799af4eb6a4e40f0b27d8d18299f57d0c024`
 
 Browser: Chrome/157.0.8103.50, HeadlessChrome, SwiftShader/ANGLE. These are software-WebGL captures, not a discrete GPU measurement.
 
@@ -10,12 +10,12 @@ Each filename includes the step, viewport, browser, and short SHA. A label bar i
 
 At 1440×900, 390×844, and 320×640:
 
-- `pc-exterior-*-chrome157-33578d21.png`
-- `pc-cutaway-*-chrome157-33578d21.png`
-- `pc-rear-*-chrome157-33578d21.png`
-- `component-doc-*-chrome157-33578d21.png` with the Lian Li cable selected
+- `pc-exterior-*-chrome157-fb9f799a.png`
+- `pc-cutaway-*-chrome157-fb9f799a.png`
+- `pc-rear-*-chrome157-fb9f799a.png`
+- `component-doc-*-chrome157-fb9f799a.png` with the Lian Li cable selected
 
-Contact sheet: `contact-sheet-1440-chrome157-33578d21.png`
+Contact sheet: `contact-sheet-1440-chrome157-fb9f799a.png`
 
 The contact sheet fits each full capture into its cell. The individual files are the captures to review.
 
@@ -46,9 +46,9 @@ Recorded in `measurements.json`. SwiftShader only. This recapture did not record
 
 | Viewport | Rear tray fill |
 |---|---|
-| 1440×900 | about 72% of canvas width and 71% of canvas height |
-| 390×844 | about 72% of canvas width and 48% of canvas height |
-| 320×640 | about 72% of canvas width and 50% of canvas height |
+| 1440×900 | about 71% of canvas width and 71% of canvas height |
+| 390×844 | about 74% of canvas width and 47% of canvas height |
+| 320×640 | about 74% of canvas width and 50% of canvas height |
 
 On the portrait canvases the tray is wider than it is tall relative to the canvas, so width is the limiting dimension. The whole tray stays in frame.
 
