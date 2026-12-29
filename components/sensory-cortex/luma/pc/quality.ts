@@ -78,8 +78,8 @@ export function lightRig(tier: PcQualityTier, lighting: PcLighting, view: PcView
     {
       id: 'key',
       type: 'directional',
-      position: rear ? [2.6, 1.15, 0.35] : [1.8, 3.2, 2.1],
-      intensity: night ? 0.48 : rear ? 1.42 : 1.12,
+      position: rear ? [2.8, 0.95, 0.15] : [1.8, 3.2, 2.1],
+      intensity: night ? 0.48 : rear ? 1.7 : 1.12,
       color: night ? '#d5e2ff' : '#fff6ea',
       shadow: false,
     },

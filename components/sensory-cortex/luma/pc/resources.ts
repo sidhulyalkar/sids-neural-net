@@ -36,7 +36,7 @@ function paintTray(): HTMLCanvasElement {
   canvas.height = 512;
   const context = canvas.getContext('2d');
   if (!context) return canvas;
-  context.fillStyle = '#4a525a';
+  context.fillStyle = '#8d969e';
   context.fillRect(0, 0, canvas.width, canvas.height);
   for (let y = 0; y < canvas.height; y += 3) {
     const shade = 68 + ((y * 17) % 16);
@@ -260,9 +260,9 @@ export function createPcResources(_tier: PcQualityTier): PcResources {
   trayMap.anisotropy = 4;
   const trayPanel = bag.add(new MeshStandardMaterial({
     map: trayMap,
-    color: '#b7c0c8',
-    roughness: 0.58,
-    metalness: 0.32,
+    color: '#d5dde4',
+    roughness: 0.62,
+    metalness: 0.28,
   }));
 
   const box = bag.add(new BoxGeometry(1, 1, 1));

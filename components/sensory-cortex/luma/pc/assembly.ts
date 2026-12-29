@@ -459,12 +459,15 @@ function pushRearRouting(nodes: PcNode[], present: Set<string>, W: number, H: nu
       meshId: bundle.id,
       catalogId: bundle.catalogId,
       label: bundle.label,
-      callout: bundle.label,
-      hoverLabel: bundle.label,
-      materialId: bundle.id === 'rear-hub' ? 'pcb' : bundle.id.startsWith('rear-cutout') || bundle.id.startsWith('rear-grommet') || bundle.id === 'rear-drive-cage' ? 'gasket' : bundle.id === 'rear-channel' ? 'tray' : 'shell-edge',
+      callout: bundle.hitTarget === false ? null : bundle.label,
+      hoverLabel: bundle.hitTarget === false ? null : bundle.label,
+      kind: (bundle.kind as PcMeshKind | undefined) ?? 'box',
+      materialId: (bundle.materialId as PcMaterialId | undefined) ?? 'tray',
       positionM: bundle.positionM as Vec3,
+      rotationRad: (bundle.rotationRad as Vec3 | undefined) ?? [0, 0, 0],
       sizeM: bundle.sizeM as Vec3,
       rearOnly: true,
+      hitTarget: bundle.hitTarget !== false,
     });
   }
 }
@@ -643,14 +646,14 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     ribbon: true,
     hideInRear: true,
     cableSamplesM: polyline([
-      [0.07, 0.3, 0.04],
-      [0.01, 0.286, 0.01],
-      [-0.06, 0.292, -0.02],
-      [-0.098, 0.312, 0.0],
-      [-0.05, 0.33, 0.02],
-      [0.02, 0.334, 0.04],
-      [0.07, 0.326, 0.05],
-    ], 42),
+      [0.058, 0.332, 0.07],
+      [0.02, 0.352, 0.03],
+      [-0.028, 0.358, -0.01],
+      [-0.05, 0.336, -0.04],
+      [-0.03, 0.312, -0.05],
+      [0.012, 0.304, -0.02],
+      [0.062, 0.318, 0.02],
+    ], 48),
   });
   add(nodes, present, {
     meshId: 'rgb-cables-gpu',
@@ -668,12 +671,12 @@ function pushInterior(nodes: PcNode[], present: Set<string>, W: number, H: numbe
     ribbon: true,
     hideInRear: true,
     cableSamplesM: polyline([
-      [-0.018, 0.154, 0.028],
-      [-0.052, 0.166, 0.052],
-      [-0.058, 0.184, 0.078],
-      [-0.028, 0.198, 0.102],
-      [0.006, 0.208, 0.118],
-    ], 30),
+      [-0.05, 0.156, 0.08],
+      [-0.066, 0.172, 0.05],
+      [-0.062, 0.192, 0.02],
+      [-0.04, 0.21, 0.0],
+      [-0.012, 0.22, -0.01],
+    ], 36),
   });
   pushRearRouting(nodes, present, W, H, D);
 
@@ -836,7 +839,7 @@ export function boundsForView(assembly: PcAssembly, view: PcView): { min: Vec3; 
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];
   for (const entry of assembly.nodes) {
     if (!visibleInView(entry, view)) continue;
-    if (view === 'rear' && entry.meshId !== 'rear-tray-face' && !entry.rearOnly) continue;
+    if (view === 'rear' && entry.meshId !== 'rear-tray-face') continue;
     contribute(entry, view, min, max);
   }
   if (!Number.isFinite(min[0])) {
@@ -946,7 +949,7 @@ export function cameraForView(
     : view === 'exploded'
       ? (portrait ? 1.12 : 1.16)
       : view === 'rear'
-        ? (portrait ? 1.46 : 1.42)
+        ? (portrait ? 1.54 : 1.52)
         : view === 'cutaway'
           ? (portrait ? 1.34 : 1.28)
           : (portrait ? 1.5 : 1.26);

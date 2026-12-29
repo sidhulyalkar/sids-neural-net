@@ -209,7 +209,7 @@ function PcWorld(props: StageProps & { tier: PcQualityTier; pose: ReturnType<typ
           resources={resources}
           view={props.view}
           reducedMotion={props.reducedMotion}
-          rgbSimulation={props.rgbSimulation && !props.reducedMotion}
+          rgbSimulation={props.rgbSimulation}
           selected={props.selectedCatalogId === entry.catalogId}
           hovered={props.hoveredCatalogId === entry.catalogId}
           tier={props.tier}
@@ -245,7 +245,7 @@ function PcWorld(props: StageProps & { tier: PcQualityTier; pose: ReturnType<typ
       <FrameProbe quality={props.tier} onStats={props.onStats} />
       {bloomForTier(props.tier) === 'selective' ? (
         <EffectComposer multisampling={0} enableNormalPass={false}>
-          <Bloom luminanceThreshold={0.72} luminanceSmoothing={0.25} intensity={0.42} mipmapBlur radius={0.45} />
+          <Bloom luminanceThreshold={0.86} luminanceSmoothing={0.2} intensity={0.28} mipmapBlur radius={0.32} />
         </EffectComposer>
       ) : null}
     </>
@@ -663,7 +663,7 @@ function NodeBody({
       return (
         <CableTube
           samples={entry.cableSamplesM}
-          radius={Math.max(entry.cableWidthM, entry.cableThicknessM) * 0.5}
+          radius={Math.max(entry.cableWidthM, entry.cableThicknessM) * 0.52}
           highlighted={highlighted}
           {...(raycast ? { raycast } : {})}
           handlers={handlers}
@@ -762,19 +762,19 @@ function CableTube({
     return new TubeGeometry(curve, Math.max(24, samples.length), radius, 8, false);
   }, [radius, samples]);
   const material = useMemo(() => new MeshStandardMaterial({
-    color: '#9aa3ad',
-    roughness: 0.48,
-    metalness: 0.18,
-    emissive: '#d5dee8',
-    emissiveIntensity: 0.08,
+    color: '#4a5560',
+    roughness: 0.62,
+    metalness: 0.08,
+    emissive: '#8ea0b4',
+    emissiveIntensity: 0.04,
   }), []);
   useEffect(() => () => {
     geometry.dispose();
     material.dispose();
   }, [geometry, material]);
   useFrame(() => {
-    material.emissiveIntensity = highlighted ? 0.55 : 0.08;
-    material.color.set(highlighted ? '#e7eef6' : '#9aa3ad');
+    material.emissiveIntensity = highlighted ? 0.48 : 0.04;
+    material.color.set(highlighted ? '#d5dee8' : '#4a5560');
   });
   return <mesh geometry={geometry} material={material} {...(raycast ? { raycast } : {})} {...handlers} />;
 }
@@ -786,20 +786,17 @@ function cableAnchor(entry: PcNode): Vec3 | null {
 }
 
 function ribbonBasis(tangent: Vector3, face: number, side: Vector3, normal: Vector3) {
-  // Front ribbons face the exterior camera as well as the glass, so the wide face stays visible from the front-left.
-  if (face < 0) normal.set(-0.72, 0.16, 0.68);
-  else normal.set(face, 0, 0);
-  side.crossVectors(tangent, normal);
+  // Keep the wide face toward the glass. Do not flip the frame when the curve turns.
+  normal.set(face < 0 ? -0.58 : face, face < 0 ? 0.1 : 0, face < 0 ? 0.8 : 0);
+  normal.normalize();
+  side.crossVectors(normal, tangent);
   if (side.lengthSq() < 1e-6) {
-    side.set(0, 1, 0).cross(tangent);
+    side.crossVectors(new Vector3(0, 1, 0), tangent);
     if (side.lengthSq() < 1e-6) side.set(0, 0, 1);
   }
   side.normalize();
-  normal.crossVectors(side, tangent).normalize();
-  if (face < 0 ? normal.z < 0 : normal.x * face < 0) {
-    normal.negate();
-    side.negate();
-  }
+  if (side.y < 0) side.negate();
+  normal.crossVectors(tangent, side).normalize();
 }
 
 function CableRibbon({
@@ -833,8 +830,7 @@ function CableRibbon({
 }) {
   const segments = Math.max(1, samples.length - 1);
   const strands = Math.max(1, strandCount);
-  const backing = ribbon ? segments : 0;
-  const count = segments * strands + backing;
+  const count = segments * strands;
   const ref = useRef<InstancedMesh>(null);
   const flow = useMemo(() => ({ value: 0 }), []);
   const lit = useMemo(() => ({ value: 0 }), []);
@@ -842,13 +838,13 @@ function CableRibbon({
   const ribbonMaterial = useMemo(() => {
     if (!ribbon) return null;
     const next = new MeshStandardMaterial({
-      color: '#f7fbff',
-      roughness: 0.22,
+      color: '#f4f7fb',
+      roughness: 0.28,
       metalness: 0.02,
       transparent: false,
       opacity: 1,
       emissive: '#9ecbff',
-      emissiveIntensity: 0.35,
+      emissiveIntensity: 0.2,
       depthWrite: true,
     });
     next.onBeforeCompile = (shader) => {
@@ -861,13 +857,13 @@ function CableRibbon({
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uLit;\nuniform float uGlow;\nvarying float vAlong;\nvarying float vStrand;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          float wave = fract(vAlong * 1.55 - uTime * 0.26 + vStrand * 0.018);
+          float wave = fract(vAlong * 1.35 - uTime * 0.22 + vStrand * 0.012);
           vec3 rainbow = 0.5 + 0.5 * cos(6.28318 * (wave + vec3(0.0, 0.33, 0.67)));
-          vec3 idle = vec3(0.62, 0.66, 0.72);
+          rainbow = pow(rainbow, vec3(0.82));
+          vec3 idle = vec3(0.55, 0.58, 0.64);
           vec3 litColor = mix(idle, rainbow, uLit);
-          float sheath = step(vStrand, -0.5);
-          diffuseColor.rgb = mix(diffuseColor.rgb, litColor, 0.9);
-          totalEmissiveRadiance += litColor * (0.4 + uLit * (1.7 + uGlow * 0.6)) * mix(1.0, 0.55, sheath);
+          diffuseColor.rgb = litColor;
+          totalEmissiveRadiance += litColor * (0.45 + uLit * (1.55 + uGlow * 0.4));
         `);
     };
     next.customProgramCacheKey = () => 'strimer-ribbon';
@@ -897,15 +893,10 @@ function CableRibbon({
         strand[slot] = strands <= 1 ? 0 : strandIndex / (strands - 1);
       }
     }
-    for (let index = 0; index < backing; index += 1) {
-      const slot = strands * segments + index;
-      along[slot] = segments <= 1 ? 0 : index / (segments - 1);
-      strand[slot] = -1;
-    }
     next.setAttribute('aAlong', new InstancedBufferAttribute(along, 1));
     next.setAttribute('aStrand', new InstancedBufferAttribute(strand, 1));
     return next;
-  }, [backing, count, geometry, ribbon, segments, strands]);
+  }, [count, geometry, ribbon, segments, strands]);
   useEffect(() => () => {
     ribbonMaterial?.dispose();
     sleeveMaterial?.dispose();
@@ -934,14 +925,9 @@ function CableRibbon({
       } else {
         side.copy(carried).addScaledVector(tangent, -carried.dot(tangent));
         if (side.lengthSq() < 1e-6) ribbonBasis(tangent, face, side, normal);
-        else {
-          side.normalize();
-          normal.crossVectors(side, tangent).normalize();
-          if (face < 0 ? normal.z < 0 : normal.x * face < 0) {
-            normal.negate();
-            side.negate();
-          }
-        }
+        else side.normalize();
+        if (side.dot(carried) < 0) side.negate();
+        normal.crossVectors(tangent, side).normalize();
         carried.copy(side);
       }
       frames.push({
@@ -961,7 +947,7 @@ function CableRibbon({
       for (let index = 0; index < segments; index += 1) {
         const frame = frames[index];
         const slot = strandIndex * segments + index;
-        const strandWidth = ribbon ? (width / strands) * 0.86 : strands <= 1 ? width : Math.max(width * 0.55, thickness * 0.55);
+        const strandWidth = ribbon ? (width / strands) * 0.78 : strands <= 1 ? width : Math.max(width * 0.55, thickness * 0.55);
         const strandThick = ribbon ? thickness : strands <= 1 ? thickness : Math.max(thickness * 0.55, width * 0.55);
         scratchObject.position.set(
           frame.mid.x + frame.side.x * lateral + frame.normal.x * lift,
@@ -970,29 +956,13 @@ function CableRibbon({
         );
         basis.makeBasis(frame.side, frame.normal, frame.tangent);
         scratchObject.quaternion.setFromRotationMatrix(basis);
-        scratchObject.scale.set(strandWidth, strandThick, frame.length * 1.18);
+        scratchObject.scale.set(strandWidth, strandThick, frame.length * 1.45);
         scratchObject.updateMatrix();
         mesh.setMatrixAt(slot, scratchObject.matrix);
         if (!ribbon) {
           scratchColor.set(highlighted ? '#f4f7fb' : '#ffffff');
           mesh.setColorAt(slot, scratchColor);
         }
-      }
-    }
-    if (ribbon) {
-      for (let index = 0; index < segments; index += 1) {
-        const frame = frames[index];
-        const slot = strands * segments + index;
-        scratchObject.position.set(
-          frame.mid.x - frame.normal.x * thickness * 0.35,
-          frame.mid.y - frame.normal.y * thickness * 0.35,
-          frame.mid.z - frame.normal.z * thickness * 0.35,
-        );
-        basis.makeBasis(frame.side, frame.normal, frame.tangent);
-        scratchObject.quaternion.setFromRotationMatrix(basis);
-        scratchObject.scale.set(width, thickness * 0.55, frame.length * 1.2);
-        scratchObject.updateMatrix();
-        mesh.setMatrixAt(slot, scratchObject.matrix);
       }
     }
     mesh.count = count;
@@ -1006,7 +976,82 @@ function CableRibbon({
     if (sleeveMaterial) sleeveMaterial.emissiveIntensity = highlighted ? 0.42 : 0.04;
   });
   const drawMaterial = ribbonMaterial ?? sleeveMaterial ?? material;
-  return <instancedMesh ref={ref} args={[ribbonGeometry, drawMaterial, count]} dispose={null} {...(raycast ? { raycast } : {})} {...handlers} />;
+  return (
+    <group>
+      {ribbon ? (
+        <CableSheath samples={samples} width={width} thickness={thickness} face={face} geometry={geometry} />
+      ) : null}
+      <instancedMesh ref={ref} args={[ribbonGeometry, drawMaterial, count]} dispose={null} {...(raycast ? { raycast } : {})} {...handlers} />
+    </group>
+  );
+}
+
+function CableSheath({
+  samples,
+  width,
+  thickness,
+  face,
+  geometry,
+}: {
+  samples: Vec3[];
+  width: number;
+  thickness: number;
+  face: number;
+  geometry: PcResources['geometries']['box'];
+}) {
+  const segments = Math.max(1, samples.length - 1);
+  const ref = useRef<InstancedMesh>(null);
+  const material = useMemo(() => new MeshStandardMaterial({
+    color: '#12151a',
+    roughness: 0.35,
+    metalness: 0.04,
+    transparent: false,
+    opacity: 1,
+    depthWrite: true,
+  }), []);
+  useEffect(() => () => material.dispose(), [material]);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const tangent = new Vector3();
+    const side = new Vector3();
+    const normal = new Vector3();
+    const basis = new Matrix4();
+    const carried = new Vector3();
+    let hasCarry = false;
+    for (let index = 0; index < segments; index += 1) {
+      const a = samples[index];
+      const b = samples[Math.min(index + 1, samples.length - 1)];
+      tangent.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      const length = Math.max(tangent.length(), 0.001);
+      tangent.multiplyScalar(1 / length);
+      if (!hasCarry) {
+        ribbonBasis(tangent, face, side, normal);
+        carried.copy(side);
+        hasCarry = true;
+      } else {
+        side.copy(carried).addScaledVector(tangent, -carried.dot(tangent));
+        if (side.lengthSq() < 1e-6) ribbonBasis(tangent, face, side, normal);
+        else side.normalize();
+        if (side.dot(carried) < 0) side.negate();
+        normal.crossVectors(tangent, side).normalize();
+        carried.copy(side);
+      }
+      scratchObject.position.set(
+        (a[0] + b[0]) / 2 - normal.x * thickness * 0.55,
+        (a[1] + b[1]) / 2 - normal.y * thickness * 0.55,
+        (a[2] + b[2]) / 2 - normal.z * thickness * 0.55,
+      );
+      basis.makeBasis(side, normal, tangent);
+      scratchObject.quaternion.setFromRotationMatrix(basis);
+      scratchObject.scale.set(width * 1.06, thickness * 0.45, length * 1.45);
+      scratchObject.updateMatrix();
+      mesh.setMatrixAt(index, scratchObject.matrix);
+    }
+    mesh.count = segments;
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [face, samples, segments, thickness, width]);
+  return <instancedMesh ref={ref} args={[geometry, material, segments]} dispose={null} raycast={noopRaycast} />;
 }
 
 function Callout({ text, tone, offsetY, anchor }: { text: string; tone: 'placeholder' | 'schematic' | 'part'; offsetY: number; anchor?: Vec3 | null }) {
