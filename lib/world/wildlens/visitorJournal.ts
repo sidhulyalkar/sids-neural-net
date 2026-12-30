@@ -45,9 +45,16 @@ export function checkCapacity(existing: readonly JournalCapture[], capture: Jour
     throw new JournalError("full", "Journal is full. Export or delete photos before saving more.");
   }
 }
+/** Revalidate legacy discoveries for display. Stored IDs and exported bytes remain intact. */
+export function journalSightings(captures: readonly JournalCapture[], animals: readonly JournalAnimal[]) {
+  const habitats = new Map(animals.map(a => [a.id, a.regionIds]));
+  return captures.map(c => ({
+    ...c, animalIds: c.animalIds.filter(id => habitats.get(id)?.includes(c.regionId)),
+  }));
+}
 export function discoveryProgress(captures: readonly JournalCapture[], animals: readonly JournalAnimal[], regions: readonly JournalRegion[]) {
   const known = new Set(animals.map(a => a.id));
-  const photographed = new Set(captures.flatMap(c => c.animalIds).filter(id => known.has(id)));
+  const photographed = new Set(journalSightings(captures, animals).flatMap(c => c.animalIds));
   return {
     discovered: photographed.size, total: known.size,
     regions: regions.map(region => {
@@ -82,8 +89,14 @@ export class VisitorJournal {
   constructor(private readonly name = JOURNAL_DB, private readonly limits = JOURNAL_LIMITS) {}
   private open(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
-      if (typeof indexedDB === "undefined") { reject(new JournalError("unavailable", "Local photo storage is unavailable.")); return; }
-      const req = indexedDB.open(this.name, JOURNAL_VERSION);
+      let req: IDBOpenDBRequest;
+      try {
+        req = indexedDB.open(this.name, JOURNAL_VERSION);
+      } catch {
+        // Sandboxed or privacy-restricted browsers can throw on property access.
+        reject(new JournalError("unavailable", "Local photo storage is unavailable."));
+        return;
+      }
       let blocked = false;
       req.onblocked = () => { blocked = true; reject(new JournalError("unavailable", "Close other island tabs and retry.")); };
       req.onerror = () => reject(req.error);

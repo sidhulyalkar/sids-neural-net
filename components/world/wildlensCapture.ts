@@ -76,7 +76,9 @@ export function createWildLensCapture(options: CaptureOptions): CaptureControlle
         // default framebuffer can be discarded by the browser compositor.
         renderer.render(scene, camera);
         const source = renderer.domElement;
-        if (!source.width || !source.height || contextLost()) return { ok: false, code: 'context-lost' };
+        if (contextLost()) return { ok: false, code: 'context-lost' };
+        // A transient zero-size canvas during rotation can recover without reloading WebGL.
+        if (!source.width || !source.height) return { ok: false, code: 'encoding-failed' };
         const scale = Math.min(1, MAX_EDGE / Math.max(source.width, source.height));
         copy = document.createElement('canvas');
         copy.width = Math.max(1, Math.round(source.width * scale));

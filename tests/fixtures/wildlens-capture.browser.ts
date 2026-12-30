@@ -90,6 +90,33 @@ export async function runCaptureBrowserFixtures() {
     port.exit(); port.enter();
     const staleResult = await stale;
     check(!staleResult.ok && staleResult.code === 'cancelled', 'stale epoch returned result');
+    // The world invalidates the lens on a command such as fast travel.
+    const travel = port.capture(signal);
+    port.invalidate();
+    const interrupted = await travel;
+    check(!interrupted.ok && interrupted.code === 'cancelled', 'travel returned a stale photo');
+    check(port.enter().ok, 'could not reopen after travel');
+    const moving = port.capture(signal);
+    eligible = false;
+    const unavailableDuringEncode = await moving;
+    check(!unavailableDuringEncode.ok && unavailableDuringEncode.code === 'cancelled', 'lost eligibility committed');
+    eligible = true;
+    renderer.setSize(0, 0);
+    const empty = await port.capture(signal);
+    check(!empty.ok && empty.code === 'encoding-failed', 'resize incorrectly disabled the lens');
+    renderer.setSize(720, 1440);
+    camera.aspect = .5;
+    camera.updateProjectionMatrix();
+    const resized = await port.capture(signal);
+    check(resized.ok && resized.capture.animalIds.join() === 'american-pika', 'resize lost subject');
+    const portrait = await pixels(resized.capture.image);
+    check(portrait.width === 640 && portrait.height === 1280 && portrait.rgb[1] > 140, 'portrait resize stretched or lost subject');
+    material.colorWrite = false;
+    const hidden = await port.capture(signal);
+    check(hidden.ok && !hidden.capture.animalIds.length && (await pixels(hidden.capture.image)).rgb[1] < 60,
+      'depth-only mesh received credit or painted pixels');
+    material.colorWrite = true;
+    results.recovery = { travelCancelled:true, eligibilityCancelled:true, empty:empty.code, portrait, depthOnly:true };
     port.setZoom(2);
     port.exit(); port.exit();
     check(Number(camera.zoom) === 1.25, 'camera zoom not restored');

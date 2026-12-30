@@ -45,6 +45,12 @@ try {
   await page.waitForURL(base+'/world');
   await button('Explore world').waitFor();
   report.homepage = page.url();
+  await button('Explore world').click();
+  await page.waitForFunction(()=>Number(document.querySelector('canvas')?.dataset.drawCalls)>0);
+  await button('Open navigation menu').waitFor();
+  assert.equal(await page.getByRole('group',{name:'WildLens alpine pilot'}).count(),0);
+  await page.screenshot({path:out+'/opt-out.png'});
+  report.optOut = true;
   console.log(report.homepage);
   // WildLens is an explicit opt-in. Audit telemetry only reads the camera pose.
   await page.goto(base+'/world?wildlens=1&world-render-audit=1',{waitUntil:'domcontentloaded'});
@@ -97,6 +103,7 @@ try {
   const photos = journal.getByRole('listitem').filter({has: page.locator('time')});
   report.journal = await photos.locator('strong').allTextContents();
   console.log(report.journal);
+  assert.deepEqual([...report.journal].sort(), subjects.map(([,name])=>name || 'Unidentified wildlife').sort());
   for (const [id,name] of subjects) {
     const row = photos.filter({has:page.getByText(name || 'Unidentified wildlife',{exact:true})});
     await row.getByText(/Rainforest ·/).waitFor({timeout:10000});

@@ -58,7 +58,7 @@ export function visibleCaptureObservations(scene: THREE.Scene, camera: THREE.Per
   }).sort((a,b) => b.score-a.score || a.target.instanceId.localeCompare(b.target.instanceId)).slice(0, MAX_CANDIDATES);
   if (!bounds.length) return [];
   const ray = new THREE.Raycaster(); ray.layers.mask = camera.layers.mask;
-  ray.near = camera.near; ray.far = camera.far;
+  const forward = camera.getWorldDirection(new THREE.Vector3());
   // Borrow resources. Raycast a single instance, not every member of its batch.
   const proxy = new THREE.Mesh(bounds[0].mesh.geometry, bounds[0].mesh.material); proxy.matrixAutoUpdate = false;
   const observations: CaptureObservation[] = [];
@@ -67,6 +67,11 @@ export function visibleCaptureObservations(scene: THREE.Scene, camera: THREE.Per
       const ndc = sample.sphere.center.clone().project(camera);
       if (Math.abs(ndc.x)>1 || Math.abs(ndc.y)>1 || ndc.z < -1 || ndc.z > 1) continue;
       ray.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera);
+      // Camera planes measure forward depth. Raycaster clips along the ray.
+      const cosine = ray.ray.direction.dot(forward);
+      if (!(cosine > 0)) continue;
+      ray.near = camera.near / cosine;
+      ray.far = camera.far / cosine;
       const distance = sample.sphere.center.distanceTo(position) + sample.sphere.radius;
       const nearby = bounds.filter(p => ray.ray.intersectsSphere(p.sphere) && p.sphere.center.distanceTo(position)-p.sphere.radius <= distance);
       if (nearby.length > MAX_RAY_PARTS) continue;
@@ -83,7 +88,11 @@ export function visibleCaptureObservations(scene: THREE.Scene, camera: THREE.Per
         }
         for (const hit of hits) {
           const material=Array.isArray(part.mesh.material)?part.mesh.material[hit.face?.materialIndex??0]:part.mesh.material;
-          if(material?.visible&&material.opacity>0&&hit.distance < nearestDistance) { nearestDistance=hit.distance; nearest=part; }
+          if (!material?.visible || material.opacity <= 0 || hit.distance >= nearestDistance) continue;
+          // A depth-only surface can hide wildlife but never identify it.
+          if (!material.colorWrite && !material.depthWrite) continue;
+          nearestDistance = hit.distance;
+          nearest = material.colorWrite ? part : undefined;
         }
       }
       if (nearest && candidate.parts.includes(nearest)) {
