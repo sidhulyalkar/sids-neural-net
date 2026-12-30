@@ -96,7 +96,7 @@ export function createFieldEncounters(scene: T.Scene, seed = 0x51d) {
         mesh.rotation.y = t * 0.48;
         mesh.rotation.z = 0.09 * Math.sin(t * 1.6);
       } else {
-        mesh.rotation.y = site === 'grove' ? -0.4 : 0.34;
+        mesh.rotation.y = site === 'grove' ? 1.65 : 0.34;
       }
       mesh.scale.setScalar(1);
       if (!still) mesh.scale.y *= 1 + 0.014 * Math.sin(t * (flight ? 17 : 2.4));
