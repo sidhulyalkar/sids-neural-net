@@ -1,3 +1,4 @@
+import { wildAnimals } from '../src/data/wildAnimals';
 import { framedAnimalIds } from '../components/world/wildlensCapture';
 import { createHabitats } from '../components/world/worldHabitats';
 import { regionLanding, terrainHeight } from '../lib/world/model';
@@ -12,7 +13,7 @@ import { EAGLE_FEVER_COUNT, EAGLE_FEVER_COHORTS } from '../lib/world/rayFever';
 import { visibleCaptureObservations, type CaptureTarget } from '../components/world/wildlensVisibility';
 import { SOUTH_HABITATS } from '../lib/world/southCoastHabitats';
 import { WILDLENS_CAPTURE_CATALOG, WILDLENS_CAPTURE_REGIONS } from '../lib/world/wildlens/captureRoster';
-import { WILDLENS_INSTALLED_IDS } from '../src/data/wildlensInstalled';
+import { WILDLENS_INSTALLED_IDS, WILDLENS_RESIDENT_IDS } from '../src/data/wildlensInstalled';
 import { ilandAnimals } from '../src/data/ilandAnimals';
 import { buildComparisonManifest } from '../lib/world/wildlens/buildComparisonManifest';
 import { createArchiveIndex } from '../lib/world/wildlens/archive';
@@ -24,10 +25,10 @@ test('installed roster is unique, matches actual owner targets and excludes prop
   const forest=createHabitats(scene,[]);
   try{
     const targets=[...forest.captureTargets,...alpine.captureTargets,...south.captureTargets,...rays.captureTargets];
-    assert.deepEqual(WILDLENS_CAPTURE_CATALOG.map(a=>a.id),[...WILDLENS_INSTALLED_IDS]);
-    assert.deepEqual([...new Set(targets.map(t=>t.animalId))].sort(),[...WILDLENS_INSTALLED_IDS].sort());
+    assert.deepEqual(WILDLENS_CAPTURE_CATALOG.map(a=>a.id),WILDLENS_INSTALLED_IDS);
+    assert.deepEqual([...new Set(targets.map(t=>t.animalId))].sort(),[...WILDLENS_RESIDENT_IDS].sort());
     assert.equal(new Set(targets.map(t=>t.instanceId)).size,targets.length);
-    assert.equal(WILDLENS_CAPTURE_REGIONS.length,3);
+    assert.equal(WILDLENS_CAPTURE_REGIONS.length,9);
     assert.ok(ilandAnimals.find(a=>a.iland==='eagle-ray')?.wildlens);
     assert.ok(ilandAnimals.find(a=>a.iland==='sloth')?.wildlens);
     const expected=SOUTH_HABITATS.flatMap(p=>Array.from({length:p.population['sea-lion']??0},(_,i)=>p.id+':sea-lion:'+i));
@@ -46,7 +47,7 @@ test('installed roster is unique, matches actual owner targets and excludes prop
 });
 test('shared manifest contains registered archive photos and preserves sloth confidence',()=>{
   const manifest=buildComparisonManifest(WILDLENS_CAPTURE_CATALOG);
-  assert.deepEqual(manifest.animals.map(a=>a.id).sort(),['american-pika','california-sea-lion','scarlet-macaw','sloth']);
+  assert.deepEqual(manifest.animals.map(a=>a.id).sort(),wildAnimals.map(a=>a.id).sort());
   const evidence=resolveCaptureEvidence(['sloth'],WILDLENS_CAPTURE_CATALOG,createArchiveIndex())[0];
   assert.equal(evidence.archive?.confidence,'likely');
   assert.equal(evidence.relationship,'group');

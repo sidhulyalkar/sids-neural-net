@@ -98,6 +98,7 @@ import {restoreGallerySwimPose,type GallerySwimPose} from "@/lib/world/galleryRe
 import { createWorldPaperGallery } from "./worldPaperGallery";
 import { SHRINE_GALLERY, GALLERY_VIEWING, galleryConstrainMove, galleryStepWalk, galleryWalkable, shrineReachable, galleryPhotoSlots, galleryPhotoViewpoint, galleryFocusedViewpoint, galleryFocusedFov, galleryPhotoClearance, type GalleryPhase } from "@/lib/world/hiddenShrineGallery";
 import { nearbyUnderwaterTrident } from "@/lib/world/artifacts";
+import { createFieldEncounters } from "./fieldEncounters";
 import { createHabitats } from "./worldHabitats";
 import { createSkimWake } from "./worldSkimWake";
 import { createNorthShoreLife } from "./worldNorthShoreLife";
@@ -1468,6 +1469,7 @@ export function createWorld(
   ],false);
   const habitats = createHabitats(scene, obstacles);
   const alpineWildlife=createAlpineWildlife(scene);
+  const visitors=createFieldEncounters(scene);
   canvas.dataset.alpineWildlife=String(alpineWildlife.count);
   canvas.dataset.joshuaTrees=String(habitats.joshuaTreeCount);
   // Low rock clusters and climb ledges can obstruct a low camera even
@@ -8399,6 +8401,11 @@ export function createWorld(
     flyingBirds.update(bigAir,elapsed,reducedFlightMotion);
     canvas.dataset.bigAirBirdsFollowing=String(flyingBirds.active);
     habitats.update(player,elapsed);
+    visitors.update(player,dt,state.entered && state.activity==="run" && caveLayer==="surface" &&
+      galleryPhase==="outside" && !bunker && !jetSki && !jetChoosing && !nativeScooter &&
+      discGolf.phase==="off" && skimHeat.phase==="off" && bigAir.phase==="idle" &&
+      !climb && !grind && aquatic!=="surface", aquatic==="dive", lensActive, reducedFlightMotion);
+    if(renderAudit)canvas.dataset.fieldVisitor=visitors.captureTargets[0]?.animalId??"";
     alpineWildlife.update(player,aquatic==="land"&&caveLayer==="surface"&&galleryPhase==="outside",elapsed,reducedFlightMotion);
     shoreLife.update(elapsed,player);
     canvas.dataset.shoreLifeVisible=String(shoreLife.visible);
@@ -8536,7 +8543,10 @@ export function createWorld(
     }
   }
   const captureBridge = createWildLensCapture({ renderer, scene, camera,
-    targets: [...alpineWildlife.captureTargets, ...southEcology.captureTargets, ...rayPassage.captureTargets, ...habitats.captureTargets], catalog: WILDLENS_CAPTURE_CATALOG,
+    get targets() {
+      return [...alpineWildlife.captureTargets, ...southEcology.captureTargets, ...rayPassage.captureTargets,
+        ...habitats.captureTargets, ...visitors.captureTargets];
+    }, catalog: WILDLENS_CAPTURE_CATALOG,
     eligible: () => !disposed && !document.hidden && state.entered && !state.paused &&
       state.activity === "run" && caveLayer === "surface" && !bunker &&
       galleryPhase === "outside" && !nativeScooter && !jetSki && !jetChoosing &&
@@ -9102,6 +9112,7 @@ export function createWorld(
       technicalFeatures.dispose();
       sceneryCamera.restore();
       habitats.dispose();
+      visitors.dispose();
       alpineWildlife.dispose();
       reefGarden.dispose();
       marineSchools.dispose();

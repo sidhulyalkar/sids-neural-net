@@ -171,6 +171,14 @@ export function createPinnipedGeometry(kind:"harbor-seal"|"sea-lion") {
       [side*.07,-.02,-1.17],[1,1,1],new THREE.Euler(0,0,-side*Math.PI/2));
     add(new THREE.SphereGeometry(1,8,5),"#152222",[side*.17,.105,1.16],[.027,.027,.023]);
     add(new THREE.SphereGeometry(1,8,5),lion?"#ad9471":"#b6b7a6",[side*.07,-.035,1.34],[.087,.055,.075]);
+    if(lion)for(let i=0;i<4;i++){
+      const from=new THREE.Vector3(side*.112,-.03+i*.012,1.358);
+      const to=new THREE.Vector3(side*(.216+.011*i),-.061+i*.022,1.397-i*.022);
+      const d=to.clone().sub(from);
+      add(new THREE.CylinderGeometry(.0009,.003,d.length(),4),"#c9baa2",
+        from.lerp(to,.5).toArray(),[1,1,1],new THREE.Euler().setFromQuaternion(
+          new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())));
+    }
     if(lion)add(new THREE.SphereGeometry(1,8,5),c,[side*.23,.11,.86],[.046,.08,.035]);
   }
   add(new THREE.SphereGeometry(1,8,5),"#29312d",[0,.015,1.41],[.055,.035,.025]);

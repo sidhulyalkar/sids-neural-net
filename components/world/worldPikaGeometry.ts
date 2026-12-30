@@ -56,7 +56,9 @@ export function createPikaGeometry() {
     const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
     const pepper=Math.sin(x*173+y*91+z*137)*Math.cos(z*103-y*127);
     const dorsum=Math.max(0,Math.min(1,(y-.08)/.18));
-    const tone=1-.16*dorsum+.025*pepper;
+    // Gray saddle over warmer flanks and a pale throat, in the existing fur batch.
+    const throat=Math.max(0,1-Math.abs(z-.165)*11)*Math.max(0,1-Math.abs(y-.168)*16);
+    const tone=1-.23*dorsum+.068*pepper+.19*throat;
     colors.setXYZ(i,colors.getX(i)*tone,colors.getY(i)*tone,colors.getZ(i)*tone);
   }
   // Relative morphs: fixed soles; breath in trunk; head turns about neck base.

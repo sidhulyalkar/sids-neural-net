@@ -1,3 +1,4 @@
+import { FIELD_ANIMALS, FIELD_SITES, fieldId } from '../../lib/world/wildlens/fieldRoster';
 import { isWildLensInstalled } from './wildlensInstalled';
 
 /**
@@ -17,7 +18,7 @@ import { isWildLensInstalled } from './wildlensInstalled';
  * animal (any stingray, any sea turtle). Every id here is checked by tests on both sides.
  */
 
-export type IlandRegion = 'mountain' | 'rainforest' | 'lagoon' | 'coast' | 'north-shore' | 'south-shore';
+export type IlandRegion = 'grove' | 'desert' | 'waterfall' | 'canyon' | 'mountain' | 'rainforest' | 'lagoon' | 'coast' | 'north-shore' | 'south-shore';
 
 export type RealEncounter =
   | { kind: 'marine'; id: string } // a species in marineEncounters.ts, anchored /photography/marine#id
@@ -199,6 +200,13 @@ export function ilandFor(
   route: string | null = ILAND_ROUTE,
 ): (IlandAnimal & { href: string })[] {
   if (!route) return [];
+  // A specific rotating encounter takes precedence over a generic reef analogue.
+  const visitor = kind === 'wild' && FIELD_ANIMALS.find(a => a.id === id);
+  if (visitor) return [{
+    iland: fieldId(visitor), name: visitor.name, regions: [FIELD_SITES[visitor.site][0]],
+    relationship: visitor.confidence === 'group' ? 'group' : 'taxon',
+    real: [{ kind: 'wild', id }], wildlens: true, href: route + '?wildlens=1',
+  }];
   return ilandAnimals
     .filter((a) => a.real.some((r) => r.kind === kind && r.id === id))
     .map((a) => ({ ...a, href: a.wildlens ? `${route}?wildlens=1` : route }));

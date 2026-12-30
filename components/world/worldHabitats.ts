@@ -811,6 +811,15 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
       add(bodyBatch, sphere, "#f0e4c8", bx, by + 0.83, bz + 0.29, 0.15, 0.12, 0.042);
       add(bodyBatch, sphere, "#292b24", bx, by + 0.72, bz + 0.34, 0.105, 0.09, 0.12);
       for (const side of [-1, 1]) {
+        if (scarlet) {
+          // Overlapping yellow coverts and blue primaries on both folded wings.
+          for (let j=0;j<4;j++) {
+            add(bodyBatch,sphere,j<2?"#eaba47":"#2655a0",bx+side*(.253+.014*j),
+              by+.51-j*.077,bz-.077-j*.073,.055,.185,.082,.58,0,side*.07);
+          }
+          add(bodyBatch,sphere,"#efe1cb",bx+side*.173,by+.857,bz+.215,.045,.082,.095);
+          add(bodyBatch,sphere,"#262727",bx+side*.205,by+.864,bz+.237,.017,.018,.017);
+        }
         add(bodyBatch, birdWing, wing, bx + side * 0.25, by + 0.65, bz - 0.08,
           1, 0.68, 0.75, 0, 0, side * 0.08);
         add(bodyBatch, sphere, "#1d211d", bx + side * 0.105, by + 0.90, bz + 0.31, 0.020, 0.025, 0.017);
@@ -867,6 +876,13 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
         stem(bodyBatch,hair%2?"#b1aa95":"#c4bba5",start,
           V(start.x+.04,start.y-length,start.z+.04),.014);
       }
+      // Back guard hairs and the darker dorsal saddle remain visible from below.
+      add(bodyBatch,sphere,"#827e6d",bx-.22,sy+.022,bz-.234,.226,.402,.113,0,0,-.31);
+      for(let strand=0;strand<15;strand++){
+        const u=strand/14,ax=bx-.39+.32*u,ay=sy+.24-.043*(strand%4);
+        stem(bodyBatch,strand%2?"#9a937e":"#b6af96",V(ax,ay,bz-.294),
+          V(ax-.026,ay-.21-u*.047,bz-.346),.014);
+      }
       // Signature extended front arm reaches high around the trunk.
       stem(bodyBatch,"#a7a08b",V(bx+.06,sy+.30,bz),
         V(x+.50,by+.15,z+.05),.105);
@@ -877,6 +893,11 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
           const elbow = V(bx + side * 0.39, sy + front * 0.15, bz + front * 0.14);
           stem(bodyBatch, "#827762", V(bx + side * 0.2, sy, bz), elbow, 0.067);
           stem(bodyBatch, "#827762", elbow, V(bx + side * 0.43, by + 0.06, bz), 0.052);
+        }
+        for(let claw=-1;claw<=1;claw++){
+          const cx=bx+side*.43+claw*.035;
+          stem(bodyBatch,"#c7bca5",V(cx,by+.064,bz),V(cx,by+.099,bz+.074),.013);
+          stem(bodyBatch,"#c7bca5",V(cx,by+.099,bz+.074),V(cx,by+.037,bz+.124),.009);
         }
         add(bodyBatch, sphere, "#675a48", bx + side * 0.115, sy + 0.24,
           bz + 0.426, 0.067, 0.085, 0.024);
