@@ -488,7 +488,8 @@ try {
     await page.waitForFunction(
       depth => Number(document.querySelector('canvas')?.dataset.maxDepth) > depth + 0.45,
       initialDepth,
-      { timeout: 12000 },
+      // Software WebGL can spend >600 ms per frame. Keep the depth criterion.
+      { timeout: 30000, polling: "raf" },
     );
   } finally {
     await page.keyboard.up('w');

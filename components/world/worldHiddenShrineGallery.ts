@@ -69,14 +69,29 @@ export function createHiddenShrineGallery(scene: THREE.Scene) {
   for(const dx of [-1.35,1.35]) plank(exterior,e.x+dx,seaFloor+.19,e.z,
     .2,.22,3.1,edge);
   // Pale threshold markers quietly reveal the shaft to observant divers.
+  const glow = new THREE.MeshStandardMaterial({
+    color: "#e2c088", emissive: "#af7c43", emissiveIntensity: .62,
+  });
+  materials.push(glow);
   for (const dx of [-1, 1]) {
-    const glow = new THREE.MeshStandardMaterial({
-      color: "#e2c088", emissive: "#af7c43", emissiveIntensity: .62,
-    });
-    materials.push(glow);
     plank(exterior, e.x + dx * 1.28, seaFloor + .28, e.z + 1.35,
       .13, .18, .14, glow);
   }
+  // Preserve all 16 authored transforms, including the angled roof, while
+  // submitting one batch per material. The interactive interior stays separate.
+  const shrineBatches = [wood, edge, glow].map(material => {
+    const boards = exterior.children.filter(child =>
+      child instanceof THREE.Mesh && child.geometry === box && child.material === material);
+    const batch = new THREE.InstancedMesh(box, material, boards.length);
+    boards.forEach((board, index) => {
+      board.updateMatrix();
+      batch.setMatrixAt(index, board.matrix);
+      board.removeFromParent();
+    });
+    batch.computeBoundingSphere();
+    exterior.add(batch);
+    return batch;
+  });
 
   const batched = new GeometryBatch();
   const frameBatch = new GeometryBatch();
@@ -561,6 +576,7 @@ export function createHiddenShrineGallery(scene: THREE.Scene) {
       disposed=true;
       releaseHighResolution();
       exterior.removeFromParent();interior.removeFromParent();
+      shrineBatches.forEach(batch => batch.dispose());
       geometries.forEach(g=>g.dispose());
       materials.forEach(m=>m.dispose());
       textures.forEach(t=>t.dispose());

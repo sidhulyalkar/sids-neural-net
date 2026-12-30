@@ -188,14 +188,25 @@ test("runtime compact grove preserves every opaque instance matrix, geometry and
    root.traverse(o=>{
     if(!(o instanceof THREE.InstancedMesh))return;
     const materials=Array.isArray(o.material)?o.material:[o.material];
-    const material=materials.map(m=>m instanceof THREE.MeshStandardMaterial?[m.color.getHexString(),m.roughness,m.metalness]:m.type);
-    for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrix);signatures.push(JSON.stringify([o.geometry.type,material,o.castShadow,o.receiveShadow,matrix.toArray()]));}
+    const tint = new THREE.Color();
+    for(let i=0;i<o.count;i++){
+     if(o.instanceColor)o.getColorAt(i,tint);
+     const material=materials.map(m=>m instanceof THREE.MeshStandardMaterial?
+       [m.color.clone().multiply(tint).getHexString(),m.roughness,m.metalness,m.side,m.flatShading]:m.type);
+     o.getMatrixAt(i,matrix);
+     signatures.push(JSON.stringify([o.geometry.type,material,o.castShadow,o.receiveShadow,matrix.toArray()]));
+    }
    });return signatures.sort();
   };
   assert.deepEqual(capture(compact.root),capture(original.root));
   assert.ok(compact.batching.before-compact.batching.after>=8);
   const draws=(root:THREE.Object3D)=>{let count=0;root.traverse(o=>{if(o instanceof THREE.Mesh)count++;});return count;};
   assert.ok(draws(compact.root)<draws(original.root));
+  let beamDraws=0;
+  compact.root.traverse(o=>{
+   if(o instanceof THREE.InstancedMesh && o.geometry instanceof THREE.CylinderGeometry)beamDraws++;
+  });
+  assert.equal(beamDraws,3,"one cylinder pool each for wood, metal and double-sided end grain");
  }finally{original.dispose();compact.dispose();}
 });
 

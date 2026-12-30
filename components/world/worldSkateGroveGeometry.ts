@@ -41,11 +41,19 @@ export function createWorldSkateGrove(scene:THREE.Scene,support:(p:Point)=>numbe
  const metal=material("#c8cbbd",{metalness:.45,roughness:.42});
  const unitCylinder=geometry(new THREE.CylinderGeometry(1,1,1,9));
  const up=new THREE.Vector3(0,1,0);
+ // These opaque beams share every surface property except their tint.
+ // Keep metal and double-sided end grain on their own materials.
+ const tintedWood = material("#ffffff");
+ const woodTints = new Map<THREE.Material, THREE.MeshStandardMaterial>();
+
  const dummy=new THREE.Object3D();
  type Part={a:THREE.Vector3;b:THREE.Vector3;radius:number};
  function beam(a:THREE.Vector3,b:THREE.Vector3,radius:number):Part{return {a,b,radius};}
  function pooled(name:string,parts:Part[],m:THREE.Material){
   if(!parts.length)return;
+  if (compact && m instanceof THREE.MeshStandardMaterial &&
+      m.side === THREE.FrontSide && m.roughness === .91 && m.metalness === 0)
+    woodTints.set(m, tintedWood);
   const instance=new THREE.InstancedMesh(unitCylinder,m,parts.length);
   instance.name=name;instance.castShadow=false;instance.receiveShadow=true;
   parts.forEach((part,i)=>{
@@ -535,7 +543,8 @@ export function createWorldSkateGrove(scene:THREE.Scene,support:(p:Point)=>numbe
  const landmarkGroup=new THREE.Group();
  landmarkGroup.name="sequoia-tunnel-and-timber-loop";
  for(const child of group.children.slice(landmarkStart))
-  landmarkGroup.add(child);
+  // Static beams use world coordinates and both parents are identity groups.
+  if (!compact || !(child instanceof THREE.InstancedMesh)) landmarkGroup.add(child);
  group.add(landmarkGroup);
 
  // The dark bark shoulder is painted on this SINGLE sampled riding mesh.
@@ -787,7 +796,7 @@ export function createWorldSkateGrove(scene:THREE.Scene,support:(p:Point)=>numbe
  pooled("park-edge-fern-stems",fernStems,fernStemMat);
  pooled("park-edge-fern-fronds",fernFronds,fernFrondMat);
 
- const batching=compact?compactStaticInstancePools(group):{before:0,after:0,instances:0};
+ const batching=compact?compactStaticInstancePools(group, woodTints):{before:0,after:0,instances:0};
  return {
   root:group,batching,
   /** One-time teardown prevents orphaned scene geometry on route changes. */

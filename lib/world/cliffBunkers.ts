@@ -683,7 +683,8 @@ export function bunkerStepWalk(
  */
 export function bunkerAtDoor(b: CliffBunker, p: Point, wasShowing = false) {
   const reach = wasShowing ? 1.5 : 1.0;
-  const half = BUNKER_ROOM.tunnelHalfWidth + (wasShowing ? .45 : .25);
+  // Include a visitor stopped against either jamb within one body width.
+  const half = BUNKER_ROOM.tunnelHalfWidth + BUNKER_ROOM.bodyRadius + (wasShowing ? .4 : .15);
   return p.x < b.room.x0 + reach && Math.abs(p.z - b.z) < half;
 }
 /** Walked all the way down the tunnel to the light: swing out without a prompt. */
@@ -790,4 +791,10 @@ export const bunkerClimbPose = bunkerVinePose;
 export function bunkerClimbCycle(u: number) {
   void u;
   return {armL: 0, armR: 0, legL: 0, legR: 0, hipShift: 0};
+}
+
+/** Keep fine foliage and ground decals local. Separate radii prevent flicker
+ * when the camera follows the player along the visibility boundary. */
+export function bunkerDetailVisible(camera: Point, site: Point, visible: boolean) {
+  return Math.hypot(camera.x - site.x, camera.z - site.z) < (visible ? 48 : 42);
 }

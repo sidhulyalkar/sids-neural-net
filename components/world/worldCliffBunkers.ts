@@ -1,7 +1,7 @@
 import * as THREE from "three/src/Three.Core.js";
 import {SEA_SURFACE, terrainHeight} from "@/lib/world/model";
 import {
-  BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_FALLS, LOCKER, bunkerDoorwayAssembly, bunkerMouth, bunkerVineRig, cliffFaceBaseX,
+  bunkerDetailVisible, BUNKER_ROOM, CLIFF_BUNKERS, CLIFF_FACE_RANGE, CLIFF_FALLS, LOCKER, bunkerDoorwayAssembly, bunkerMouth, bunkerVineRig, cliffFaceBaseX,
   cliffLip, cliffRockOffset, inBunkerMouth, listeningRoomFurniture, listeningRoomPosterSlots, lockerRoomLayout,
   type BunkerId, type CliffBunker, type WallSlot,
 } from "@/lib/world/cliffBunkers";
@@ -261,6 +261,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     return mesh;
   };
 
+  const dressing: {site: CliffBunker["top"]; group: THREE.Group}[] = [];
   for (const b of CLIFF_BUNKERS) {
     const R = BUNKER_ROOM, bt = b.buttress, tn = b.tunnel, rm = b.room;
     const seed = rng(b.z * -97);
@@ -419,6 +420,10 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     // roots gripping the slope, a fallen log. Spots keep clear of the
     // stand point, the cairn and the swing corridor. ---
     {
+      const detail = new THREE.Group();
+      detail.name = "bunker-ground-detail-" + b.id;
+      dressing.push({site: b.top, group: detail});
+      exterior.add(detail);
       const eco = rng(b.z * 13 + 7);
       const clear = (x: number, z: number) =>
         Math.hypot(x - b.top.x, z - b.top.z) > 1.7 &&
@@ -450,7 +455,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
         });
         mesh.instanceMatrix.needsUpdate = true;
         mesh.computeBoundingSphere();
-        exterior.add(mesh);
+        detail.add(mesh);
       };
       const shrubs = spots.filter((_, i) => i % 5 === 0);
       place(shrubGeo, coyoteMat, "bunker-shrubs", shrubs.filter((_, i) => i % 2 === 0),
@@ -475,7 +480,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
           new THREE.Vector3(s, s * .34, s * .85))));
       sillMoss.instanceMatrix.needsUpdate = true;
       sillMoss.computeBoundingSphere();
-      exterior.add(sillMoss);
+      detail.add(sillMoss);
       // Leaf litter under the canopy so the trunk stands in its own ground.
       for (const [dx, dz, r] of [[0, 0, 1.55], [.9, -.7, .95], [-.7, .8, .8]] as const) {
         const litter = new THREE.Mesh(litterGeo, litterMat);
@@ -485,13 +490,13 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
         litter.position.set(lx, terrainHeight(lx, lz) + .035, lz);
         litter.name = "bunker-leaf-litter-" + b.id;
         litter.receiveShadow = true;
-        exterior.add(litter);
+        detail.add(litter);
       }
       // Roots gripping the slope, and a fallen log beside the trunk.
       for (let i = 0; i < 5; i++) {
         const a = i / 5 * Math.PI * 2 + .5;
         const ex = rig.treeBase.x + Math.cos(a) * 1.15, ez = rig.treeBase.z + Math.sin(a) * 1.15;
-        exterior.add(limb(
+        detail.add(limb(
           new THREE.Vector3(rig.treeBase.x, rig.treeBase.y + .32, rig.treeBase.z),
           new THREE.Vector3(ex, terrainHeight(ex, ez) - .06, ez), branchGeo, barkMat));
       }
@@ -499,7 +504,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       const logB = new THREE.Vector3(rig.treeBase.x + 2.1, 0, rig.treeBase.z + .75);
       logA.y = terrainHeight(logA.x, logA.z) + .16;
       logB.y = terrainHeight(logB.x, logB.z) + .16;
-      exterior.add(limb(logA, logB, trunkGeo, barkMat));
+      detail.add(limb(logA, logB, trunkGeo, barkMat));
       // --- Pass 2: layered understory, hanging moss, mushrooms, talus,
       // a worn path to the grab point, dappled light, butterflies. ---
       // Back row of taller understory shrubs, inland of the trunk.
@@ -531,7 +536,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       mossSpots.forEach((m, i) => hangMoss.setMatrixAt(i, m));
       hangMoss.instanceMatrix.needsUpdate = true;
       hangMoss.computeBoundingSphere();
-      exterior.add(hangMoss);
+      detail.add(hangMoss);
       // Mushrooms clustered at the fallen log and root flares.
       const shroomPts: {x: number; z: number}[] = [];
       for (let i = 0; i < 8; i++) {
@@ -560,7 +565,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
       });
       caps.instanceMatrix.needsUpdate = stems.instanceMatrix.needsUpdate = true;
       caps.computeBoundingSphere(); stems.computeBoundingSphere();
-      exterior.add(caps, stems);
+      detail.add(caps, stems);
       // Talus stones scattered downslope of the trunk.
       const talus: {x: number; z: number}[] = [];
       for (let i = 0; i < 24 && talus.length < 10; i++) {
@@ -582,7 +587,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
         disc.position.set(px, terrainHeight(px, pz) + .028, pz);
         disc.name = "bunker-worn-path-" + b.id;
         disc.receiveShadow = true;
-        exterior.add(disc);
+        detail.add(disc);
       }
       // Dappled light pools under the canopy (cheap translucent discs).
       for (let i = 0; i < 6; i++) {
@@ -593,7 +598,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
         pool.scale.set(.5 + eco() * .7, .35 + eco() * .5, 1);
         pool.position.set(px, terrainHeight(px, pz) + .045, pz);
         pool.name = "bunker-dapple-" + b.id;
-        exterior.add(pool);
+        detail.add(pool);
       }
       // Two butterflies working the poppies, clear of the swing corridor.
       for (let i = 0; i < 2; i++) {
@@ -606,7 +611,7 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
           wing.rotation.x = -Math.PI / 2.6;
           group.add(wing); wings.push(wing);
         }
-        exterior.add(group);
+        detail.add(group);
         butterflies.push({group, wings, phase: b.z + i * 2.4,
           centre: new THREE.Vector3(rig.treeBase.x + .8, rig.treeBase.y + 1.15,
             rig.treeBase.z + (i ? 1.9 : -1.9))});
@@ -1084,7 +1089,15 @@ export function createCliffBunkers(scene: THREE.Scene, mobile: boolean, callback
     v.leaves.computeBoundingSphere();
   }
   return {
-    root, targets,
+    root, exterior, targets,
+    updateDetail(camera: THREE.Vector3) {
+      let visible = 0;
+      for (const {site, group} of dressing) {
+        group.visible = bunkerDetailVisible(camera, site, group.visible);
+        if (group.visible) visible++;
+      }
+      return visible;
+    },
     slotFor: (id: string) => targetSlots.get(id) ?? null,
     get postersLoaded() {return postersLoaded;},
     get bannersLoaded() {return bannersLoaded;},

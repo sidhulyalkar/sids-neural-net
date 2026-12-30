@@ -11,7 +11,7 @@ if(!root)throw Error('Set PLAYWRIGHT_MODULE_ROOT');
 const {chromium}=createRequire(path.join(root,'package.json'))('playwright');
 const out=process.env.WORLD_AUDIT_DIR||'artifacts/wildlens-island';
 await mkdir(out,{recursive:true});
-const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({executablePath:process.env.WORLD_BROWSER_EXECUTABLE,headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader']});
 const page=await browser.newPage({viewport:{width:1000,height:760},deviceScaleFactor:1});
 page.setDefaultTimeout(90000);
 const report={errors:[],method:'Actual island; ordinary menu, pointer, keyboard and shutter only; software WebGL'};

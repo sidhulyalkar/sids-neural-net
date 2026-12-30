@@ -1,0 +1,54 @@
+name: iLand production scenes
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'app/world/**'
+      - 'components/world/**'
+      - 'lib/world/**'
+      - 'scripts/playtest-world-scenes.mjs'
+      - 'scripts/playtest-wildlens-*.mjs'
+      - 'tests/world-*.test.ts'
+      - 'tests/wildlens-*.test.ts'
+      - 'package*.json'
+      - '.github/workflows/world-production-scenes.yml'
+permissions:
+  contents: read
+jobs:
+  production-scenes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PLAYWRIGHT_MODULE_ROOT: /tmp/iland/node_modules/playwright
+      NEXT_PUBLIC_SKI_V3: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Exercise island physics, geography, controls, sports and capture contracts
+        run: |
+          mkdir -p artifacts
+          node --import tsx --test --test-concurrency=3 tests/world-*.test.ts tests/{wildlens-visitor-journal,marine-encounters,cliff-bunkers,iland-animals}.test.ts > artifacts/contracts.log 2>&1 || { tail -100 artifacts/contracts.log; exit 1; }
+          tail -8 artifacts/contracts.log >> "$GITHUB_STEP_SUMMARY"
+      - run: npm run build
+      - run: |
+          npm install --prefix /tmp/iland --no-package-lock playwright@1.56.1
+          /tmp/iland/node_modules/.bin/playwright install --with-deps chromium
+      - run: node scripts/playtest-wildlens-journal.mjs
+      - name: Exercise built world in Chromium
+        run: |
+          npm start -- --hostname 127.0.0.1 > artifacts/server.log 2>&1 &
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/world >/dev/null
+          failed=0
+          for suite in world-scenes wildlens-budget wildlens-island; do
+            node "scripts/playtest-$suite.mjs" || { echo "::error::$suite failed"; failed=1; }
+          done
+          exit "$failed"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-scenes-${{ github.sha }}
+          path: artifacts/
