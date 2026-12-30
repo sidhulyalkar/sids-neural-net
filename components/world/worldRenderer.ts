@@ -8536,7 +8536,7 @@ export function createWorld(
     }
   }
   const captureBridge = createWildLensCapture({ renderer, scene, camera,
-    targets: [...alpineWildlife.captureTargets, ...southEcology.captureTargets, ...rayPassage.captureTargets], catalog: WILDLENS_CAPTURE_CATALOG,
+    targets: [...alpineWildlife.captureTargets, ...southEcology.captureTargets, ...rayPassage.captureTargets, ...habitats.captureTargets], catalog: WILDLENS_CAPTURE_CATALOG,
     eligible: () => !disposed && !document.hidden && state.entered && !state.paused &&
       state.activity === "run" && caveLayer === "surface" && !bunker &&
       galleryPhase === "outside" && !nativeScooter && !jetSki && !jetChoosing &&
