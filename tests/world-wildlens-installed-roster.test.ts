@@ -1,5 +1,6 @@
+import { framedAnimalIds } from '../components/world/wildlensCapture';
 import { createHabitats } from '../components/world/worldHabitats';
-import { terrainHeight } from '../lib/world/model';
+import { regionLanding, terrainHeight } from '../lib/world/model';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three/src/Three.Core.js';
@@ -170,7 +171,8 @@ test('rainforest arrival recognizes only visible subjects at zoom, never the nei
   const wall = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), new THREE.MeshBasicMaterial());
   wall.visible = false;
   scene.add(wall);
-  const observe = () => visibleCaptureObservations(scene, camera, habitat.captureTargets).map(o => o.animalId);
+  const frame = { scene, camera, targets: habitat.captureTargets, catalog: WILDLENS_CAPTURE_CATALOG };
+  const observe = () => framedAnimalIds(frame, 'rainforest');
   try {
     assert.deepEqual(habitat.captureTargets.map(t => t.animalId), ['sloth', 'scarlet-macaw']);
     for (const target of habitat.captureTargets) {
@@ -181,6 +183,8 @@ test('rainforest arrival recognizes only visible subjects at zoom, never the nei
         camera.zoom = zoom;
         camera.updateProjectionMatrix();
         assert.deepEqual(observe(), [target.animalId]);
+        assert.deepEqual(framedAnimalIds(frame, 'mountain'), []);
+        assert.deepEqual(framedAnimalIds(frame, 'south-shore'), []);
         wall.position.copy(camera.position).lerp(center, .5);
         wall.visible = true;
         assert.deepEqual(observe(), []);
@@ -198,5 +202,26 @@ test('rainforest arrival recognizes only visible subjects at zoom, never the nei
     habitat.dispose();
     wall.geometry.dispose();
     wall.material.dispose();
+  }
+});
+
+test('Granite ridge default 1x vista cannot award a distant canopy discovery', () => {
+  const scene = new THREE.Scene();
+  const habitat = createHabitats(scene, []);
+  const alpine = createAlpineWildlife(scene);
+  try {
+    const camera = new THREE.PerspectiveCamera(47, 1280 / 800, .15, 360);
+    const { x, z } = regionLanding('mountain');
+    camera.position.set(x, terrainHeight(x, z) + 1.55, z);
+    camera.lookAt(x, camera.position.y, z + 1);
+    const targets = [...alpine.captureTargets, ...habitat.captureTargets];
+    // The real macaw passes the geometric test across the valley. Keep the
+    // fixture sensitive to the original failure, even with local targets present.
+    assert.ok(visibleCaptureObservations(scene, camera, targets).some(o => o.animalId === 'scarlet-macaw'));
+    const ids = framedAnimalIds({ scene, camera, targets, catalog: WILDLENS_CAPTURE_CATALOG }, 'mountain');
+    assert.deepEqual(ids.filter(id => !['american-pika', 'snowshoe-hare'].includes(id)), []);
+  } finally {
+    alpine.dispose();
+    habitat.dispose();
   }
 });

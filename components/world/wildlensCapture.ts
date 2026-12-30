@@ -16,6 +16,20 @@ interface CaptureOptions {
   eligible: () => boolean;
   region: () => RegionId;
 }
+/** Use the same region snapshot as the saved photograph. Distant wildlife
+ * across a valley can pass the projection test even at 1x. Filter before
+ * ranking, keeping the entire scene available for occlusion. */
+export function framedAnimalIds(
+  { scene, camera, targets, catalog }: Pick<CaptureOptions, 'scene' | 'camera' | 'targets' | 'catalog'>,
+  regionId: RegionId,
+) {
+  const local = catalog.filter(animal => animal.regionIds.includes(regionId));
+  const ids = new Set(local.map(animal => animal.id));
+  const candidates = targets.filter(target => ids.has(target.animalId));
+  if (!candidates.length) return [];
+  return observedAnimalIds(visibleCaptureObservations(scene, camera, candidates), local);
+}
+
 export type CaptureController = WildLensPort & { invalidate(): void; dispose(): void };
 export function createWildLensCapture(options: CaptureOptions): CaptureController {
   const { renderer, scene, camera } = options;
@@ -57,7 +71,7 @@ export function createWildLensCapture(options: CaptureOptions): CaptureControlle
       try {
         const regionId = options.region();
         const capturedAt = Date.now();
-        const animalIds = observedAnimalIds(visibleCaptureObservations(scene, camera, options.targets), options.catalog);
+        const animalIds = framedAnimalIds(options, regionId);
         // Render and copy synchronously in the same task, before the non-preserved
         // default framebuffer can be discarded by the browser compositor.
         renderer.render(scene, camera);

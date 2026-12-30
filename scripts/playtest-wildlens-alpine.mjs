@@ -75,12 +75,13 @@ try {
           return { count:rows.length, type:row.image.type, bytes:row.image.size, region:row.regionId, ids:row.animalIds, ...dimensions };
         } finally { db.close(); }
       });
+      console.log('Granite ridge shutter', viewport.width, record);
       assert.equal(record.count,1);
       assert.equal(record.region,'mountain');
       assert.equal(record.type,'image/jpeg');
       assert.ok(record.bytes > 0 && record.bytes <= 2*1024*1024);
       assert.ok(record.width > 0 && record.height > 0 && Math.max(record.width,record.height)<=1280);
-      assert.ok(record.ids.every(id=>['american-pika','snowshoe-hare'].includes(id)));
+      assert.deepEqual(record.ids.filter(id=>!['american-pika','snowshoe-hare'].includes(id)), [], 'Unexpected discovery at Granite ridge');
       await journal.getByRole('button',{name:'Close field journal'}).click();
       await journal.waitFor({state:'detached'});
       await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Camera');
