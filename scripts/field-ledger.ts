@@ -48,6 +48,8 @@ export function ledger() {
     '',
     'See the [model review](MORPHOLOGY_REVIEW.md) and [habitat checks](FIELD_ECOLOGY.md). Coordinates describe the model anchor. The pool lip shares the stream margin clock.',
     '',
+    'The [camera QA report](CAMERA_QA_8e6835b.md) documents two baseline captures and three negative views. Baseline rows still need a new island JPEG after geometry and terrain updates.',
+    '',
     '## Reading the matrix',
     '',
     'All entries have a capture identity. A rotating entry uses an original vertex-colored FieldModels mesh with its base and accent colors and approximate maximum span in island units. Resident meshes retain existing authored scales. Site, activity and timing are game design choices, not photo locations or real seasonal records.',
@@ -112,7 +114,13 @@ export function ledger() {
             region + ' · ' + anchor + ' (' + x + ', ' + z + ')',
             a.family + (details[id] ? ' · ' + details[id] : '') + ' · ' + a.body + ' / ' + a.accent + ' · ' + a.span,
             motion + ' · ' + slots.join(', ') + (a.rarity === 2 ? ' rare' : ''),
-            ['common-raven', 'great-egret', 'american-black-bear'].includes(id) ? 'field' : 'pending',
+            ['common-raven', 'great-egret', 'american-black-bear'].includes(id)
+              ? 'field'
+              : ['snowy-egret', 'octopus'].includes(id)
+                ? 'baseline 8e6835b · recheck'
+                : id === 'sally-lightfoot-crab'
+                  ? 'pending · blocked on 8e6835b'
+                  : 'pending',
           ];
         })()
       : residents[id];
