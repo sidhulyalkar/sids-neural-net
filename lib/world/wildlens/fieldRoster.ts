@@ -7,7 +7,7 @@ export const FIELD_SITES = {
   grove: ['grove', 4, 13, 'woodland clearing'],
   ridge: ['mountain', 2, -60, 'high meadow'],
   forest: ['rainforest', 40, 32, 'forest floor'],
-  bank: ['rainforest', 50, 31, 'coastal forest bank'],
+  bank: ['rainforest', 57.5, 31, 'coastal forest bank'],
   basin: ['desert', 20, -26, 'sunny wash'],
   falls: ['waterfall', -16, -20, 'stream margin'],
   beach: ['coast', -29, 21, 'coastal strand'],

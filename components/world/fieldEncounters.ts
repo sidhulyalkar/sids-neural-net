@@ -3,7 +3,6 @@ import { SEA_SURFACE, seaFloorHeight, terrainHeight, type Point } from '@/lib/wo
 import { fieldId, FIELD_SITES, type FieldSite, type FieldAnimal } from '@/lib/world/wildlens/fieldRoster';
 import {
   fieldDeck,
-  fieldDistance,
   fieldSites,
   closestFieldSite,
   FIELD_REST,
@@ -12,10 +11,26 @@ import {
 import { fieldGeometry } from './fieldModels';
 import type { CaptureTarget } from './wildlensVisibility';
 
+const sitePoints = new Map(
+  fieldSites.map((site) => {
+    const [, x, z] = FIELD_SITES[site];
+    return [site, { x, z }] as const;
+  }),
+);
+
+// The pool disc is centred at (-20, -27), radius 3.7. Keep the
+// tiny amphibians on the exposed lip, within the existing falls clock.
+const poolLip = { x: -18.5, z: -23.5 } as const;
+export function fieldPoint(a: FieldAnimal) {
+  if (a.site === 'falls' && (a.family === 'newt' || a.family === 'frog' || a.family === 'turtle'))
+    return poolLip;
+  return sitePoints.get(a.site)!;
+}
+
 export function fieldHeight(a: FieldAnimal) {
-  const [, x, z] = FIELD_SITES[a.site];
+  const { x, z } = fieldPoint(a);
   if (a.family === 'whale') return SEA_SURFACE - 4;
-  if (a.family === 'sail') return SEA_SURFACE - 0.11;
+  if (a.family === 'sail') return SEA_SURFACE - a.span * 0.08;
   if (a.site === 'canyon' || a.site === 'reef' || a.site === 'tide')
     return seaFloorHeight(x, z) + (a.family === 'ray' || a.family === 'turtle' ? 0.65 : 0);
   return terrainHeight(x, z);
@@ -41,7 +56,14 @@ export function createFieldEncounters(scene: T.Scene, seed = 0x51d) {
   }
   return {
     captureTargets,
-    update(player: Point, dt: number, enabled: boolean, diving: boolean, composing: boolean, reduced: boolean) {
+    update(
+      player: Point,
+      dt: number,
+      enabled: boolean,
+      diving: boolean,
+      composing: boolean,
+      reduced: boolean,
+    ) {
       const site = enabled ? closestFieldSite(player, diving) : null;
       if (!site) {
         hide();
@@ -59,8 +81,8 @@ export function createFieldEncounters(scene: T.Scene, seed = 0x51d) {
         hide();
         return;
       }
-      const [, x, z] = FIELD_SITES[site];
-      const distance = fieldDistance(site, player);
+      const { x, z } = fieldPoint(animal);
+      const distance = Math.hypot(x - player.x, z - player.z);
       const low = !composing && distance > Math.max(6, animal.span * 3) + (coarse ? 0 : 1);
       const changed = current !== animal;
       if (changed) motion = 0;
@@ -72,6 +94,22 @@ export function createFieldEncounters(scene: T.Scene, seed = 0x51d) {
         coarse = low;
         mesh.position.set(x, fieldHeight(animal), z);
         mesh.rotation.set(0, 0, 0);
+        // Sample once at installation. Tilt the support plane before yaw,
+        // keeping feet and bottom dwellers in contact across the footprint.
+        if (
+          !['butterfly', 'whale', 'ray', 'sail'].includes(animal.family) &&
+          animal.id !== 'green-sea-turtle'
+        ) {
+          const height = diving ? seaFloorHeight : terrainHeight;
+          const d = animal.span * 0.3;
+          const normal = new T.Vector3(
+            height(x - d, z) - height(x + d, z),
+            2 * d,
+            height(x, z - d) - height(x, z + d),
+          ).normalize();
+          mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), normal);
+        }
+        mesh.rotateY(site === 'grove' ? 1.65 : 0.34);
       }
       if (!mesh.visible || changed) {
         captureTargets[0] = { mesh, animalId: fieldId(animal), instanceId: site + '-' + animal.id };
@@ -95,8 +133,6 @@ export function createFieldEncounters(scene: T.Scene, seed = 0x51d) {
         );
         mesh.rotation.y = t * 0.48;
         mesh.rotation.z = 0.09 * Math.sin(t * 1.6);
-      } else {
-        mesh.rotation.y = site === 'grove' ? 1.65 : 0.34;
       }
       mesh.scale.setScalar(1);
       if (!still) mesh.scale.y *= 1 + 0.014 * Math.sin(t * (flight ? 17 : 2.4));

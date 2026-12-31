@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { wildAnimals, wildPhotoCount } from '../src/data/wildAnimals';
 import { FIELD_ANIMALS, FIELD_SITES, fieldId } from '../lib/world/wildlens/fieldRoster';
 import { fieldDeck } from '../lib/world/wildlens/fieldSchedule';
+import { fieldPoint } from '../components/world/fieldEncounters';
 import plan from '../docs/world/wildlens/encounter-plan.json';
 
 const residents: Record<string, string[]> = {
@@ -45,6 +46,8 @@ export function ledger() {
       wildPhotoCount() +
       ' distinct photographs. Banana slug and yellow-spotted millipede share one frame. Group entries can overlap more specific entries and do not establish separate biological species. Eagle ray and snowshoe hare remain extra island subjects outside this photo list.',
     '',
+    'See the [model review](MORPHOLOGY_REVIEW.md) and [habitat checks](FIELD_ECOLOGY.md). Coordinates describe the model anchor. The pool lip shares the stream margin clock.',
+    '',
     '## Reading the matrix',
     '',
     'All entries have a capture identity. A rotating entry uses an original vertex-colored FieldModels mesh with its base and accent colors and approximate maximum span in island units. Resident meshes retain existing authored scales. Site, activity and timing are game design choices, not photo locations or real seasonal records.',
@@ -56,13 +59,27 @@ export function ledger() {
     '| Archive identity and source | Confidence | Capture ID | Region and site (x, z) | Model · colors · span | Diagnostic review cue | Pose and slots | Island JPEG test |',
     '|---|---|---|---|---|---|---|---|',
   ];
+  const details: Record<string, string> = {
+    'great-egret': 'curved neck',
+    'snowy-egret': 'curved neck',
+    'great-blue-heron': 'curved neck and plumes',
+    'canada-goose': 'tapered neck',
+    cormorant: 'tapered neck and extended bill',
+    'western-gull': 'extended bill',
+    mallard: 'collar and paired wing patches',
+    'humpback-whale': 'swept flukes',
+    'blue-whale': 'swept flukes',
+    'pink-whipray': 'flexible disc and tapered tail',
+  };
   for (const animal of wildAnimals) {
     const id = animal.id,
       a = FIELD_ANIMALS.find((x) => x.id === id);
     const cue = plan.plans.find((p) => p.archiveId === id)!.visualCue;
     const [capture, site, model, pose, status] = a
       ? (() => {
-          const [region, x, z, habitat] = FIELD_SITES[a.site];
+          const [region, , , habitat] = FIELD_SITES[a.site];
+          const { x, z } = fieldPoint(a);
+          const anchor = a.site === 'falls' && x !== FIELD_SITES.falls[1] ? 'pool lip' : habitat;
           const slots = fieldDeck(a.site, 0x51d).flatMap((s, i) => (s === a ? [i + 1] : []));
           const motion =
             a.family === 'whale' || a.family === 'ray' || a.id === 'green-sea-turtle'
@@ -92,8 +109,8 @@ export function ledger() {
                     : 'rest';
           return [
             fieldId(a),
-            region + ' · ' + habitat + ' (' + x + ', ' + z + ')',
-            a.family + ' · ' + a.body + ' / ' + a.accent + ' · ' + a.span,
+            region + ' · ' + anchor + ' (' + x + ', ' + z + ')',
+            a.family + (details[id] ? ' · ' + details[id] : '') + ' · ' + a.body + ' / ' + a.accent + ' · ' + a.span,
             motion + ' · ' + slots.join(', ') + (a.rarity === 2 ? ' rare' : ''),
             ['common-raven', 'great-egret', 'american-black-bear'].includes(id) ? 'field' : 'pending',
           ];
@@ -120,7 +137,7 @@ export function ledger() {
     '',
     '## Next field reviews',
     '',
-    'First check newt and bullfrog support on the Fern Falls margin, the two crocodilians, and the shallow shelf versus deep-water swimmers. Then check ground contact of alpine ungulates, small invertebrates at 4×, and occlusion of birds near trees. Simplified rest poses, site transitions, camera clipping and mobile GPU cost still need review. No habitat cell implies an exact freshwater pond, a functioning seasonal ecosystem or a validated physical scale.',
+    'First check in-game shots of the newt, bullfrog and slider on the Fern Falls pool lip, the two crocodilians, and the shallow shelf versus deep-water swimmers. Then check ground contact of alpine ungulates, small invertebrates at 4×, and occlusion of birds near trees. Simplified rest poses, site transitions, camera clipping and mobile GPU cost still need review. No habitat cell implies an exact freshwater pond, a functioning seasonal ecosystem or a validated physical scale.',
     '',
   ].join('\n');
 }

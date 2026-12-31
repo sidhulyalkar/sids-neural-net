@@ -227,7 +227,7 @@ export function fieldGeometry(animal: FieldAnimal, coarse = false) {
       y = wader && !night ? 0.57 : shore ? 0.4 : duck || pelican ? 0.22 : 0.3;
     const hy = y + (long && !night ? 0.56 : turkey ? 0.39 : raptor ? 0.32 : 0.23);
     const hx = long ? 0.35 : pelican ? 0.299 : 0.25,
-      r = shore ? 0.086 : raptor ? 0.122 : 0.137;
+      r = long && !night ? 0.098 : shore ? 0.086 : raptor ? 0.122 : 0.137;
     const head =
       eagle || egret
         ? ivory
@@ -248,15 +248,17 @@ export function fieldGeometry(animal: FieldAnimal, coarse = false) {
       ? 0.405
       : pelican
         ? 0.45
-        : wader || shore
+        : wader || shore || f === 'diver'
           ? 0.29
-          : duck
-            ? 0.18
-            : raptor
-              ? 0.093
-              : f === 'raven'
-                ? 0.17
-                : 0.101;
+          : f === 'gull'
+            ? 0.175
+            : duck
+              ? 0.18
+              : raptor
+                ? 0.093
+                : f === 'raven'
+                  ? 0.17
+                  : 0.101;
     const beak =
       toucan || id === 'black-oystercatcher'
         ? a
@@ -264,23 +266,51 @@ export function fieldGeometry(animal: FieldAnimal, coarse = false) {
           ? gold
           : ink;
     oval(belly, 0, y, 0, 0.34, 0.17, 0.166, 0.23);
-    const neck: P[] = [
-      [0.14, y + 0.02, 0],
-      [0.22, y + 0.145, 0],
-      [long ? 0.127 : 0.222, hy - 0.112, 0],
-      [hx, hy, 0],
-    ];
-    line(
-      goose ? ink : turkey ? a : egret ? ivory : b,
-      neck,
-      long ? 0.085 : 0.115,
-      turkey ? 0.039 : long ? 0.044 : 0.086,
-    );
+    const neckColor = goose ? ink : turkey ? a : egret ? ivory : id === 'great-blue-heron' ? a : b;
+    if (long && !night) {
+      // A tucked S in the fishing birds, a forward rake in swimming birds.
+      const curve = new T.CatmullRomCurve3([
+        v([0.14, y + 0.02, 0]),
+        v([0.225, y + 0.155, 0]),
+        v([wader ? 0.144 : 0.25, hy - 0.19, 0]),
+        v([wader ? 0.18 : 0.29, hy - 0.065, 0]),
+        v([hx, hy, 0]),
+      ]);
+      const steps = coarse ? 8 : 18;
+      const neck = new T.TubeGeometry(curve, steps, 1, coarse ? 6 : 12);
+      const surface = neck.getAttribute('position');
+      for (let i = 0; i < surface.count; i++) {
+        const t = neck.getAttribute('uv').getX(i);
+        const center = curve.getPointAt(t);
+        const radius = (goose ? 0.093 : 0.078) - 0.036 * t;
+        const point = new T.Vector3().fromBufferAttribute(surface, i).lerp(center, 1 - radius);
+        surface.setXYZ(i, point.x, point.y, point.z);
+      }
+      batch.add(neck, neckColor, v([0, 0, 0]), v([1, 1, 1]));
+      neck.dispose();
+    } else {
+      const neck: P[] = [
+        [0.14, y + 0.02, 0],
+        [0.22, y + 0.145, 0],
+        [night ? 0.127 : 0.222, hy - 0.112, 0],
+        [hx, hy, 0],
+      ];
+      line(neckColor, neck, night ? 0.085 : 0.115, turkey ? 0.039 : night ? 0.044 : 0.086);
+    }
     oval(head, hx, hy, 0, r * 1.12, r, r);
     if (id === 'great-kiskadee') oval(a, 0.163, y - 0.01, 0, 0.18, 0.14, 0.164, 0.45);
     if (night || id === 'great-kiskadee') oval(ink, hx, hy + 0.074, 0, r * 1.12, 0.067, r * 0.97);
-    if (id === 'northern-cardinal' || id === 'great-blue-heron')
-      bone(b, [hx, hy + 0.09, 0], [hx - 0.14, hy + 0.217, 0], 0.066, 0.003);
+    if (id === 'great-blue-heron') {
+      for (const side of sides)
+        bone(
+          ink,
+          [hx + 0.036, hy + 0.063, side * 0.065],
+          [hx - 0.24, hy + 0.026, side * 0.048],
+          0.019,
+          0.002,
+        );
+    }
+    if (id === 'northern-cardinal') bone(b, [hx, hy + 0.09, 0], [hx - 0.14, hy + 0.217, 0], 0.066, 0.003);
     if (id === 'killdeer')
       for (let j = 0; j < 2; j++) oval(ink, 0.19 + 0.042 * j, y + 0.06 * j, 0, 0.09, 0.022, 0.16, -0.45);
     for (let i = -2; i <= 2; i++) {
@@ -343,7 +373,17 @@ export function fieldGeometry(animal: FieldAnimal, coarse = false) {
       beak,
       [hx + r * 0.68, hy - 0.01, 0],
       [tip, hy - 0.035, 0],
-      toucan ? 0.104 : pelican ? 0.046 : duck ? 0.051 : f === 'raven' ? 0.059 : shore || wader ? 0.033 : 0.044,
+      toucan
+        ? 0.104
+        : pelican
+          ? 0.046
+          : duck
+            ? 0.051
+            : f === 'raven'
+              ? 0.059
+              : shore || wader
+                ? 0.033
+                : 0.044,
       toucan ? 0.041 : duck ? 0.031 : 0.004,
     );
     if (duck) oval(beak, tip - 0.073, hy - 0.025, 0, 0.093, 0.022, 0.066);
@@ -363,12 +403,21 @@ export function fieldGeometry(animal: FieldAnimal, coarse = false) {
         );
     }
     if (id === 'western-gull') oval(ivory, hx, hy, 0, r * 1.125, r * 1.014, r * 1.01);
-    if (id === 'mallard') oval('#354a66', -0.113, y + 0.082, 0.188, 0.126, 0.04, 0.024, 0.16);
+    if (id === 'mallard') {
+      oval(ivory, 0.236, hy - 0.098, 0, 0.117, 0.025, 0.116, -0.24);
+      for (const side of sides) {
+        oval(ivory, -0.13, y + 0.052, side * 0.201, 0.13, 0.054, 0.016, 0.16);
+        oval('#374885', -0.13, y + 0.052, side * 0.207, 0.128, 0.039, 0.017, 0.16);
+      }
+    }
     if (id === 'red-masked-parakeet')
       bone('#e3ce9c', [hx + 0.109, hy, 0], [hx + 0.19, hy - 0.092, 0], 0.058, 0.009);
     if (id === 'zebra-dove')
-      for (let i = 0; i < 5; i++) oval('#e9d6bd', 0.175, y + 0.055 + i * 0.014, 0, 0.092, 0.005, 0.153, -0.31);
-    if (raptor || toucan || f === 'diver')
+      for (let i = 0; i < 5; i++)
+        oval('#e9d6bd', 0.175, y + 0.055 + i * 0.014, 0, 0.092, 0.005, 0.153, -0.31);
+    if (f === 'diver')
+      bone(ink, [tip - 0.025, hy - 0.033, 0], [tip, hy - 0.065, 0], 0.014, 0.002);
+    if (raptor || toucan)
       bone(toucan ? ink : beak, [tip - 0.034, hy - 0.018, 0], [tip, hy - 0.102, 0], 0.035, 0.003);
   } else if (f === 'croc' || f === 'lizard' || f === 'newt' || f === 'frog' || f === 'turtle') {
     const croc = f === 'croc',
@@ -527,33 +576,77 @@ export function fieldGeometry(animal: FieldAnimal, coarse = false) {
     }
     if (slug || f === 'millipede')
       for (const s of sides)
-        bone(a, [0.46, 0.105, 0.04 + s * 0.04], [0.64, banana ? 0.247 : 0.16, 0.044 + s * 0.117], 0.018, 0.008);
-  } else if (f === 'whale' || f === 'ray') {
-    const ray = f === 'ray',
-      hump = id === 'humpback-whale';
-    oval(b, 0.035, 0, 0, 0.419, ray ? 0.047 : 0.104, ray ? 0.213 : 0.115);
-    oval(ray ? ivory : a, 0.083, -0.04, 0, 0.348, ray ? 0.017 : 0.073, ray ? 0.174 : 0.109);
-    bone(b, [-0.12, 0, 0], [-0.68, 0.052, 0], ray ? 0.019 : 0.096, ray ? 0.002 : 0.022);
+        bone(
+          a,
+          [0.46, 0.105, 0.04 + s * 0.04],
+          [0.64, banana ? 0.247 : 0.16, 0.044 + s * 0.117],
+          0.018,
+          0.008,
+        );
+  } else if (f === 'ray') {
+    // One continuous disc. Thin the margins and sweep them back into the whip.
+    const disc = new T.SphereGeometry(1, coarse ? 12 : 32, coarse ? 6 : 16);
+    const surface = disc.getAttribute('position');
+    for (let i = 0; i < surface.count; i++) {
+      const x = surface.getX(i),
+        y = surface.getY(i),
+        z = surface.getZ(i);
+      const edge = Math.abs(z);
+      surface.setXYZ(
+        i,
+        x * (0.42 - 0.13 * edge) - 0.065 * z * z,
+        y * (0.062 - 0.05 * edge) + 0.026 * z * z,
+        z * 0.46,
+      );
+    }
+    disc.computeVertexNormals();
+    batch.add(disc, b, v([0, 0, 0]), v([1, 1, 1]));
+    disc.dispose();
+    oval(a, 0.02, -0.034, 0, 0.29, 0.032, 0.184);
+    line(
+      b,
+      [
+        [-0.26, 0, 0],
+        [-0.47, 0.003, 0],
+        [-0.77, 0.018, 0.035],
+        [-1.12, 0.026, 0],
+      ],
+      0.033,
+      0.002,
+    );
+    for (const side of sides) {
+      oval(b, 0.206, 0.045, side * 0.078, 0.052, 0.027, 0.028);
+      oval(ink, 0.22, 0.062, side * 0.087, 0.015, 0.009, 0.012);
+      oval('#634e45', 0.16, 0.054, side * 0.082, 0.022, 0.006, 0.014);
+    }
+  } else if (f === 'whale') {
+    const hump = id === 'humpback-whale';
+    oval(b, 0.035, 0, 0, 0.419, 0.104, 0.115);
+    oval(a, 0.083, -0.04, 0, 0.348, 0.073, 0.109);
+    bone(b, [-0.12, 0, 0], [-0.68, 0.052, 0], 0.096, 0.022);
     for (const s of sides) {
-      const reach = ray ? 0.47 : hump ? 0.356 : 0.204;
+      const reach = hump ? 0.356 : 0.204;
       oval(
-        ray ? b : hump ? ivory : b,
+        hump ? ivory : b,
         0.02,
         -0.034,
         reach * 0.63 * s,
         reach * 0.73,
         0.022,
-        ray ? 0.186 : 0.058,
+        0.058,
         0,
         s * 1.15,
         s * 0.18,
       );
-      if (!ray) oval(b, -0.686, 0.049, s * 0.098, 0.162, 0.016, 0.063, 0, s * 1.19);
+      // Broad roots and swept tips leave a notch behind the peduncle.
+      oval(b, -0.69, 0.05, s * 0.093, 0.128, 0.017, 0.077, 0, s * 1.18);
+      oval(b, -0.743, 0.052, s * 0.18, 0.099, 0.012, 0.039, 0, s * 0.89);
       if (hump)
-        for (let i = 0; i < 6; i++) oval(a, 0.29 + 0.025 * i, 0.071 - i * 0.006, s * 0.043, 0.011, 0.01, 0.012);
-      oval(ink, 0.275, ray ? 0.031 : 0, s * (ray ? 0.067 : 0.09), 0.011, 0.009, 0.009);
+        for (let i = 0; i < 6; i++)
+          oval(a, 0.29 + 0.025 * i, 0.071 - i * 0.006, s * 0.043, 0.011, 0.01, 0.012);
+      oval(ink, 0.226, -0.008, s * 0.102, 0.012, 0.009, 0.009);
     }
-    if (!ray) bone(b, [-0.22, 0.048, 0], [-0.29, hump ? 0.154 : 0.104, 0], 0.043, 0.004);
+    bone(b, [-0.22, 0.048, 0], [-0.29, hump ? 0.154 : 0.104, 0], 0.043, 0.004);
   } else if (f === 'butterfly') {
     oval(ink, 0, 0, 0, 0.255, 0.042, 0.045);
     for (const s of sides) {
