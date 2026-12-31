@@ -57,9 +57,9 @@ const base = process.env.WORLD_BASE_URL || 'http://127.0.0.1:3000';
 const button = (name) => page.getByRole('button', { name, exact: true });
 const falls = '06 Fern falls Follow the water';
 const openers = [
-  // The reverse of the falls control: aim at the actual site through foreground
-  // geometry. Inspect the saved frame if the lagoon landing or geometry changes.
-  ['sally-lightfoot-crab', 'Unidentified wildlife', 0.11, false, '05 Lagoon reef South Pacific reef', 58, 20],
+  ['sally-lightfoot-crab', 'Sally Lightfoot crab', 0.11, false, '05 Lagoon reef South Pacific reef', 59, 12],
+  // Preserve the former blocked landing view as an independent negative.
+  ['sally-lightfoot-crab', 'Unidentified wildlife', 0.11, false, undefined, 58, 20, 'blocked'],
   [
     'octopus',
     'Octopus',
@@ -97,10 +97,10 @@ try {
   await page.goto(base + '/world?wildlens=1&world-render-audit=1', { waitUntil: 'domcontentloaded' });
   await button('Explore world').click();
   await page.waitForFunction(() => Number(document.querySelector('canvas')?.dataset.drawCalls) > 0);
-  for (const [id, name, offset, aimAway, destination, expectedX, expectedZ] of visits) {
+  for (const [id, name, offset, aimAway, destination, expectedX, expectedZ, control] of visits) {
     const animal = FIELD_ANIMALS.find((a) => a.id === id);
     assert.ok(animal, id);
-    const { x: tx, z: tz } = fieldPoint(animal);
+    const { x: tx, z: tz } = control ? { x: expectedX, z: expectedZ } : fieldPoint(animal);
     if (expectedX !== undefined) assert.deepEqual([tx, tz], [expectedX, expectedZ], id);
     else assert.equal(animal.site, 'falls');
     if (destination || !report.shots.length) {
@@ -108,7 +108,7 @@ try {
       await button(destination || falls).click();
     }
     console.log('Waiting for', id);
-    const key = aimAway ? 'away' : id;
+    const key = control || (aimAway ? 'away' : id);
     await page.waitForFunction(
       (id) => document.querySelector('canvas')?.dataset.fieldVisitor === 'field-' + id,
       id,

@@ -112,7 +112,7 @@ export function createFieldEncounters(scene: T.Scene, seed = 0x51d) {
         mesh.rotateY(site === 'grove' ? 1.65 : 0.34);
       }
       if (!mesh.visible || changed) {
-        captureTargets[0] = { mesh, animalId: fieldId(animal), instanceId: site + '-' + animal.id };
+        captureTargets[0] = { mesh, sampleSurface: true, animalId: fieldId(animal), instanceId: site + '-' + animal.id };
         mesh.visible = true;
       }
       const flight = animal.family === 'butterfly',

@@ -7,6 +7,8 @@ export interface CapturePart {
   index?: number;
 }
 export interface CaptureTarget extends CaptureObservation, CapturePart {
+  /** Single rotating mesh with a potentially hollow silhouette. */
+  sampleSurface?: boolean;
   /** Additional anatomical parts of the same individual. */
   parts?: readonly CapturePart[];
 }
@@ -14,6 +16,31 @@ interface BoundPart extends CapturePart { world: THREE.Matrix4; sphere: THREE.Sp
 const MAX_CANDIDATES = 64, MAX_RAY_PARTS = 512;
 function materialVisible(mesh: THREE.Mesh) {
   return (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).some(m => m.visible && m.opacity > 0);
+}
+// Only the active visitor opts in. Defer all triangle work until the cheap
+// centre test fails. Morph-aware face centres are aiming hints, never evidence.
+function* sightLines(parts: BoundPart[], surface: boolean, camera: THREE.PerspectiveCamera) {
+  for (const part of parts.slice(0, 5)) yield { part, point: part.sphere.center, fallback: false };
+  if (!surface || parts.length !== 1 || parts[0].index !== undefined) return;
+  const part = parts[0], { mesh } = part, { index, attributes } = mesh.geometry;
+  const triangles = Math.floor((index?.count ?? attributes.position?.count ?? 0) / 3);
+  const vertex = new THREE.Vector3(), point = new THREE.Vector3();
+  const used: THREE.Vector3[] = [];
+  for (let i = 0; i < Math.min(24, triangles) && used.length < 6; i++) {
+    const start = 3 * Math.floor(triangles * ((0.25 + i * 0.61803398875) % 1));
+    point.set(0, 0, 0);
+    for (let j = start; j < start + 3; j++) {
+      mesh.getVertexPosition(index ? index.getX(j) : j, vertex);
+      point.add(vertex);
+    }
+    point.multiplyScalar(1 / 3).applyMatrix4(part.world);
+    const view = point.clone().project(camera);
+    if (![view.x, view.y, view.z].every(Number.isFinite) ||
+        Math.max(Math.abs(view.x), Math.abs(view.y)) > .96 || Math.abs(view.z) > 1 ||
+        used.some(p => Math.hypot(p.x - view.x, p.y - view.y) < .008)) continue;
+    used.push(view);
+    yield { part, point, fallback: true };
+  }
 }
 /** Shutter-only broad phase, ranked targets and bounded per-ray occlusion.
  * A dense scene never disables all discoveries. An over-budget ray is inconclusive.
@@ -63,8 +90,9 @@ export function visibleCaptureObservations(scene: THREE.Scene, camera: THREE.Per
   const proxy = new THREE.Mesh(bounds[0].mesh.geometry, bounds[0].mesh.material); proxy.matrixAutoUpdate = false;
   const observations: CaptureObservation[] = [];
   for (const candidate of candidates) {
-    for (const sample of candidate.parts.slice(0, 5)) {
-      const ndc = sample.sphere.center.clone().project(camera);
+    let confirmed = 0;
+    for (const { part: sample, point, fallback } of sightLines(candidate.parts, !!candidate.target.sampleSurface, camera)) {
+      const ndc = point.clone().project(camera);
       if (Math.abs(ndc.x)>1 || Math.abs(ndc.y)>1 || ndc.z < -1 || ndc.z > 1) continue;
       ray.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera);
       // Camera planes measure forward depth. Raycaster clips along the ray.
@@ -96,6 +124,8 @@ export function visibleCaptureObservations(scene: THREE.Scene, camera: THREE.Per
         }
       }
       if (nearest && candidate.parts.includes(nearest)) {
+        // Require two separated first hits when the centre is inconclusive.
+        if (fallback && ++confirmed < 2) continue;
         observations.push({animalId:candidate.target.animalId,instanceId:candidate.target.instanceId}); break;
       }
     }

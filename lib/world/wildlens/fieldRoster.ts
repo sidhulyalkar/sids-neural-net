@@ -12,7 +12,7 @@ export const FIELD_SITES = {
   falls: ['waterfall', -16, -20, 'stream margin'],
   beach: ['coast', -29, 21, 'coastal strand'],
   tide: ['coast', -37, 17, 'submerged shelf'],
-  lagoon: ['lagoon', 58, 20, 'rocky margin'],
+  lagoon: ['lagoon', 59, 12, 'rocky margin'],
   reef: ['lagoon', 65, 16, 'reef shelf'],
   canyon: ['canyon', -65, -62, 'kelp bed'],
   channel: ['south-shore', 7, -122, 'open channel'],

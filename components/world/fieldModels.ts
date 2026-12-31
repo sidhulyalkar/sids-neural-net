@@ -816,6 +816,13 @@ export function fieldGeometry(animal: FieldAnimal, coarse = false) {
   }
   g.morphTargetsRelative = true;
   g.morphAttributes.position = [new T.Float32BufferAttribute(pose, 3)];
+  // Raycasting rejects hits outside the cached box before testing posed
+  // triangles. Include both endpoints of the linear morph, especially wings.
+  const endpoint = new T.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    endpoint.set(pos.getX(i) + pose[3*i], pos.getY(i) + pose[3*i+1], pos.getZ(i) + pose[3*i+2]);
+    box.expandByPoint(endpoint);
+  }
   g.computeBoundingSphere();
   delete g.userData.cameraParts;
   return g;

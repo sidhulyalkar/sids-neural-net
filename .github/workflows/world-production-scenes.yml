@@ -49,9 +49,10 @@ jobs:
           npm start -- --hostname 127.0.0.1 > artifacts/server.log 2>&1 &
           curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/world >/dev/null
           failed=0
-          for suite in world-scenes wildlens-budget wildlens-island wildlens-canopy wildlens-field; do
+          for suite in world-scenes wildlens-budget wildlens-island wildlens-canopy wildlens-field wildlens-wetland; do
             node "scripts/playtest-$suite.mjs" || { echo "::error::$suite failed"; failed=1; }
           done
+          WORLD_AUDIT_DIR=artifacts/coast node scripts/playtest-wildlens-wetland.mjs --coast || { echo "::error::coast failed"; failed=1; }
           node scripts/review-field-animals.mjs || { echo "::error::field contact sheet failed"; failed=1; }
           exit "$failed"
       - if: always()

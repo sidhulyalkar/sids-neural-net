@@ -46,11 +46,13 @@ for (const animal of FIELD_ANIMALS) {
         for (const key of ['position', 'normal', 'color'])
           assert.ok(g.getAttribute(key).array.every(Number.isFinite));
         assert.ok(g.getAttribute('position').count <= 3 * 18000, 'triangle ceiling');
-        assert.ok(Math.abs(g.boundingBox!.min.y) < 1e-5);
+        const rest = new T.Box3().setFromBufferAttribute(g.getAttribute('position') as T.BufferAttribute);
+        assert.ok(g.boundingBox!.containsBox(rest));
+        assert.ok(Math.abs(rest.min.y) < 1e-5);
         assert.ok(
           Math.abs(
-            g
-              .boundingBox!.getSize(new T.Vector3())
+            rest
+              .getSize(new T.Vector3())
               .toArray()
               .reduce((a, b) => Math.max(a, b)) - animal.span,
           ) < 1e-4,
