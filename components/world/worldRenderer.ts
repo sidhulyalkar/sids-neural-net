@@ -98,6 +98,7 @@ import {restoreGallerySwimPose,type GallerySwimPose} from "@/lib/world/galleryRe
 import { createWorldPaperGallery } from "./worldPaperGallery";
 import { SHRINE_GALLERY, GALLERY_VIEWING, galleryConstrainMove, galleryStepWalk, galleryWalkable, shrineReachable, galleryPhotoSlots, galleryPhotoViewpoint, galleryFocusedViewpoint, galleryFocusedFov, galleryPhotoClearance, type GalleryPhase } from "@/lib/world/hiddenShrineGallery";
 import { nearbyUnderwaterTrident } from "@/lib/world/artifacts";
+import { createFieldEncounters } from "./fieldEncounters";
 import { createHabitats } from "./worldHabitats";
 import { createSkimWake } from "./worldSkimWake";
 import { createNorthShoreLife } from "./worldNorthShoreLife";
@@ -1468,6 +1469,7 @@ export function createWorld(
   ],false);
   const habitats = createHabitats(scene, obstacles);
   const alpineWildlife=createAlpineWildlife(scene);
+  const visitors=createFieldEncounters(scene);
   canvas.dataset.alpineWildlife=String(alpineWildlife.count);
   canvas.dataset.joshuaTrees=String(habitats.joshuaTreeCount);
   // Low rock clusters and climb ledges can obstruct a low camera even
@@ -4623,8 +4625,8 @@ export function createWorld(
       dt = worldFrameDelta(rawDelta);
     last = now;
     elapsed += dt;
-    mobileJoysticks.setVisible(state.entered&&!state.paused&&!jetSki&&!jetChoosing&&
-      discGolf.phase==="off"&&skimHeat.phase==="off");
+    mobileJoysticks.setVisible(state.entered&&!state.paused&&!lensActive&&!jetSki&&!jetChoosing&&
+      discGolf.phase==="off"&&(skimHeat.phase==="off"||skimHeat.phase==="ready"||skimHeat.phase==="riding"));
     if(mobileJoysticks.enabled){
       yaw-=mobileJoysticks.look.x*dt*1.8;
       pitch=THREE.MathUtils.clamp(pitch-mobileJoysticks.look.y*dt*.9,.22,.95);
@@ -5294,7 +5296,7 @@ export function createWorld(
           nativeScooter=new NativeScooter(player,travel.heading,groundedObstacles);
           nativeScooterRig=scooterRigPool.acquire();
           scooterHud=document.createElement("div");scooterHud.setAttribute("aria-label","Scooter ride status");
-          scooterHud.style.cssText="position:absolute;left:50%;bottom:19%;transform:translateX(-50%);z-index:4;pointer-events:none;max-width:90%;padding:7px 12px;border:1px solid #ffffff55;border-radius:10px;background:#13252de0;color:#f3f6ef;font:600 13px/1.4 system-ui,sans-serif;text-align:center";
+          scooterHud.style.cssText="position:absolute;left:12px;top:34%;z-index:4;pointer-events:none;max-width:90%;padding:7px 12px;border:1px solid #ffffff55;border-radius:10px;background:#13252de0;color:#f3f6ef;font:600 13px/1.4 system-ui,sans-serif;text-align:center";
           host.appendChild(scooterHud);
           lastScooterTrickSerial=state.scooterTrick?.serial??0;
         }
@@ -5318,7 +5320,7 @@ export function createWorld(
           caveLayer === "surface"
             ? (airHeight < 0.2 ? groundedObstacles : obstacles)
             : caveSolids,
-          keys.has("shift"),destination,airHeight,supportHeight,
+          keys.has("shift")||(skimHeat.phase==="ready"&&usingStick&&forward>.75),destination,airHeight,supportHeight,
           activeRideBoost(rideBoost,elapsed) && isBoostActivity(state.activity),
           playerY,
         );
@@ -5813,10 +5815,12 @@ export function createWorld(
           state.discGolfSwingStage==="power" ?
             -.75+.65*throwProgress :
           state.discGolfSwingStage==="released" ? -2.05 : -.75 : null;
-        arms[0].rotation.x = surfing?-1.23:throwArm!==null?throwArm:
+        // Counterbalance with the arms while the feet follow the wave plane.
+        const skimBalance=grounded?(skimHeat.edge??0)*Math.min(1,skimHeat.speed/8)*.31:0;
+        arms[0].rotation.x = surfing?-1.23+skimBalance:throwArm!==null?throwArm:
           climb ? -2 : running ? -walking * 0.4 : bikePose ? 0.82 :
           mode==="skate" ? trickPose.grab==="left" ? .48 : -.6+trickPose.crouch*.45 : -.75;
-        arms[1].rotation.x = surfing?-1.17:climb ? -1.6 : running ? walking * 0.4 : bikePose ? 0.82 :
+        arms[1].rotation.x = surfing?-1.17-skimBalance:climb ? -1.6 : running ? walking * 0.4 : bikePose ? 0.82 :
           mode==="skate" ? trickPose.grab==="right" ? .48 : -.6+trickPose.crouch*.45 : -.75;
         if(bunker&&bunker.phase!=="inside"&&bunkerPose&&(bunkerPose.grabbing||bunkerPose.swinging)){
           // Both hands overhead on the vine, body hanging from the grip and
@@ -6240,6 +6244,7 @@ export function createWorld(
       const boardNear=skimHeat.phase==="off"&&aquatic==="land"?nearbySkimBoard(player):null;
       if(boardNear!==skimNearby){skimNearby=boardNear;callbacks.onSkimNearby(boardNear);}
       canvas.dataset.skimPhase=skimHeat.phase;
+      canvas.dataset.skimEdge=(skimHeat.edge??0).toFixed(3);
       canvas.dataset.skimBoard=skimHeat.board===null?"":SKIM_BOARDS[skimHeat.board].id;
       canvas.dataset.skimScore=String(skimHeat.score);
       canvas.dataset.skimRemaining=skimHeat.remaining.toFixed(1);
@@ -8399,6 +8404,11 @@ export function createWorld(
     flyingBirds.update(bigAir,elapsed,reducedFlightMotion);
     canvas.dataset.bigAirBirdsFollowing=String(flyingBirds.active);
     habitats.update(player,elapsed);
+    visitors.update(player,dt,state.entered && state.activity==="run" && caveLayer==="surface" &&
+      galleryPhase==="outside" && !bunker && !jetSki && !jetChoosing && !nativeScooter &&
+      discGolf.phase==="off" && skimHeat.phase==="off" && bigAir.phase==="idle" &&
+      !climb && !grind && aquatic!=="surface", aquatic==="dive", lensActive, reducedFlightMotion);
+    if(renderAudit)canvas.dataset.fieldVisitor=visitors.captureTargets[0]?.animalId??"";
     alpineWildlife.update(player,aquatic==="land"&&caveLayer==="surface"&&galleryPhase==="outside",elapsed,reducedFlightMotion);
     shoreLife.update(elapsed,player);
     canvas.dataset.shoreLifeVisible=String(shoreLife.visible);
@@ -8536,7 +8546,10 @@ export function createWorld(
     }
   }
   const captureBridge = createWildLensCapture({ renderer, scene, camera,
-    targets: [...alpineWildlife.captureTargets, ...southEcology.captureTargets, ...rayPassage.captureTargets], catalog: WILDLENS_CAPTURE_CATALOG,
+    get targets() {
+      return [...alpineWildlife.captureTargets, ...southEcology.captureTargets, ...rayPassage.captureTargets,
+        ...habitats.captureTargets, ...visitors.captureTargets];
+    }, catalog: WILDLENS_CAPTURE_CATALOG,
     eligible: () => !disposed && !document.hidden && state.entered && !state.paused &&
       state.activity === "run" && caveLayer === "surface" && !bunker &&
       galleryPhase === "outside" && !nativeScooter && !jetSki && !jetChoosing &&
@@ -9102,6 +9115,7 @@ export function createWorld(
       technicalFeatures.dispose();
       sceneryCamera.restore();
       habitats.dispose();
+      visitors.dispose();
       alpineWildlife.dispose();
       reefGarden.dispose();
       marineSchools.dispose();

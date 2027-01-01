@@ -1858,3 +1858,28 @@
 @media (max-width: 760px) {
   .panelFacts { grid-template-columns: 1fr 1fr; padding: 13px 14px; }
 }
+
+/* Keep the camera trigger mounted for focus restoration after the dialog closes. */
+.world[data-viewfinder="open"] :is(.header,.location,.discovery,.waterDock,.skimPickup,.controls,.touchHelp,.mobileJoysticks) {
+  display:none;
+}
+.skimHud > .skimTouchHint {display:none}
+@media (min-width:761px) {
+  .world[data-lens-tools="on"] .waterDock {top:152px}
+  .skimHud {left:16px;bottom:18px;transform:none;width:min(360px,38vw)}
+}
+@media (pointer:coarse) {
+  .skimHud > .skimKeyHint {display:none}
+  .skimHud > .skimTouchHint {display:block;font-size:12px}
+  .skimHud {top:calc(82px + env(safe-area-inset-top,0px));bottom:auto}
+  .skimHeader button,.skimActions button {min-height:44px;min-width:44px}
+  .world[data-lens-tools="on"][data-world-nav-visible="true"] .location {
+    top:calc(246px + env(safe-area-inset-top,0px));
+  }
+  .world[data-world-nav-visible="true"] .skimPickup {
+    top:auto;bottom:calc(156px + env(safe-area-inset-bottom,0px));width:max-content;max-width:92%;
+  }
+}
+@media (pointer:coarse) and (max-height:570px) {
+  .skimHud {left:50%;transform:translateX(-50%);width:calc(100% - 232px);max-height:calc(100dvh - 100px);overflow:auto}
+}

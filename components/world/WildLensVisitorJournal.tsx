@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { BookOpen, Download, X } from "lucide-react";
-import { VisitorJournal, JOURNAL_LIMITS, discoveryProgress, filterCaptures, journalUsage,
+import { VisitorJournal, JOURNAL_LIMITS, discoveryProgress, filterCaptures, journalUsage, journalSightings,
   type JournalAnimal, type JournalCapture, type JournalRegion } from "@/lib/world/wildlens/visitorJournal";
 import styles from "./visitorJournal.module.css";
 import type { WorldAnimal } from "@/lib/world/wildlens/contracts";
@@ -54,7 +54,8 @@ export function WildLensVisitorJournal({ open, onClose, animals, regions, journa
   const close = useRef<HTMLButtonElement>(null);
   const generation = useRef(0);
   const actionLock = useRef(false);
-  const [captures, setCaptures] = useState<JournalCapture[]>([]);
+  const [stored, setCaptures] = useState<JournalCapture[]>([]);
+  const captures = useMemo(() => journalSightings(stored, animals), [stored, animals]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");

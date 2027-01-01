@@ -24,7 +24,7 @@ const out = 'artifacts/wildlens-contracts';
 await mkdir(out,{recursive:true});
 let browser;
 try {
-  browser = await chromium.launch({headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader']});
+  browser = await chromium.launch({executablePath:process.env.WORLD_BROWSER_EXECUTABLE,headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader']});
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror',error=>errors.push(error.message));

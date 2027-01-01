@@ -707,6 +707,8 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
     <div
       ref={worldRoot}
       className={styles.world}
+      data-viewfinder={wildLensMode==="camera"?"open":undefined}
+      data-lens-tools={wildLensEnabled?"on":undefined}
       data-world-session={session.phase}
       data-world-game={session.active??"none"}
       data-world-state={failed ? "fallback" : entered ? "exploring" : "welcome"}
@@ -869,7 +871,7 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
               <button onClick={() => open("menu")}>Browse the site</button>
             </div>
           )}
-          <div className={styles.location} style={{display:!worldGameActive&&skim.phase==="off"?undefined:"none"}}>
+          <div className={styles.location} data-world-location="" style={{display:!worldGameActive&&skim.phase==="off"?undefined:"none"}}>
             {galleryPhase!=="inside" && !bunkerRoom && (
               <span className={styles.eyebrow}>
                 {String(REGIONS.indexOf(current) + 1).padStart(2, "0")} / {String(REGIONS.length).padStart(2, "0")}
@@ -904,7 +906,15 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
                  skim.phase==="recovering"?skim.lastTrick: `Heat complete · ${skim.rides} rides`}</p>
                {skimBest!==null&&<small>Personal best {skimBest.toLocaleString()}</small>}
                <div className={styles.skimActions}>
-                 {skim.phase==="ready"&&<button onClick={()=>issueSkim("drop")}>Drop board · Space</button>}
+                 {skim.phase==="ready"&&<button
+                   onPointerDown={event=>{
+                     // A second thumb does not generate a primary click while Move is held.
+                     if(event.pointerType==="touch"&&!event.isPrimary){
+                       event.preventDefault();
+                       issueSkim("drop");
+                     }
+                   }}
+                   onClick={()=>issueSkim("drop")}>Drop board · Space</button>}
                  {skim.phase==="riding"&&<>
                    <button onClick={()=>issueSkim("pop")}>Pop · Space</button>
                    <button onClick={()=>issueSkim("shuvit")}>Shuv-it · Q</button>
@@ -914,7 +924,8 @@ export function WorldHome({ content, comparisonManifest = EMPTY_COMPARISON_MANIF
                  </>}
                  {skim.phase==="finished"&&<button onClick={()=>issueSkim("restart")}>New heat</button>}
                </div>
-               <small>{skim.phase==="riding"?"A/D carve · R wrap a wave · Hit a crest fast for air · Q/E/F tricks":
+               <small className={styles.skimTouchHint}>{skim.phase==="ready"?"Hold Move forward to sprint. Tap Drop board with your other thumb.":skim.phase==="riding"?"Move left or right to carve. Push forward to pump.":""}</small>
+               <small className={styles.skimKeyHint}>{skim.phase==="riding"?"A/D carve · R wrap a wave · Hit a crest fast for air · Q/E/F tricks":
                  "WASD move · Shift sprint · Run, drop and ride incoming waves"}</small>
              </aside>
            )}

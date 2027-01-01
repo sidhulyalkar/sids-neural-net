@@ -7,6 +7,12 @@ on:
       - 'components/world/**'
       - 'lib/world/**'
       - 'scripts/playtest-world-scenes.mjs'
+      - 'scripts/playtest-world-touch-rides.mjs'
+      - 'scripts/review-field-animals.mjs'
+      - 'scripts/field-ledger.ts'
+      - 'docs/world/wildlens/FIELD_LEDGER.md'
+      - 'src/data/wildAnimals.ts'
+      - 'src/data/wildlensInstalled.ts'
       - 'scripts/playtest-wildlens-*.mjs'
       - 'tests/world-*.test.ts'
       - 'tests/wildlens-*.test.ts'
@@ -31,6 +37,7 @@ jobs:
       - name: Exercise island physics, geography, controls, sports and capture contracts
         run: |
           mkdir -p artifacts
+          node --import tsx scripts/field-ledger.ts --check
           node --import tsx --test --test-concurrency=3 tests/world-*.test.ts tests/{wildlens-visitor-journal,marine-encounters,cliff-bunkers,iland-animals}.test.ts > artifacts/contracts.log 2>&1 || { tail -100 artifacts/contracts.log; exit 1; }
           tail -8 artifacts/contracts.log >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
@@ -43,9 +50,11 @@ jobs:
           npm start -- --hostname 127.0.0.1 > artifacts/server.log 2>&1 &
           curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/world >/dev/null
           failed=0
-          for suite in world-scenes wildlens-budget wildlens-island; do
+          for suite in world-scenes world-touch-rides wildlens-budget wildlens-island wildlens-canopy wildlens-field wildlens-wetland; do
             node "scripts/playtest-$suite.mjs" || { echo "::error::$suite failed"; failed=1; }
           done
+          WORLD_AUDIT_DIR=artifacts/coast node scripts/playtest-wildlens-wetland.mjs --coast || { echo "::error::coast failed"; failed=1; }
+          node scripts/review-field-animals.mjs || { echo "::error::field contact sheet failed"; failed=1; }
           exit "$failed"
       - if: always()
         uses: actions/upload-artifact@v4

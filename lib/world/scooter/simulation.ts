@@ -207,7 +207,10 @@ export function step(s:Ride,input:Input,course:Course,contactAt:(x:number,z:numb
   n.pumpCharge=pumpEligible&&input.pump?clamp(s.pumpCharge+TICK/FLOW_TUNING.chargeSeconds,0,1):0;
   const force=kick-g*c.gradient;
   let v=n.speed+force*TICK;
-  const resistance=(.14+.016*v*v+(input.brake?7.5:0))*TICK;
+  // Tyre scrub grows with lateral load. Straight runs and pump timing
+  // remain unchanged, while a sustained full carve costs up to .36 m/s².
+  const load=clamp(Math.abs(n.speed*yawRate)/FLOW_TUNING.lateralAcceleration,0,1);
+  const resistance=(.14+.016*v*v+.36*load*load+(input.brake?7.5:0))*TICK;
   v=Math.sign(v)*Math.max(0,Math.abs(v)-resistance);n.speed=clamp(v,-9,PUSH_TUNING.maxSpeed);
   if(input.hop){launch(n,3.15+.65*clamp(s.crouch,0,.8));return n;}
   const oldX=n.x,oldZ=n.z,dx=Math.sin(n.yaw)*n.speed*Math.cos(c.pitch)*TICK,dz=Math.cos(n.yaw)*n.speed*Math.cos(c.pitch)*TICK;

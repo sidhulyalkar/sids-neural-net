@@ -1,0 +1,80 @@
+{
+  "errors": [],
+  "method": "Actual island; ordinary menu, pointer, keyboard and shutter only; software WebGL",
+  "shots": [
+    {
+      "id": "sally-lightfoot-crab",
+      "pose": {
+        "player": "58.84,16.00",
+        "active": "true",
+        "aquatic": "land",
+        "yaw": -3.3488110351562494,
+        "pitch": -0.20886062622070312,
+        "position": [
+          58.84094389254734,
+          1.46701650976337,
+          16
+        ],
+        "drawCalls": "33",
+        "triangles": "167960",
+        "frameP95": "466.70",
+        "renderAuditCalls": "33"
+      },
+      "caption": "No registered wildlife recognized. Some animals are not yet photographable.",
+      "link": [],
+      "valid": false
+    },
+    {
+      "id": "octopus",
+      "pose": {
+        "player": "-67.00,-65.20",
+        "active": "true",
+        "aquatic": "dive",
+        "yaw": 3.700191957789012,
+        "pitch": -0.7321111450195312,
+        "position": [
+          -67,
+          -4.35,
+          -65.2
+        ],
+        "drawCalls": "19",
+        "triangles": "161239",
+        "frameP95": "716.60",
+        "renderAuditCalls": "19"
+      },
+      "caption": "Octopus",
+      "link": [
+        "/photography/wild#octopus"
+      ],
+      "valid": true
+    },
+    {
+      "id": "great-egret",
+      "pose": {
+        "player": "-20.00,-21.00",
+        "active": "true",
+        "aquatic": "land",
+        "yaw": 1.3258176879882813,
+        "pitch": -0.10444482421875,
+        "position": [
+          -20,
+          4.497483123637808,
+          -21
+        ],
+        "drawCalls": "41",
+        "triangles": "137188",
+        "frameP95": "850.00",
+        "renderAuditCalls": "41"
+      },
+      "caption": "No registered wildlife recognized. Some animals are not yet photographable.",
+      "link": [],
+      "valid": true
+    }
+  ],
+  "journal": [
+    "Octopus",
+    "Unidentified wildlife",
+    "Unidentified wildlife"
+  ],
+  "failure": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'Octopus',\n-   'Sally Lightfoot crab',\n    'Unidentified wildlife',\n+   'Unidentified wildlife'\n  ]\n"
+}

@@ -1,0 +1,57 @@
+{
+  "errors": [],
+  "method": "Actual island; ordinary menu, pointer, keyboard and shutter only; software WebGL",
+  "shots": [
+    {
+      "id": "snowy-egret",
+      "pose": {
+        "player": "-30.39,16.00",
+        "active": "true",
+        "aquatic": "land",
+        "yaw": 3.4127363586425785,
+        "pitch": -0.25461502075195314,
+        "position": [
+          -30.389949927415028,
+          1.941061217593584,
+          16
+        ],
+        "drawCalls": "46",
+        "triangles": "311800",
+        "frameP95": "850.00",
+        "renderAuditCalls": "46"
+      },
+      "caption": "Snowy egret",
+      "link": [
+        "/photography/wild#snowy-egret"
+      ],
+      "valid": true
+    },
+    {
+      "id": "snowy-egret",
+      "pose": {
+        "player": "-30.39,16.00",
+        "active": "true",
+        "aquatic": "land",
+        "yaw": 6.554329071044923,
+        "pitch": -0.2546150207519532,
+        "position": [
+          -30.389949927415028,
+          1.941061217593584,
+          16
+        ],
+        "drawCalls": "36",
+        "triangles": "157967",
+        "frameP95": "1116.60",
+        "renderAuditCalls": "36"
+      },
+      "caption": "No registered wildlife recognized. Some animals are not yet photographable.",
+      "link": [],
+      "valid": true
+    }
+  ],
+  "journal": [
+    "Snowy egret",
+    "Unidentified wildlife"
+  ],
+  "passed": true
+}

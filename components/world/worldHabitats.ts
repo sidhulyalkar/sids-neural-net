@@ -1,3 +1,4 @@
+import type { CaptureTarget } from "./wildlensVisibility";
 import {createHabitatAnimalGeometry,habitatAnimalTransform,type HabitatAnimal} from "./worldHabitatFauna";
 import * as THREE from "three/src/Three.Core.js";
 import type {CameraVolume} from "@/lib/world/cameraVisibility";
@@ -744,6 +745,7 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
   scene.add(rain);
   // Low-count canopy silhouettes: articulated limbs and branch attachment, no expensive rigs.
   const animals = new GeometryBatch();
+  const captureTargets: CaptureTarget[] = [];
   // One restrained white-faced monkey. The photographic sloth encounter
   // below replaces the earlier duplicate, round-bodied generic sloth.
   const monkeyPerch=canopyPerches[1];
@@ -779,7 +781,7 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
   // Authored wildlife lives on actual branch forks. The previous lone toucan
   // was almost indistinguishable from a dark blob at walking distance.
   // Five restrained hero perches give the biome a clear sloth/bird silhouette.
-  for (const [i, wildlife] of RAINFOREST_CANOPY_WILDLIFE.entries()) {
+  for (const wildlife of RAINFOREST_CANOPY_WILDLIFE) {
     const { x, z } = wildlife.point;
     const weight = biomeAt({ x, z }).weights.rainforest;
     if (weight < 0.30) continue;
@@ -794,25 +796,39 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
         x + Math.cos(a) * 1.1, by + 1.15, z + Math.sin(a) * 1.1,
         1.35, 0.69, 1.13);
     }
+    // Only the animal owns these triangles. A perch, leaf or neighboring bird
+    // must remain an occluder and never award a discovery.
+    const animalId = wildlife.id === "sloth-portrait" ? "sloth" :
+      wildlife.id === "scarlet-macaw" ? "scarlet-macaw" : null;
+    const bodyBatch = animalId ? new GeometryBatch() : animals;
     if (wildlife.kind === "macaw") {
-      const scarlet = i === 1;
+      const scarlet = wildlife.id === "scarlet-macaw";
       const body = scarlet ? "#c53e38" : "#d9af46";
       const wing = scarlet ? "#285ca5" : "#2869ad";
       // Head/white cheek patch, coupled wings, long tapered tail and hooked beak.
-      add(animals, sphere, body, bx, by + 0.40, bz, 0.27, 0.42, 0.30);
-      add(animals, sphere, body, bx, by + 0.81, bz + 0.10, 0.23, 0.23, 0.23);
-      add(animals, sphere, "#f0e4c8", bx, by + 0.83, bz + 0.29, 0.15, 0.12, 0.042);
-      add(animals, sphere, "#292b24", bx, by + 0.72, bz + 0.34, 0.105, 0.09, 0.12);
+      add(bodyBatch, sphere, body, bx, by + 0.40, bz, 0.27, 0.42, 0.30);
+      add(bodyBatch, sphere, body, bx, by + 0.81, bz + 0.10, 0.23, 0.23, 0.23);
+      add(bodyBatch, sphere, "#f0e4c8", bx, by + 0.83, bz + 0.29, 0.15, 0.12, 0.042);
+      add(bodyBatch, sphere, "#292b24", bx, by + 0.72, bz + 0.34, 0.105, 0.09, 0.12);
       for (const side of [-1, 1]) {
-        add(animals, birdWing, wing, bx + side * 0.25, by + 0.65, bz - 0.08,
+        if (scarlet) {
+          // Overlapping yellow coverts and blue primaries on both folded wings.
+          for (let j=0;j<4;j++) {
+            add(bodyBatch,sphere,j<2?"#eaba47":"#2655a0",bx+side*(.253+.014*j),
+              by+.51-j*.077,bz-.077-j*.073,.055,.185,.082,.58,0,side*.07);
+          }
+          add(bodyBatch,sphere,"#efe1cb",bx+side*.173,by+.857,bz+.215,.045,.082,.095);
+          add(bodyBatch,sphere,"#262727",bx+side*.205,by+.864,bz+.237,.017,.018,.017);
+        }
+        add(bodyBatch, birdWing, wing, bx + side * 0.25, by + 0.65, bz - 0.08,
           1, 0.68, 0.75, 0, 0, side * 0.08);
-        add(animals, sphere, "#1d211d", bx + side * 0.105, by + 0.90, bz + 0.31, 0.020, 0.025, 0.017);
-        stem(animals, "#3a3329", V(bx + side * 0.09, by + 0.12, bz),
+        add(bodyBatch, sphere, "#1d211d", bx + side * 0.105, by + 0.90, bz + 0.31, 0.020, 0.025, 0.017);
+        stem(bodyBatch, "#3a3329", V(bx + side * 0.09, by + 0.12, bz),
           V(bx + side * 0.09, by - 0.08, bz + 0.09), 0.028);
-        stem(animals, wing, V(bx + side * 0.08, by + 0.10, bz - 0.21),
+        stem(bodyBatch, wing, V(bx + side * 0.08, by + 0.10, bz - 0.21),
           V(bx + side * 0.16, by - 0.73, bz - 0.6), 0.065);
       }
-      add(animals, sphere, scarlet ? "#e1ad49" : "#379e77",
+      add(bodyBatch, sphere, scarlet ? "#e1ad49" : "#379e77",
         bx, by + 0.40, bz + 0.24, 0.19, 0.21, 0.10);
     } else if (wildlife.kind === "toucan") {
       add(animals, sphere, "#292d2a", bx, by + 0.33, bz, 0.25, 0.36, 0.24);
@@ -829,9 +845,9 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
           0.018, 0.025, 0.016);
       }
     } else if(wildlife.kind==="parrot") {
-      const body=i===5?"#3d9a65":"#709f4b";
+      const body=wildlife.id==="emerald-parrot"?"#3d9a65":"#709f4b";
       add(animals,sphere,body,bx,by+.31,bz,.22,.32,.24);
-      add(animals,sphere,i===5?"#57b879":"#e0b651",
+      add(animals,sphere,wildlife.id==="emerald-parrot"?"#57b879":"#e0b651",
         bx,by+.66,bz+.08,.20,.20,.20);
       add(animals,leaf,"#d4a35a",bx,by+.59,bz+.28,
         .09,.14,.21,Math.PI/2);
@@ -849,31 +865,47 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
       const sy=by-0.64;
       // Inclined elongated torso, pale cheeks, charcoal eye mask and long
       // gray-beige rough fur follow the actual supplied photograph.
-      add(animals,sphere,"#a8a28d",bx-.16,sy,bz,.36,.63,.33,0,0,-.31);
-      add(animals,sphere,"#c9bea3",bx+.10,sy+.32,bz+.28,.27,.24,.19);
-      add(animals,sphere,"#5c554d",bx+.14,sy+.30,bz+.43,.16,.12,.045);
-      add(animals,sphere,"#302b29",bx+.18,sy+.27,bz+.478,.045,.041,.028);
+      add(bodyBatch,sphere,"#a8a28d",bx-.16,sy,bz,.36,.63,.33,0,0,-.31);
+      add(bodyBatch,sphere,"#c9bea3",bx+.10,sy+.32,bz+.28,.27,.24,.19);
+      add(bodyBatch,sphere,"#5c554d",bx+.14,sy+.30,bz+.43,.16,.12,.045);
+      add(bodyBatch,sphere,"#302b29",bx+.18,sy+.27,bz+.478,.045,.041,.028);
       for(let hair=0;hair<13;hair++){
         const a=hair*2.4,length=.17+(hair%4)*.06;
         const start=V(bx-.16+Math.cos(a)*.25,
           sy-.30+(hair%5)*.16,bz+Math.sin(a)*.25);
-        stem(animals,hair%2?"#b1aa95":"#c4bba5",start,
+        stem(bodyBatch,hair%2?"#b1aa95":"#c4bba5",start,
           V(start.x+.04,start.y-length,start.z+.04),.014);
       }
+      // Back guard hairs and the darker dorsal saddle remain visible from below.
+      add(bodyBatch,sphere,"#827e6d",bx-.22,sy+.022,bz-.234,.226,.402,.113,0,0,-.31);
+      for(let strand=0;strand<15;strand++){
+        const u=strand/14,ax=bx-.39+.32*u,ay=sy+.24-.043*(strand%4);
+        stem(bodyBatch,strand%2?"#9a937e":"#b6af96",V(ax,ay,bz-.294),
+          V(ax-.026,ay-.21-u*.047,bz-.346),.014);
+      }
       // Signature extended front arm reaches high around the trunk.
-      stem(animals,"#a7a08b",V(bx+.06,sy+.30,bz),
+      stem(bodyBatch,"#a7a08b",V(bx+.06,sy+.30,bz),
         V(x+.50,by+.15,z+.05),.105);
-      stem(animals,"#b4ac97",V(x+.50,by+.15,z+.05),
+      stem(bodyBatch,"#b4ac97",V(x+.50,by+.15,z+.05),
         V(x+.12,by+.65,z-.05),.081);
       for (const side of [-1, 1]) {
         for (const front of [-1, 1]) {
           const elbow = V(bx + side * 0.39, sy + front * 0.15, bz + front * 0.14);
-          stem(animals, "#827762", V(bx + side * 0.2, sy, bz), elbow, 0.067);
-          stem(animals, "#827762", elbow, V(bx + side * 0.43, by + 0.06, bz), 0.052);
+          stem(bodyBatch, "#827762", V(bx + side * 0.2, sy, bz), elbow, 0.067);
+          stem(bodyBatch, "#827762", elbow, V(bx + side * 0.43, by + 0.06, bz), 0.052);
         }
-        add(animals, sphere, "#675a48", bx + side * 0.115, sy + 0.24,
+        for(let claw=-1;claw<=1;claw++){
+          const cx=bx+side*.43+claw*.035;
+          stem(bodyBatch,"#c7bca5",V(cx,by+.064,bz),V(cx,by+.099,bz+.074),.013);
+          stem(bodyBatch,"#c7bca5",V(cx,by+.099,bz+.074),V(cx,by+.037,bz+.124),.009);
+        }
+        add(bodyBatch, sphere, "#675a48", bx + side * 0.115, sy + 0.24,
           bz + 0.426, 0.067, 0.085, 0.024);
       }
+    }
+    if (animalId) {
+      const mesh = finish(bodyBatch, "rainforest-" + wildlife.id);
+      if (mesh) captureTargets.push({ animalId, instanceId: wildlife.id, mesh });
     }
   }
   // Small yellow/green eyelash vipers and thick-bodied boas rest on explicit
@@ -918,6 +950,7 @@ export function createHabitats(scene: THREE.Scene, obstacles: Obstacle[]) {
   blade.dispose();smallBlade.dispose();
   birdWing.dispose();
   return {
+    captureTargets,
     cameraOccluders:cameraOccluders as readonly CameraVolume[],
     joshuaTreeCount:plantedJoshua.length,
     update(_camera: Point, elapsed=0) {

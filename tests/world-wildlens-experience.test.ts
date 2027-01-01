@@ -28,7 +28,9 @@ test('duplicate IDs and unknown animals never count as repeat sightings',()=>{
 });
 test('repeat across distinct captures and regional membership; deletion reverses credit',()=>{
   const rows=deriveExpeditions([shot('1',['american-pika']),shot('2',['american-pika','snowshoe-hare'],'lagoon')],catalog,regions);
-  assert.equal(progress(rows,'repeat-encounter')?.found,1);
+  assert.equal(progress(rows,'repeat-encounter')?.found,0);
+  const valid = deriveExpeditions([shot('1',['american-pika']),shot('2',['american-pika'])],catalog,regions);
+  assert.equal(progress(valid,'repeat-encounter')?.found,1);
   assert.equal(progress(rows,'region:mountain')?.found,1);
   assert.ok(deriveExpeditions([],catalog,regions).every(r=>r.found===0));
 });

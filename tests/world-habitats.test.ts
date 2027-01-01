@@ -132,8 +132,8 @@ test("authored tropical wildlife is sparse, supported and colorful", () => {
   const habitat = createHabitats(scene, obstacles);
   const mesh = scene.children.find(x => x.name === "rainforest-canopy-fauna") as THREE.Mesh;
   assert.ok(mesh && mesh.geometry, "authored wildlife geometry built");
-  const colors = mesh.geometry.getAttribute("color");
-  const hasColor = (target: string) => {
+  const hasColor = (target: string) => [mesh, ...habitat.captureTargets.map(t => t.mesh)].some(part => {
+    const colors = part.geometry.getAttribute("color");
     const c = new THREE.Color(target);
     for(let i=0;i<colors.count;i++) {
       if(Math.abs(colors.getX(i)-c.r)<0.015 &&
@@ -141,7 +141,7 @@ test("authored tropical wildlife is sparse, supported and colorful", () => {
          Math.abs(colors.getZ(i)-c.b)<0.015) return true;
     }
     return false;
-  };
+  });
   assert.ok(hasColor("#c53e38"), "scarlet macaw red");
   assert.ok(hasColor("#2869ad"), "macaw blue wings");
   assert.ok(hasColor("#e7a83f"), "toucan bill");

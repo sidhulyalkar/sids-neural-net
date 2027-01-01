@@ -26,6 +26,7 @@ export type SkimHeat = {
   rides: number;
   speed: number;
   heading: SkimPoint;
+  edge?: number;
   air: number;
   verticalSpeed: number;
   spin: number;
@@ -220,14 +221,14 @@ export function startSkimRide(state: SkimHeat, p: SkimPoint, speed: number, head
   if (state.phase !== "ready" || speed < 3.6 || shore < -13 || shore > 1 ||
       Math.abs(p.x) > 24 || normalize(heading).z < 0.2) return state;
   return { ...state, phase: "riding", speed: Math.max(7, speed * 1.05),
-    heading: normalize(heading), ridePoints: 0, waveHits: 0, air: 0,
+    heading: normalize(heading), edge: 0, ridePoints: 0, waveHits: 0, air: 0,
     verticalSpeed: 0, spin: 0, airElapsed: 0, airDuration: 0, trickStart: 0,
     pendingTrick: null,flightY:null,launchCooldown:0,launchKind:"none",waveRideSeconds:0,trickDuration:0 };
 }
 function commitRide(s: SkimHeat, clean: boolean): SkimHeat {
   const points = Math.round(s.ridePoints * (clean ? 1.2 : 0.35));
   return { ...s, phase: s.remaining <= 0 ? "finished" : "recovering",
-    score: s.score + points, rides: s.rides + 1, ridePoints: 0,
+    edge: 0, score: s.score + points, rides: s.rides + 1, ridePoints: 0,
     air: 0, verticalSpeed: 0, spin: 0, airElapsed: 0, airDuration: 0,
     trickStart: 0, pendingTrick: null, flightY:null,launchKind:"none",trickDuration:0, trickCallout: clean ? "Clean ride!" : "Wipeout",
     trickCalloutTime: 2.0, recovery: clean ? 0.45 : 1.2,
@@ -288,7 +289,15 @@ export function stepSkimHeat(
   const offshoreStart=skimOffshore(p);
   const assist=s.waveHits>0 && offshoreStart>10 && s.heading.z>-.87 &&
     Math.abs(steer)<.15 ? 2.65*step : 0;
-  const turn=clamp(steer,-1,1)*(s.air>0?.85:1.75)*step+(s.air>0?0:assist);
+  // Integrate the board edge response exactly over this step. Reversing
+  // pressure rolls through neutral instead of snapping between rails.
+  const input=clamp(steer,-1,1);
+  const target=s.air>0?0:input;
+  const change=(s.edge??0)-target;
+  const blend=-Math.expm1(-12*step);
+  s.edge=target+change*(1-blend);
+  const edgeSeconds=target*step+change*blend/12;
+  const turn=s.air>0?input*.85*step:edgeSeconds*1.75+assist;
   const a=Math.atan2(s.heading.x,s.heading.z)+turn;
   const heading = { x: Math.sin(a), z: Math.cos(a) };
   const wave = skimWaveAt(p, seconds);
@@ -298,7 +307,11 @@ export function stepSkimHeat(
   // cannot act like a motor; on thin wash it mainly preserves the run-up.
   const pump=pumping&&s.air<.02?(offshoreStart<1?1.6:wave*1.5):0;
   const drive=caught?4.6*wave:0;
-  let speed=clamp(s.speed+(pump+drive-.60-Math.abs(steer)*.42)*step,0,16);
+  // Dry sand dissipates momentum faster than a film of wash. Airborne
+  // steering remains available, but neither water drag nor thrust applies.
+  const sand=offshoreStart<0?clamp(-offshoreStart/2,0,1)*(1-clamp(skimWashDepthAt(p,seconds)/.08,0,1)):0;
+  const drag=.60+.42*Math.abs(s.edge)+sand*.65;
+  let speed=s.air>0?s.speed:clamp(s.speed+(pump+drive-drag)*step,0,16);
   const point={x:p.x+heading.x*speed*step,z:p.z+heading.z*speed*step};
   if(s.air<=0&&s.launchCooldown<=0&&
     skimLipCrossing(p,point,seconds-step,seconds,heading,speed)){

@@ -1,3 +1,7 @@
+import { wildAnimals } from '../src/data/wildAnimals';
+import { framedAnimalIds } from '../components/world/wildlensCapture';
+import { createHabitats } from '../components/world/worldHabitats';
+import { regionLanding, terrainHeight } from '../lib/world/model';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three/src/Three.Core.js';
@@ -9,24 +13,24 @@ import { EAGLE_FEVER_COUNT, EAGLE_FEVER_COHORTS } from '../lib/world/rayFever';
 import { visibleCaptureObservations, type CaptureTarget } from '../components/world/wildlensVisibility';
 import { SOUTH_HABITATS } from '../lib/world/southCoastHabitats';
 import { WILDLENS_CAPTURE_CATALOG, WILDLENS_CAPTURE_REGIONS } from '../lib/world/wildlens/captureRoster';
-import { WILDLENS_INSTALLED_IDS } from '../src/data/wildlensInstalled';
-import { ilandAnimals, wildlensEvidence } from '../src/data/ilandAnimals';
+import { WILDLENS_INSTALLED_IDS, WILDLENS_RESIDENT_IDS } from '../src/data/wildlensInstalled';
+import { ilandAnimals } from '../src/data/ilandAnimals';
 import { buildComparisonManifest } from '../lib/world/wildlens/buildComparisonManifest';
 import { createArchiveIndex } from '../lib/world/wildlens/archive';
 import { resolveCaptureEvidence } from '../lib/world/wildlens/captureEvidence.mjs';
-import type { WorldAnimal } from '../lib/world/wildlens/contracts';
 
 test('installed roster is unique, matches actual owner targets and excludes proposals',()=>{
   const scene=new THREE.Scene(), parent=new THREE.Group();scene.add(parent);
   const alpine=createAlpineWildlife(scene), south=createSouthCoastalEcology(parent), rays=createRayPassage(parent);
+  const forest=createHabitats(scene,[]);
   try{
-    const targets=[...alpine.captureTargets,...south.captureTargets,...rays.captureTargets];
-    assert.deepEqual(WILDLENS_CAPTURE_CATALOG.map(a=>a.id),[...WILDLENS_INSTALLED_IDS]);
-    assert.deepEqual([...new Set(targets.map(t=>t.animalId))].sort(),[...WILDLENS_INSTALLED_IDS].sort());
+    const targets=[...forest.captureTargets,...alpine.captureTargets,...south.captureTargets,...rays.captureTargets];
+    assert.deepEqual(WILDLENS_CAPTURE_CATALOG.map(a=>a.id),WILDLENS_INSTALLED_IDS);
+    assert.deepEqual([...new Set(targets.map(t=>t.animalId))].sort(),[...WILDLENS_RESIDENT_IDS].sort());
     assert.equal(new Set(targets.map(t=>t.instanceId)).size,targets.length);
-    assert.equal(WILDLENS_CAPTURE_REGIONS.length,2);
+    assert.equal(WILDLENS_CAPTURE_REGIONS.length,9);
     assert.ok(ilandAnimals.find(a=>a.iland==='eagle-ray')?.wildlens);
-    assert.ok(!ilandAnimals.find(a=>a.iland==='sloth')?.wildlens);
+    assert.ok(ilandAnimals.find(a=>a.iland==='sloth')?.wildlens);
     const expected=SOUTH_HABITATS.flatMap(p=>Array.from({length:p.population['sea-lion']??0},(_,i)=>p.id+':sea-lion:'+i));
     assert.deepEqual(south.captureTargets.map(t=>t.instanceId).sort(),expected.sort());
     assert.equal(south.captureTargets.length,3);
@@ -38,17 +42,16 @@ test('installed roster is unique, matches actual owner targets and excludes prop
       assert.ok(t.mesh.name.endsWith('-sea-lion'));
       assert.ok(t.index!==undefined&&t.index>=0&&t.index<t.mesh.count);
     }
-  }finally{rays.dispose();south.dispose();alpine.dispose();}
+  }finally{forest.dispose();rays.dispose();south.dispose();alpine.dispose();}
   assert.equal(parent.children.length,0);
 });
-test('shared manifest contains registered archive photos and preserves sloth confidence before installation',()=>{
+test('shared manifest contains registered archive photos and preserves sloth confidence',()=>{
   const manifest=buildComparisonManifest(WILDLENS_CAPTURE_CATALOG);
-  assert.deepEqual(manifest.animals.map(a=>a.id).sort(),['american-pika','california-sea-lion']);
-  const candidate:WorldAnimal={id:'sloth',name:'Sloth',regionIds:['rainforest'],evidence:wildlensEvidence('sloth')};
-  const evidence=resolveCaptureEvidence(['sloth'],[candidate],createArchiveIndex())[0];
+  assert.deepEqual(manifest.animals.map(a=>a.id).sort(),wildAnimals.map(a=>a.id).sort());
+  const evidence=resolveCaptureEvidence(['sloth'],WILDLENS_CAPTURE_CATALOG,createArchiveIndex())[0];
   assert.equal(evidence.archive?.confidence,'likely');
   assert.equal(evidence.relationship,'group');
-  assert.deepEqual(resolveCaptureEvidence(['sloth','manta'],WILDLENS_CAPTURE_CATALOG,createArchiveIndex()),[]);
+  assert.deepEqual(resolveCaptureEvidence(['rainforest-frog','manta'],WILDLENS_CAPTURE_CATALOG,createArchiveIndex()),[]);
   assert.deepEqual(manifest.marine.map(m=>m.id),['eagle_ray']);
   const rayEvidence=resolveCaptureEvidence(['eagle-ray'],WILDLENS_CAPTURE_CATALOG,createArchiveIndex())[0];
   assert.equal(rayEvidence.marine?.id,'eagle_ray');
@@ -159,4 +162,67 @@ test('southern ray registration follows authored bodies and cohort slots, not ta
     assert.deepEqual(visibleCaptureObservations(scene,camera,rays.captureTargets),[]);
   }finally{rays.dispose();}
   assert.equal(parent.children.length,0);
+});
+
+test('rainforest arrival recognizes only visible subjects at zoom, never the neighboring macaw', () => {
+  const scene = new THREE.Scene();
+  const habitat = createHabitats(scene, []);
+  const camera = new THREE.PerspectiveCamera(47, 1.3, .05, 200);
+  camera.position.set(44, terrainHeight(44, 33) + 1.55, 33);
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 3), new THREE.MeshBasicMaterial());
+  wall.visible = false;
+  scene.add(wall);
+  const frame = { scene, camera, targets: habitat.captureTargets, catalog: WILDLENS_CAPTURE_CATALOG };
+  const observe = () => framedAnimalIds(frame, 'rainforest');
+  try {
+    assert.deepEqual(habitat.captureTargets.map(t => t.animalId), ['sloth', 'scarlet-macaw']);
+    for (const target of habitat.captureTargets) {
+      target.mesh.geometry.computeBoundingSphere();
+      const center = target.mesh.geometry.boundingSphere!.center;
+      camera.lookAt(center);
+      for (const zoom of [2, 4]) {
+        camera.zoom = zoom;
+        camera.updateProjectionMatrix();
+        assert.deepEqual(observe(), [target.animalId]);
+        assert.deepEqual(framedAnimalIds(frame, 'mountain'), []);
+        assert.deepEqual(framedAnimalIds(frame, 'south-shore'), []);
+        wall.position.copy(camera.position).lerp(center, .5);
+        wall.visible = true;
+        assert.deepEqual(observe(), []);
+        wall.visible = false;
+        target.mesh.visible = false;
+        assert.deepEqual(observe(), []);
+        target.mesh.visible = true;
+      }
+    }
+    camera.lookAt(51.35, terrainHeight(50, 37) + 9.7, 37.35);
+    assert.deepEqual(observe(), []);
+    camera.lookAt(44, 3, 20);
+    assert.deepEqual(observe(), []);
+  } finally {
+    habitat.dispose();
+    wall.geometry.dispose();
+    wall.material.dispose();
+  }
+});
+
+test('Granite ridge default 1x vista cannot award a distant canopy discovery', () => {
+  const scene = new THREE.Scene();
+  const habitat = createHabitats(scene, []);
+  const alpine = createAlpineWildlife(scene);
+  try {
+    const camera = new THREE.PerspectiveCamera(47, 1280 / 800, .15, 360);
+    const { x, z } = regionLanding('mountain');
+    camera.position.set(x, terrainHeight(x, z) + 1.55, z);
+    camera.lookAt(x, camera.position.y, z + 1);
+    const targets = [...alpine.captureTargets, ...habitat.captureTargets];
+    // The real macaw passes the geometric test across the valley. Keep the
+    // fixture sensitive to the original failure, even with local targets present.
+    assert.ok(visibleCaptureObservations(scene, camera, targets).some(o => o.animalId === 'scarlet-macaw'));
+    const ids = framedAnimalIds({ scene, camera, targets, catalog: WILDLENS_CAPTURE_CATALOG }, 'mountain');
+    assert.deepEqual(ids.filter(id => !['american-pika', 'snowshoe-hare'].includes(id)), []);
+  } finally {
+    alpine.dispose();
+    habitat.dispose();
+  }
 });
