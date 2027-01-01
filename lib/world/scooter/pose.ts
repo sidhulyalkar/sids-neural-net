@@ -43,7 +43,7 @@ export function ridePosture(speed:number,lean:number,crouch:number,pushPhase:num
 }
 export function scooterCameraProfile(speed:number){
  const fast=clamp(Math.abs(speed)/10,0,1);
- return {distance:3.07+.65*fast,height:1.72+.16*fast,side:.65,lookAhead:.18+.85*fast,fovBoost:6*fast,followRate:8+2*fast};
+ return {distance:3.07+.65*fast,height:1.48+.14*fast,side:.65,lookAhead:.18+.85*fast,fovBoost:6*fast,followRate:8+2*fast};
 }
 export type Vec3={x:number;y:number;z:number};
 export type Limb={joint:Vec3;end:Vec3;reachError:number};

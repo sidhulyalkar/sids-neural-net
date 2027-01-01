@@ -7,6 +7,7 @@ on:
       - 'components/world/**'
       - 'lib/world/**'
       - 'scripts/playtest-world-scenes.mjs'
+      - 'scripts/playtest-world-touch-rides.mjs'
       - 'scripts/review-field-animals.mjs'
       - 'scripts/field-ledger.ts'
       - 'docs/world/wildlens/FIELD_LEDGER.md'
@@ -49,7 +50,7 @@ jobs:
           npm start -- --hostname 127.0.0.1 > artifacts/server.log 2>&1 &
           curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/world >/dev/null
           failed=0
-          for suite in world-scenes wildlens-budget wildlens-island wildlens-canopy wildlens-field wildlens-wetland; do
+          for suite in world-scenes world-touch-rides wildlens-budget wildlens-island wildlens-canopy wildlens-field wildlens-wetland; do
             node "scripts/playtest-$suite.mjs" || { echo "::error::$suite failed"; failed=1; }
           done
           WORLD_AUDIT_DIR=artifacts/coast node scripts/playtest-wildlens-wetland.mjs --coast || { echo "::error::coast failed"; failed=1; }

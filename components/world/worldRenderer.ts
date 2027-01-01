@@ -4625,8 +4625,8 @@ export function createWorld(
       dt = worldFrameDelta(rawDelta);
     last = now;
     elapsed += dt;
-    mobileJoysticks.setVisible(state.entered&&!state.paused&&!jetSki&&!jetChoosing&&
-      discGolf.phase==="off"&&skimHeat.phase==="off");
+    mobileJoysticks.setVisible(state.entered&&!state.paused&&!lensActive&&!jetSki&&!jetChoosing&&
+      discGolf.phase==="off"&&(skimHeat.phase==="off"||skimHeat.phase==="ready"||skimHeat.phase==="riding"));
     if(mobileJoysticks.enabled){
       yaw-=mobileJoysticks.look.x*dt*1.8;
       pitch=THREE.MathUtils.clamp(pitch-mobileJoysticks.look.y*dt*.9,.22,.95);
@@ -5296,7 +5296,7 @@ export function createWorld(
           nativeScooter=new NativeScooter(player,travel.heading,groundedObstacles);
           nativeScooterRig=scooterRigPool.acquire();
           scooterHud=document.createElement("div");scooterHud.setAttribute("aria-label","Scooter ride status");
-          scooterHud.style.cssText="position:absolute;left:50%;bottom:19%;transform:translateX(-50%);z-index:4;pointer-events:none;max-width:90%;padding:7px 12px;border:1px solid #ffffff55;border-radius:10px;background:#13252de0;color:#f3f6ef;font:600 13px/1.4 system-ui,sans-serif;text-align:center";
+          scooterHud.style.cssText="position:absolute;left:12px;top:34%;z-index:4;pointer-events:none;max-width:90%;padding:7px 12px;border:1px solid #ffffff55;border-radius:10px;background:#13252de0;color:#f3f6ef;font:600 13px/1.4 system-ui,sans-serif;text-align:center";
           host.appendChild(scooterHud);
           lastScooterTrickSerial=state.scooterTrick?.serial??0;
         }
@@ -5320,7 +5320,7 @@ export function createWorld(
           caveLayer === "surface"
             ? (airHeight < 0.2 ? groundedObstacles : obstacles)
             : caveSolids,
-          keys.has("shift"),destination,airHeight,supportHeight,
+          keys.has("shift")||(skimHeat.phase==="ready"&&usingStick&&forward>.75),destination,airHeight,supportHeight,
           activeRideBoost(rideBoost,elapsed) && isBoostActivity(state.activity),
           playerY,
         );
@@ -6244,6 +6244,7 @@ export function createWorld(
       const boardNear=skimHeat.phase==="off"&&aquatic==="land"?nearbySkimBoard(player):null;
       if(boardNear!==skimNearby){skimNearby=boardNear;callbacks.onSkimNearby(boardNear);}
       canvas.dataset.skimPhase=skimHeat.phase;
+      canvas.dataset.skimEdge=(skimHeat.edge??0).toFixed(3);
       canvas.dataset.skimBoard=skimHeat.board===null?"":SKIM_BOARDS[skimHeat.board].id;
       canvas.dataset.skimScore=String(skimHeat.score);
       canvas.dataset.skimRemaining=skimHeat.remaining.toFixed(1);
