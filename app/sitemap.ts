@@ -25,6 +25,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/about',
     '/contact',
     '/life',
+    '/trips',
+    '/trips/tahoe-dec-2026',
     '/field-notes',
     '/learning-trails',
     '/arcade',

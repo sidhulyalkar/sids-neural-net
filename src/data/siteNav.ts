@@ -79,6 +79,12 @@ export const siteNavItems: SiteNavItem[] = [
     section: 'personal',
   },
   {
+    href: '/trips',
+    label: 'Trips',
+    description: 'Field trips and mountain days — curated video from time outside the lab.',
+    section: 'personal',
+  },
+  {
     href: '/life',
     label: 'Life',
     description: 'Interests, field attention, and life outside the lab.',
