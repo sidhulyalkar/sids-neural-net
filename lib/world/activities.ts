@@ -425,12 +425,18 @@ export function stepTravel(
   const desired = moving
     ? { x: input.x / length, z: input.z / length }
     : current.heading;
+  // Near-opposite input used to normalise back to the old heading while
+  // still adding push force. Scrub to rest before setting off the other way.
+  const reverse = mode === "skate" && moving && airborne <= .001 &&
+    current.heading.x * desired.x + current.heading.z * desired.z < -.92;
+  const braking = reverse && current.speed > 0;
   // Rolling skateboard carves gradually; other modes keep exact steering.
   const steer = mode === "skate" ? Math.min(1, dt * (3.1 + current.speed * 0.16)) : 1;
   const blended = {x:current.heading.x*(1-steer)+desired.x*steer,
     z:current.heading.z*(1-steer)+desired.z*steer};
   const norm = Math.hypot(blended.x,blended.z) || 1;
   let unbanked={x:blended.x/norm,z:blended.z/norm};
+  if(reverse && dt>0) unbanked = braking ? current.heading : desired;
   if(mode==="ski"){
     const a=Math.atan2(current.heading.x,current.heading.z),b=Math.atan2(desired.x,desired.z);
     const delta=Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -462,7 +468,8 @@ export function stepTravel(
     (boostEligible ? 1.6 : 1);
   // When the skill-shot expires, retain momentum briefly instead of snapping
   // immediately to normal cruise speed. Normal braking still takes over.
-  const speed = selected==="ski"&&airborne>.035 ? current.speed : mode==="skate"
+  const speed = braking ? Math.max(0,current.speed-config.braking*dt)
+    : (selected==="ski" || mode==="skate") && airborne>.035 ? current.speed : mode==="skate"
     ? skateRollingSpeed({
       speed:current.speed,dt,pushing:moving,riseAhead:slope,
       maxSpeed,boosted:boostEligible,

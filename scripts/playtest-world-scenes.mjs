@@ -70,6 +70,33 @@ async function moveUntil(predicate) {
 
 try {
   const url = new URL('/world?world-render-audit=1', process.env.WORLD_BASE_URL || 'http://127.0.0.1:3000');
+  // Exercise the public shortcut without audit flags before the measured tour.
+  report.pending = 'homepage';
+  await page.goto(url.origin, { waitUntil: 'domcontentloaded' });
+  const entry = page.getByRole('link', { name: /Enter Sid.s iLand/i });
+  await entry.waitFor({ state: 'visible' });
+  const box = await entry.boundingBox();
+  assert.ok(box && box.height >= 44 && box.x >= 0 && box.x + box.width <= 1152);
+  await entry.focus();
+  await page.screenshot({ path: path.join(out, 'homepage.png') });
+  await entry.press('Enter');
+  await page.waitForURL(url.origin + '/world');
+  await page.getByRole('button', { name: 'Explore world', exact: true }).click();
+  await click('Scootering (experimental)');
+  await page.waitForFunction(() => document.querySelector('canvas')?.dataset.scooterMounted === 'true');
+  await canvas.focus();
+  await page.keyboard.down('w');
+  try { await page.waitForFunction(() => Number(document.querySelector('canvas')?.dataset.speed) > .3); }
+  finally { await page.keyboard.up('w'); }
+  await page.screenshot({ path: path.join(out, 'scooter.png') });
+  await click('Trail running');
+  await page.waitForFunction(() => document.querySelector('canvas')?.dataset.scooterMounted === 'false');
+  assert.equal(await page.getByLabel('Scooter ride status').count(), 0);
+  await click('Skateboarding');
+  await page.waitForFunction(() => document.querySelector('canvas')?.dataset.activity === 'skate');
+  await page.screenshot({ path: path.join(out, 'skate-grove.png') });
+  report.entry = { shortcut: box, mounted: true, dismounted: true, switchedToSkate: true };
+  assert.deepEqual(report.errors, []);
   await page.goto(url.href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => Number(document.querySelector('canvas')?.dataset.renderAuditFrame) > 0);
   await click('Explore world');

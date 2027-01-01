@@ -5815,10 +5815,12 @@ export function createWorld(
           state.discGolfSwingStage==="power" ?
             -.75+.65*throwProgress :
           state.discGolfSwingStage==="released" ? -2.05 : -.75 : null;
-        arms[0].rotation.x = surfing?-1.23:throwArm!==null?throwArm:
+        // Counterbalance with the arms while the feet follow the wave plane.
+        const skimBalance=grounded?(skimHeat.edge??0)*Math.min(1,skimHeat.speed/8)*.31:0;
+        arms[0].rotation.x = surfing?-1.23+skimBalance:throwArm!==null?throwArm:
           climb ? -2 : running ? -walking * 0.4 : bikePose ? 0.82 :
           mode==="skate" ? trickPose.grab==="left" ? .48 : -.6+trickPose.crouch*.45 : -.75;
-        arms[1].rotation.x = surfing?-1.17:climb ? -1.6 : running ? walking * 0.4 : bikePose ? 0.82 :
+        arms[1].rotation.x = surfing?-1.17-skimBalance:climb ? -1.6 : running ? walking * 0.4 : bikePose ? 0.82 :
           mode==="skate" ? trickPose.grab==="right" ? .48 : -.6+trickPose.crouch*.45 : -.75;
         if(bunker&&bunker.phase!=="inside"&&bunkerPose&&(bunkerPose.grabbing||bunkerPose.swinging)){
           // Both hands overhead on the vine, body hanging from the grip and
