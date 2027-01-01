@@ -4,7 +4,9 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const BASE_URL = process.env.FRONTIER_RESERVOIR_AUDIT_URL || 'http://127.0.0.1:3000';
-const FRONTIER_URL = `${BASE_URL.replace(/\/$/, '')}/frontier`;
+// The default /frontier route is now the Focus Reader. Reservoir replay still
+// lives on the advanced radar, which is the surface this audit qualifies.
+const FRONTIER_URL = `${BASE_URL.replace(/\/$/, '')}/frontier/advanced`;
 const CARD = '[data-frontier-fluid-card]';
 const STABLE_PREFIX = 14;
 const APPEND_CARDS = 16;
